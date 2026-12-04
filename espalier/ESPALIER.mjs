@@ -1,6 +1,5 @@
 export const description = 'an HTTP API over PostgreSQL';
-export const guidance = `An HTTP API that answers GETs: Hono serves it, Zod says what it reads and answers, and Kysely reads
-PostgreSQL.
+export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks PostgreSQL.
 
 \`espalier/\` says what belongs where, with a check for each rule in the module that owns the path;
 \`analysis/\` holds the few helpers those checks share. ESLint keeps to types and the language.

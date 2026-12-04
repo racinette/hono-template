@@ -6,34 +6,45 @@ import * as schemas from '../../espalier/src/[...path]/schemas.mjs';
 import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
 import { saidOf, says } from './rules.mjs';
 
-const PATH = 'src/routes/api/orders/route.ts';
-const ofRoute = (text, segment = ['api', 'orders']) =>
+const PATH = 'src/routes/api/orders/GET/route.ts';
+const ofRoute = (text, segment = ['api', 'orders', 'GET']) =>
   saidOf(route, PATH, text, { captures: { segment } });
 
-test('a route is one endpoint({ ... })', async () => {
-  const declared = 'export const route = endpoint({ read });';
-  assert.deepEqual(await ofRoute(declared), []);
+test("a route is one call of a method's function", async () => {
+  for (const method of ['get', 'post', 'put', 'patch', 'remove'])
+    assert.deepEqual(
+      await ofRoute(`export const route = ${method}({ read });`),
+      [],
+    );
+  const declared = 'export const route = get({ read });';
   says(await ofRoute('const route = 1;'), /^This file exports route\.$/);
   says(
     await ofRoute(`${declared}\nexport const limit = 5;`),
     /^This file exports route and types: limit goes in a file of its own/,
   );
-  says(
-    await ofRoute('export const route = ranked({ read });'),
-    /^A route is declared as endpoint\(\{ \.\.\. \}\)/,
-  );
-  says(
-    await ofRoute('export const route = endpoint(shared);'),
-    /^A route is declared as endpoint/,
-  );
+  for (const other of [
+    'writing({ write })',
+    'ranked({ read })',
+    'get(shared)',
+    "{ method: 'POST', answer }",
+  ])
+    says(
+      await ofRoute(`export const route = ${other};`),
+      /^A route is declared as get\(\{ \.\.\. \}\), or with another method's/,
+    );
 });
 
-test("an endpoint's folders are named as a URL is", async () => {
-  const at = (...segment) =>
-    ofRoute('export const route = endpoint({});', segment);
-  assert.deepEqual(await at('api', 'orders', '[order]', 'top-10'), []);
-  for (const name of ['toSend', 'to_send', '[order-number]', 'Top'])
-    says(await at('api', name), /is a part of the URL: write it as/);
+test("an endpoint's folders are named as a URL is, and the last is its method", async () => {
+  const at = (...segment) => ofRoute('export const route = get({});', segment);
+  for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+    assert.deepEqual(
+      await at('api', 'orders', '[order]', 'top-10', method),
+      [],
+    );
+  for (const name of ['toSend', 'to_send', '[order-number]', 'Top', 'GET'])
+    says(await at('api', name, 'GET'), /is a part of the URL: write it as/);
+  for (const name of ['orders', '[order]', 'get', 'HEAD'])
+    says(await at('api', name), /^An endpoint is in the folder of its method/);
 });
 
 test('an exported schema says what it is written as', async () => {

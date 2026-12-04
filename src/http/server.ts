@@ -1,6 +1,6 @@
 /**
- * The server of an API's endpoints under /api/: each request's parameters read by their schemas, its
- * answer written by the schema of its status and sent with an ETag, all of it described at
+ * The server of an API's endpoints under /api/: each request's parameters and body read by their schemas,
+ * its answer written by the schema of its status, a GET's with an ETag, all of it described at
  * /api/openapi.json, which Swagger UI shows at /api/docs. What it must answer by itself it answers as
  * the API says.
  */
@@ -9,8 +9,10 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
+import { bodyOf, dropsFields } from './body.ts';
 import { describe } from './describe.ts';
-import type { Answers, Endpoint, Reply } from './endpoint.ts';
+import type { Answers, Endpoint, Method, Reply, Routes } from './endpoint.ts';
+import { textOf } from './json.ts';
 
 /** An answer the server makes by itself, to what it is made of: declared as an endpoint's are. */
 export type OwnAnswer<Cause> = {
@@ -24,18 +26,29 @@ export const answering = <const Declared extends Answers, Cause = void>(
   read: (cause: Cause) => Reply<Declared>,
 ): OwnAnswer<Cause> => ({ answers, read });
 
-export function server<Given extends object>(options: {
+export function server<
+  Reading extends object,
+  Writing extends object,
+>(options: {
   readonly info: {
     readonly title: string;
     readonly version: string;
     readonly description: string;
   };
-  /** Every endpoint by its path: routes.gen.ts. */
-  readonly routes: Readonly<Record<string, Endpoint<Given>>>;
-  /** What each endpoint's `read` is given with a request. */
-  readonly given: Given;
-  /** To parameters their schemas do not read. */
+  /** Every endpoint by its path and its method: routes.gen.ts. */
+  readonly routes: Routes<Reading, Writing>;
+  /** What a GET is given with a request, and what any other method is. */
+  readonly given: { readonly reading: Reading; readonly writing: Writing };
+  /** The most bytes a body has. */
+  readonly mostBytes: number;
+  /** To parameters or a body their schemas do not read. */
   readonly unreadable: OwnAnswer<z.ZodError>;
+  /** To a body of more bytes. */
+  readonly tooLarge: OwnAnswer<void>;
+  /** To a body that says it is of another type than JSON, or does not say. */
+  readonly otherType: OwnAnswer<void>;
+  /** To a method its path does not have, of those it has. */
+  readonly otherMethod: OwnAnswer<readonly string[]>;
   /** To a path that is no endpoint's. */
   readonly unknownPath: OwnAnswer<void>;
   /** To anything thrown, which is a mistake of the server's: it is logged, and none of it is sent. */
@@ -48,6 +61,7 @@ export function server<Given extends object>(options: {
   };
 }): OpenAPIHono {
   const { given, log, routes, thrown, unknownPath, unreadable } = options;
+  const { mostBytes, otherMethod, otherType, tooLarge } = options;
   const app = new OpenAPIHono({
     defaultHook: (result) =>
       result.success
@@ -62,12 +76,14 @@ export function server<Given extends object>(options: {
     const { method, path } = c.req;
     log.debug({ method, path, status: c.res.status, ms }, 'answered');
   });
-  // Any origin may read it: a site's development server beside a local one, or a mirror of the site.
+  // Any origin may ask, which is right only while no cookie says who does: then a page of any site could
+  // ask in the name of whoever looks at it.
   app.use(
     '/api/*',
     cors({
       origin: '*',
-      allowMethods: ['GET'],
+      allowMethods: [...new Set(Object.values(routes).flatMap(Object.keys))],
+      allowHeaders: ['Content-Type'],
       exposeHeaders: [...options.headers, 'ETag'],
     }),
   );
@@ -81,32 +97,64 @@ export function server<Given extends object>(options: {
     }),
   );
 
-  for (const [path, endpoint] of Object.entries(routes)) {
-    const { also = {} } = endpoint;
+  const serve = <Given extends object>(
+    path: string,
+    endpoint: Endpoint<Method, Given>,
+    given: Given,
+  ) => {
+    const { also = {}, method } = endpoint;
     const answers = { ...endpoint.answers, ...also };
     for (const status of Object.keys(also))
       if (status in endpoint.answers)
         throw new Error(
-          `${path} declares the status ${status}, which its API answers with before it is read.`,
+          `${method} ${path} declares the status ${status}, which its API answers with before it.`,
         );
-    app.openapi(
-      describe(path, { ...endpoint, answers }, [
-        unreadable.answers,
-        thrown.answers,
-      ]),
-      async (c) => {
-        const params = c.req.valid('param');
-        const query = c.req.valid('query');
-        const url = new URL(c.req.url);
-        const answer = await endpoint.read({
-          ...given,
-          url,
-          path,
-          params,
-          query,
-        });
-        return send(answers, answer);
-      },
+    if (endpoint.body !== null && dropsFields(endpoint.body))
+      throw new Error(
+        `${method} ${path} drops the fields of its body it does not know, so a misspelt one is lost: make each object of it with z.strictObject.`,
+      );
+    const described = describe(path, { ...endpoint, answers }, [
+      unreadable.answers,
+      ...(endpoint.body === null ? [] : [tooLarge.answers, otherType.answers]),
+      thrown.answers,
+    ]);
+    app.openAPIRegistry.registerPath(described);
+    // Its body is read here, so what is left to @hono/zod-openapi is the URL.
+    const { params, query } = endpoint;
+    const read = { ...described, hide: true, request: { params, query } };
+    app.openapi(read, async (c) => {
+      let body: unknown = null;
+      if (endpoint.body !== null) {
+        const found = await bodyOf(c.req.raw, mostBytes);
+        if (found === 'otherType')
+          return send(otherType.answers, otherType.read());
+        if (found === 'tooLarge')
+          return send(tooLarge.answers, tooLarge.read());
+        const { error, data } =
+          found === 'noJson'
+            ? { error: notJson, data: null }
+            : await z.safeParseAsync(endpoint.body, found.json);
+        if (error) return send(unreadable.answers, unreadable.read(error));
+        body = data;
+      }
+      const answer = await endpoint.answer({
+        ...given,
+        url: new URL(c.req.url),
+        headers: c.req.raw.headers,
+        path,
+        params: c.req.valid('param'),
+        query: c.req.valid('query'),
+        body,
+      });
+      return send(answers, answer);
+    });
+  };
+  for (const [path, { GET, ...writes }] of Object.entries(routes)) {
+    if (GET !== undefined) serve(path, GET, given.reading);
+    for (const each of Object.values(writes)) serve(path, each, given.writing);
+    const methods = [...(GET ? ['GET', 'HEAD'] : []), ...Object.keys(writes)];
+    app.all(path.replaceAll(/\{(\w+)\}/g, ':$1'), () =>
+      send(otherMethod.answers, otherMethod.read(methods)),
     );
   }
   app.doc31('/api/openapi.json', { openapi: '3.1.0', info: options.info });
@@ -120,18 +168,23 @@ export function server<Given extends object>(options: {
   return app;
 }
 
-/** Sends an answer, its body written by the schema its status is declared with. */
-function send(
-  answers: Answers,
-  { status, body, headers }: Reply<Answers>,
-): Response {
-  const schema = answers[status];
-  if (schema === undefined)
-    throw new Error(`The status ${String(status)} is not declared.`);
-  return schema === null
-    ? new Response(null, { status, headers })
-    : new Response(JSON.stringify(z.encode(schema, body)), {
-        status,
-        headers: { 'Content-Type': 'application/json', ...headers },
-      });
+const notJson = new z.ZodError([
+  {
+    code: 'custom',
+    path: [],
+    message: 'The body does not read as JSON.',
+    input: null,
+  },
+]);
+
+function send(answers: Answers, answer: Reply<Answers>): Response {
+  const { status, headers } = answer;
+  const text = textOf(answers, answer);
+  return new Response(text, {
+    status,
+    headers: {
+      ...(text !== null && { 'Content-Type': 'application/json' }),
+      ...headers,
+    },
+  });
 }

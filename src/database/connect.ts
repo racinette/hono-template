@@ -20,6 +20,16 @@ types.setTypeParser(INT8_ARRAY, (text) =>
 
 export type Database = Kysely<DB>;
 
+/** The database as what reads it is given it: a write of a row does not compile. */
+export type Reader = Pick<
+  Database,
+  'selectFrom' | 'selectNoFrom' | 'with' | 'withRecursive'
+>;
+
+/** The database as what writes it is given it: rows alone, and in the transaction it is in. */
+export type Writer = Reader &
+  Pick<Database, 'insertInto' | 'updateTable' | 'deleteFrom' | 'mergeInto'>;
+
 /** How long a connection may take to open, or, where all are in use, to be free. */
 const CONNECT_MS = 5000;
 

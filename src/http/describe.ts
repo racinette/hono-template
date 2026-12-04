@@ -1,7 +1,7 @@
 import { STATUS_CODES } from 'node:http';
 import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
-import type { Answers, Endpoint } from './endpoint.ts';
+import type { Answers, Endpoint, Method } from './endpoint.ts';
 
 /** An answer as the description has it: what its schema says of itself, or the status's own name. */
 function response(status: string, schemas: readonly Answers[number][]) {
@@ -23,22 +23,31 @@ function response(status: string, schemas: readonly Answers[number][]) {
  */
 export function describe<Given>(
   path: string,
-  endpoint: Endpoint<Given>,
+  endpoint: Endpoint<Method, Given>,
   byServer: readonly Answers[],
 ) {
-  const { summary, description, params, query } = endpoint;
+  const { method, summary, description, params, query, body } = endpoint;
   const [, , group = ''] = path.split('/');
   const answers = [endpoint.answers, ...byServer].flatMap(
     Object.entries<Answers[number]>,
   );
   const statuses = [...new Set(answers.map(([status]) => status))];
   return createRoute({
-    method: 'get',
+    method: method.toLowerCase() as Lowercase<Method>,
     path,
     tags: [group.charAt(0).toUpperCase() + group.slice(1)],
     summary,
     ...(description && { description }),
-    request: { params, query },
+    request: {
+      params,
+      query,
+      ...(body !== null && {
+        body: {
+          required: true,
+          content: { 'application/json': { schema: body } },
+        },
+      }),
+    },
     responses: Object.fromEntries(
       statuses.map((status) => [
         status,

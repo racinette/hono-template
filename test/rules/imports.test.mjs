@@ -8,14 +8,15 @@ import * as queries from '../../espalier/src/routes/[segment]+/queries.ts.mjs';
 import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
 import * as schema from '../../espalier/src/routes/[segment]+/schema.ts.mjs';
 import * as sharedFunction from '../../espalier/src/shared/functions/[function@camel].ts.mjs';
+import * as method from '../../espalier/src/shared/methods/[method@camel].ts.mjs';
 import * as sharedQuery from '../../espalier/src/shared/queries/[query@camel].ts.mjs';
 import * as sharedSchema from '../../espalier/src/shared/schemas/[subject@camel].ts.mjs';
 import * as stored from '../../espalier/src/shared/schemas/stored.ts.mjs';
 import * as sharedSql from '../../espalier/src/shared/sql/[function@camel].ts.mjs';
 import { saidOf, says } from './rules.mjs';
 
-const ENDPOINT = 'src/routes/api/orders/[order]';
-const segment = ['api', 'orders', '[order]'];
+const ENDPOINT = 'src/routes/api/orders/[order]/GET';
+const segment = ['api', 'orders', '[order]', 'GET'];
 
 /** A folder's rule, what its files export beside their imports, and each import as accepted or refused. */
 const FOLDERS = [
@@ -23,18 +24,21 @@ const FOLDERS = [
     rule: route,
     path: `${ENDPOINT}/route.ts`,
     captures: { segment },
-    body: 'export const route = endpoint({});',
+    body: 'export const route = get({});',
     accepts: [
       "import { orderSchema } from './schema.ts';",
       "import { totalOf } from './queries.ts';",
       "import { reply } from '#src/http/endpoint.ts';",
+      "import { get } from '#src/shared/methods/get.ts';",
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
       "import { orderNumber } from '#src/database/domains.ts';",
       "import { parse } from 'a-package';",
     ],
     refuses: [
-      "import { itemsOf } from './items/queries.ts';",
-      "import { sentOrders } from '#src/routes/api/orders/sent/queries.ts';",
+      "import { changeOrder } from '#src/routes/api/orders/[order]/PATCH/queries.ts';",
+      "import { writing } from '#src/shared/methods/writing.ts';",
+      "import { writeIn } from '#src/database/transactions.ts';",
+      "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
       "import type { Database } from '#src/database/connect.ts';",
       "import { arrayOf } from '#src/shared/sql/arrayOf.ts';",
       "import type { Kysely } from 'kysely';",
@@ -58,7 +62,7 @@ const FOLDERS = [
       "import { reply } from '#src/http/endpoint.ts';",
       "import type { Context } from 'hono';",
       "import { cors } from 'hono/cors';",
-      "import { sentOrders } from '#src/routes/api/orders/sent/queries.ts';",
+      "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
     ],
   },
   {
@@ -72,7 +76,7 @@ const FOLDERS = [
     ],
     refuses: [
       "import { orderNumber } from '#src/database/domains.ts';",
-      "export { itemsSchema } from '#src/routes/api/orders/[order]/items/schema.ts';",
+      "export { itemsSchema } from '#src/routes/api/orders/[order]/items/GET/schema.ts';",
       "import { parse } from 'a-package';",
     ],
   },
@@ -87,7 +91,7 @@ const FOLDERS = [
     ],
     refuses: [
       "import { connect } from './database/connect.ts';",
-      "import { route } from './routes/api/status/route.ts';",
+      "import { route } from './routes/api/status/GET/route.ts';",
       "import { logger } from '#src/bin/shared/log.ts';",
     ],
   },
@@ -103,7 +107,7 @@ const FOLDERS = [
     ],
     refuses: [
       "import type { Database } from '#src/database/connect.ts';",
-      "import { endpoint } from '#src/shared/functions/endpoint.ts';",
+      "import { get } from '#src/shared/methods/get.ts';",
       "import { parse } from 'a-package';",
     ],
   },
@@ -119,8 +123,28 @@ const FOLDERS = [
     ],
     refuses: [
       "import { connect } from '#src/database/connect.ts';",
-      "import { sentOrders } from '#src/routes/api/orders/sent/queries.ts';",
+      "import { writeIn } from '#src/database/transactions.ts';",
+      "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
       "import { api } from '#src/app.ts';",
+    ],
+  },
+  {
+    rule: method,
+    path: 'src/shared/methods/post.ts',
+    captures: { method: 'post' },
+    body: 'export const post = 1;',
+    accepts: [
+      "import { writing } from './writing.ts';",
+      "import type { JsonSchema } from '#src/http/schemas.ts';",
+      "import { writeIn } from '#src/database/transactions.ts';",
+      "import type { Writer } from '#src/database/connect.ts';",
+      "import { z } from 'zod';",
+    ],
+    refuses: [
+      "import { connect } from '#src/database/connect.ts';",
+      "import { orderOf } from '#src/shared/queries/orderOf.ts';",
+      "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
+      "import type { Kysely } from 'kysely';",
     ],
   },
   {

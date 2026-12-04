@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ofEndpoints from '../../espalier/src/shared/[...path]/used-twice.mjs';
 import * as sharedFunction from '../../espalier/src/shared/functions/[function@camel].ts.mjs';
+import * as method from '../../espalier/src/shared/methods/[method@camel].ts.mjs';
 import * as sharedQuery from '../../espalier/src/shared/queries/[query@camel].ts.mjs';
 import * as sharedSql from '../../espalier/src/shared/sql/[function@camel].ts.mjs';
 import { saidOf, saidOfAll, says } from './rules.mjs';
@@ -10,6 +11,7 @@ import { saidOf, saidOfAll, says } from './rules.mjs';
 test('a file exports one value, named as it is, and types', async () => {
   for (const [rule, folder, captures] of [
     [sharedFunction, 'shared/functions', { function: 'orderOf' }],
+    [method, 'shared/methods', { method: 'orderOf' }],
     [sharedQuery, 'shared/queries', { query: 'orderOf' }],
     [sharedSql, 'shared/sql', { function: 'orderOf' }],
   ]) {
@@ -33,21 +35,20 @@ test('what endpoints share has two users, of which an endpoint is one', async ()
   const tree = {
     [query]: used('shared/functions/summaryOf.ts'),
     'src/shared/functions/summaryOf.ts': '',
-    'src/shared/functions/endpoint.ts': '',
     'src/shared/schemas/errors.ts': '',
     'src/shared/schemas/stored.ts': '',
-    'src/routes/api/a/route.ts': used('shared/queries/orderOf.ts'),
-    'src/routes/api/a/queries.ts': used('shared/queries/orderOf.ts'),
-    'src/routes/api/a/b/queries.ts': used('shared/queries/orderOf.ts'),
+    'src/routes/api/a/GET/route.ts': used('shared/queries/orderOf.ts'),
+    'src/routes/api/a/GET/queries.ts': used('shared/queries/orderOf.ts'),
+    'src/routes/api/a/POST/queries.ts': used('shared/queries/orderOf.ts'),
   };
   const shared = Object.keys(tree).filter((path) => path.includes('/shared/'));
   assert.deepEqual(await saidOfAll(ofEndpoints, tree, shared), []);
-  tree['src/routes/api/a/b/queries.ts'] = '';
+  tree['src/routes/api/a/POST/queries.ts'] = '';
   assert.deepEqual(
     (await saidOfAll(ofEndpoints, tree, shared)).sort(),
     ['functions/summaryOf.ts', 'queries/orderOf.ts'].map(
       (file) =>
-        `src/shared/${file}: Only src/routes/api/a uses it: it belongs there until something else does.`,
+        `src/shared/${file}: Only src/routes/api/a/GET uses it: it belongs there until something else does.`,
     ),
   );
   tree['src/app.ts'] = used('shared/functions/summaryOf.ts');

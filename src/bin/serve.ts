@@ -14,14 +14,13 @@ const LONGEST_SILENCE_MS = 15_000;
 
 const config = configOf(serveConfigSchema, process.env);
 const log = logger(config.LOG_LEVEL);
-const db = connect(config.READER_DATABASE_URL, {
-  log,
-  max: config.READER_POOL,
-  longestSilenceMs: LONGEST_SILENCE_MS,
-});
+const connected = (url: string, max: number) =>
+  connect(url, { log, max, longestSilenceMs: LONGEST_SILENCE_MS });
+const reader = connected(config.READER_DATABASE_URL, config.READER_POOL);
+const writer = connected(config.WRITER_DATABASE_URL, config.WRITER_POOL);
 const server = serve(
   {
-    fetch: api({ db, log }).fetch,
+    fetch: api({ reader, writer, log }).fetch,
     hostname: config.HTTP_HOST,
     port: config.HTTP_PORT,
   },
@@ -31,6 +30,7 @@ const server = serve(
 );
 stopping(log).addEventListener('abort', () => {
   server.close(() => {
-    void db.destroy();
+    void reader.destroy();
+    void writer.destroy();
   });
 });

@@ -1,10 +1,12 @@
 /**
- * An endpoint: a GET whose folder is its path, declared in the folder's `route.ts` with its
- * parameters, every status it answers with and the schema of each one's body, and how it is read. What
- * a status means, and what any body looks like, is the endpoint's to say.
+ * An endpoint: a method of a path, whose folder is both. It is declared in the folder's `route.ts` with what
+ * it reads of a request, every status it answers with and the schema of each one's body, and how it is
+ * answered. What a status means, and what any body looks like, is the endpoint's to say.
  */
 import type { z } from 'zod';
 import type { JsonSchema, UrlSchema } from './schemas.ts';
+
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** The statuses something answers with, each with the schema of its body, or null where it has none. */
 export type Answers = {
@@ -40,28 +42,46 @@ export function reply(status: number, body: unknown, headers: Headers = {}) {
   return { status, body, headers };
 }
 
-/** An endpoint whose `read` is given what the server is (`Given`) with each request. */
+/** An endpoint whose `answer` is given what the server is (`Given`) with each request. */
 export type Endpoint<
+  Verb extends Method,
   Given,
   Params extends z.ZodObject & UrlSchema = z.ZodObject & UrlSchema,
   Query extends z.ZodObject & UrlSchema = z.ZodObject & UrlSchema,
+  Taken extends JsonSchema | null = JsonSchema | null,
   Declared extends Answers = Answers,
 > = {
+  readonly method: Verb;
   readonly summary: string;
   readonly description?: string;
   /** The parameters of the path, one for each of its folders in brackets. */
   readonly params: Params;
   readonly query: Query;
+  /** The body it takes, which a request then has; null where it takes none, and none is read. */
+  readonly body: Taken;
   readonly answers: Declared;
   /** The answers it may be given instead of its own, which are of other statuses: what an API has all its endpoints do. */
   readonly also?: Answers;
-  readonly read: (
+  readonly answer: (
     request: Given & {
       readonly url: URL;
+      readonly headers: Request['headers'];
       /** The path as its folders write it, `{name}` a parameter. */
       readonly path: string;
       readonly params: z.output<Params>;
       readonly query: z.output<Query>;
+      readonly body: Body<Taken>;
     },
   ) => Promise<Reply<Declared>>;
+};
+
+/** The endpoints by their path and their method: a GET is given another thing than the methods that write. */
+export type Routes<Reading = never, Writing = never> = {
+  readonly [path: string]: {
+    readonly GET?: Endpoint<'GET', Reading>;
+    readonly POST?: Endpoint<'POST', Writing>;
+    readonly PUT?: Endpoint<'PUT', Writing>;
+    readonly PATCH?: Endpoint<'PATCH', Writing>;
+    readonly DELETE?: Endpoint<'DELETE', Writing>;
+  };
 };

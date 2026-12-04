@@ -14,7 +14,19 @@ export const errorNamed = <const Code extends string>(
 
 export const badRequestSchema = errorNamed(
   'badRequest',
-  'A parameter does not read.',
+  'A parameter or the body does not read.',
+) satisfies JsonSchema;
+export const tooLargeSchema = errorNamed(
+  'tooLarge',
+  'The body is too large.',
+) satisfies JsonSchema;
+export const otherTypeSchema = errorNamed(
+  'otherType',
+  'The body is not sent as JSON.',
+) satisfies JsonSchema;
+export const otherMethodSchema = errorNamed(
+  'otherMethod',
+  'The path does not have the method.',
 ) satisfies JsonSchema;
 export const notFoundSchema = errorNamed(
   'notFound',

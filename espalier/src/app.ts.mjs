@@ -4,8 +4,9 @@ import { sourceOf } from '../../analysis/source.mjs';
 export const description = 'the API, composed';
 export const guidance = `
 The routes, the library and the database put together, with what is this API's own: its description, and
-the three answers the server makes by itself, to parameters that do not read, to an unknown path and to
-something thrown. What comes before any endpoint is read is \`shared/functions/endpoint.ts\`.
+the answers the server makes by itself: to parameters or a body that do not read, to a body too large or of
+another type, to a path or a method there is none of, and to something thrown. What every endpoint of a method
+has is in \`shared/methods/\`.
 `;
 
 export async function lint(ctx) {

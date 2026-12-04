@@ -15,7 +15,7 @@ export async function page<
   Column extends keyof Row & string,
 >(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Of any tables: the list's rows are what matters.
-  db: Kysely<any>,
+  db: Pick<Kysely<any>, 'selectFrom'>,
   list: AliasableExpression<Row>,
   {
     order,

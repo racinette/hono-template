@@ -6,7 +6,7 @@ import { logger } from './shared/log.ts';
 
 const config = configOf(migrateConfigSchema, process.env);
 const log = logger(config.LOG_LEVEL);
-const db = connect(config.WRITER_DATABASE_URL, { log, max: 1 });
+const db = connect(config.OWNER_DATABASE_URL, { log, max: 1 });
 try {
   const ran = await migrate(db);
   log.info(

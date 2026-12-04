@@ -34,7 +34,11 @@ let copy;
 // The copy's own files, so that what is broken is there whatever the project has: endpoints, made as the
 // guidance says, with one of each kind of shared file between them, and a migration.
 const EXAMPLE = 'src/routes/api/rules-example';
-const ENDPOINTS = [EXAMPLE, `${EXAMPLE}/[thing]`, `${EXAMPLE}/[thing]/parts`];
+const ENDPOINTS = [
+  `${EXAMPLE}/GET`,
+  `${EXAMPLE}/[thing]/PATCH`,
+  `${EXAMPLE}/[thing]/DELETE`,
+];
 const SHARED = ['functions', 'queries', 'schemas'].map(
   (kind) => `src/shared/${kind}/rulesExample.ts`,
 );
@@ -97,9 +101,9 @@ const putting = (to, from) => (text) => {
 };
 const gone = () => undefined;
 
-const [LIST, ONE, PARTS] = ENDPOINTS;
+const [LIST, CHANGE, REMOVE] = ENDPOINTS;
 const [FUNCTION, QUERY, SCHEMA] = SHARED;
-const route = () => 'export const route = endpoint({});';
+const route = () => 'export const route = get({});';
 /** The code of what is found, the file broken and how, and where it is found if not in the file. */
 const BROKEN = [
   // An endpoint.
@@ -108,33 +112,35 @@ const BROKEN = [
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
-  ['endpoint', `${ONE}/route.ts`, putting('made({', 'endpoint({')],
-  ['import', `${ONE}/route.ts`, importing('./parts/queries.ts')],
-  ['import', `${ONE}/schema.ts`, importing('kysely')],
+  ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'patch({')],
+  ['import', `${CHANGE}/route.ts`, importing(`#${LIST}/queries.ts`)],
+  ['import', `${CHANGE}/schema.ts`, importing('kysely')],
   [
     'schema-name',
-    `${ONE}/schema.ts`,
+    `${CHANGE}/schema.ts`,
     adding('export const kind = z.string() satisfies JsonSchema;'),
   ],
-  ['missing_required_file', `${PARTS}/queries.ts`, gone],
-  [
-    'undeclared_instance',
-    `${LIST}/undeclared/route.ts`,
-    route,
-    `${LIST}/undeclared/`,
-  ],
-  [undefined, `${LIST}/undeclared/schema.ts`, adding('')],
-  [undefined, `${LIST}/undeclared/queries.ts`, adding('')],
-  ['url-name', `${LIST}/badName/route.ts`, route],
-  [undefined, `${LIST}/badName/schema.ts`, adding('')],
-  [undefined, `${LIST}/badName/queries.ts`, adding('')],
-  [undefined, declaration(`${LIST}/badName`), () => declared],
+  ['missing_required_file', `${REMOVE}/queries.ts`, gone],
+  ['undeclared_instance', `${EXAMPLE}/PUT/route.ts`, route, `${EXAMPLE}/PUT/`],
+  [undefined, `${EXAMPLE}/PUT/schema.ts`, adding('')],
+  [undefined, `${EXAMPLE}/PUT/queries.ts`, adding('')],
+  ['url-name', `${EXAMPLE}/badName/GET/route.ts`, route],
+  [undefined, `${EXAMPLE}/badName/GET/schema.ts`, adding('')],
+  [undefined, `${EXAMPLE}/badName/GET/queries.ts`, adding('')],
+  [undefined, declaration(`${EXAMPLE}/badName/GET`), () => declared],
+  // An endpoint in its path's own folder, beside its methods.
+  ['method', `${EXAMPLE}/[thing]/route.ts`, route],
+  [undefined, `${EXAMPLE}/[thing]/schema.ts`, adding('')],
+  [undefined, `${EXAMPLE}/[thing]/queries.ts`, adding('')],
+  [undefined, declaration(`${EXAMPLE}/[thing]`), () => declared],
   // What is shared.
   ['one-export', FUNCTION, adding('export const a = 1;')],
   ['import', FUNCTION, importing('#src/app.ts')],
   ['import', QUERY, importing('hono')],
   ['import', SCHEMA, importing('node:zlib')],
   ['import', SQL, importing('#src/database/connect.ts')],
+  ['import', 'src/shared/methods/post.ts', importing('#src/app.ts')],
+  ['import', FUNCTION, importing('#src/database/transactions.ts')],
   ['import', 'src/shared/schemas/stored.ts', importing('pg')],
   [
     'shared-use',

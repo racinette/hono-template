@@ -1,10 +1,13 @@
 # Hono template
 
-HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs, and an endpoint
-declares once what it reads and every status it answers with, each with its schema.
+HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs and the methods, and an
+endpoint declares once what it takes and every status it answers with, each with its schema.
 The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree; that guidance is the specification.
 
-The API answers GETs and nothing else: there is no pattern here for writes, authentication or background jobs, as none is proven yet.
+**As it stands, anyone who reaches the API may write.** There are no logins and no permissions. Every write
+goes through `src/shared/methods/writing.ts`, which is where a project checks who may. Pages of any origin may
+ask the API (`origin: '*'` in `src/http/server.ts`), which is right only while no cookie identifies anybody.
+Nor is there a pattern here for idempotency keys, file uploads or background jobs.
 
 ## Setup
 
@@ -40,41 +43,53 @@ and serves `/api/status`, which says that the API and its database answer.
 ## Adding an endpoint
 
 ```js
-// espalier/src/routes/api/orders/'[order]'/ESPALIER.mjs
+// espalier/src/routes/api/orders/'[order]'/PATCH/ESPALIER.mjs
 export const instanceOf = '[segment]+';
-export const description = 'an order by its number';
+export const description = 'changes an order';
 ```
 
 ```sh
-npx espalier create 'src/routes/api/orders/[order]/'   # schema.ts, queries.ts and route.ts, to fill in
+npx espalier create 'src/routes/api/orders/[order]/PATCH/'   # schema.ts, queries.ts and route.ts, to fill in
 npm run routes && npm run guidance
 ```
 
-| File         | Holds                                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema.ts`  | The Zod schemas of its parameters and answers. A value JSON has no form of is a codec, so a route gives the rows as they were read.            |
-| `queries.ts` | Its reads of the database, with Kysely's builder. They are its own until a second endpoint needs one, which moves it to `src/shared/queries/`. |
-| `route.ts`   | What it is, every status it answers with, and how it is read.                                                                                  |
+| File         | Holds                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.ts`  | The Zod schemas of its parameters, its body and its answers. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
+| `queries.ts` | What it asks of the database, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.     |
+| `route.ts`   | What it is, every status it answers with, and how it is read or written: `get({ ... })`, `post`, `put`, `patch`, or `remove` for a DELETE.        |
 
 A table is a file of `migrations/`, after which `npm run db:types` writes its types.
 
-## While the database is away
+## Reads and writes
 
-The API goes on, and answers 500 until the database is back, whether its connections are refused, ended or
-silent. `test/db/outage.test.ts` puts the program through each.
+A GET is read in one snapshot, as a role of the database that only reads. Its answer has an ETag, and its URL
+is the one that writes each parameter as its schema does.
+
+Any other method is written in one transaction, as a role that may write rows and not change the schema. It is
+undone whole where something is thrown, and where the answer is 400 or above. A body is JSON of 100,000 bytes
+at most, and a field its schema does not know is refused.
+
+While the database is away, whether its connections are refused, ended or silent, the API goes on and answers
+500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A write that fails so leaves
+nothing half done. **Nothing is tried again:** where the database is lost as a write commits, the caller gets a
+500 and the write may or may not have happened.
 
 ## The example
 
 A cinema, under `/api/films`. Each pattern is in it once:
 
-| Pattern                                             | Where                                                                |
-| --------------------------------------------------- | -------------------------------------------------------------------- |
-| A paged list, by a cursor                           | `src/routes/api/films/`, with `page` and `cursorOf` of `src/http/`   |
-| A parameter in the path                             | `src/routes/api/films/[film]/`                                       |
-| An endpoint below another                           | `src/routes/api/films/[film]/screenings/`                            |
-| A query, a schema and an answer two endpoints share | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `src/shared/`      |
-| What Kysely has no word for                         | `src/shared/sql/arrayOf.ts`                                          |
-| Values of the database as JSON has them             | `src/shared/schemas/stored.ts`                                       |
-| A domain of the database as a type                  | `slug`, in `migrations/0001_films.sql` and `src/database/domains.ts` |
+| Pattern                                                        | Where, in `src/`                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A paged list, by a cursor                                      | `routes/api/films/GET/`, with `page` and `cursorOf` of `http/`   |
+| A row added in two tables, and the 409 the insert itself tells | `routes/api/films/POST/`                                         |
+| A parameter in the path                                        | `routes/api/films/[film]/GET/`                                   |
+| A change of what the body names alone                          | `routes/api/films/[film]/PATCH/`                                 |
+| A row taken out, or a 404                                      | `routes/api/films/[film]/DELETE/`                                |
+| A path below another                                           | `routes/api/films/[film]/screenings/GET/`                        |
+| A query, schemas and an answer several endpoints share         | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`      |
+| What Kysely has no word for                                    | `shared/sql/arrayOf.ts`                                          |
+| Values of the database as JSON has them                        | `shared/schemas/stored.ts`                                       |
+| A domain of the database as a type                             | `slug`, of `migrations/0001_films.sql` and `database/domains.ts` |
 
 `scripts/init.ts` lists all that is the example's.

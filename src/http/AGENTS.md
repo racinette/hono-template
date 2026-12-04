@@ -4,13 +4,17 @@
 
 An endpoint says what it can answer and how that is read; the library does the rest, and has no opinion:
 no status is required, none has a meaning, there is no error shape, and a Cache-Control is a header like
-another. What the server answers by itself the project declares as an endpoint declares its answers.
+another. It reads a body only where one is declared, as JSON, and refuses to serve a schema of one that drops
+the fields it does not know. What the server answers by itself the project declares as an endpoint declares its answers.
 
 Nothing of the project is in it, so another API can have it as it is.
 
 ## Project layout
 
     src/http/
+    ├─ body.ts ❗       a request's body as JSON, and whether a schema of one
+    │                   loses fields
+    │
     ├─ canonical.ts ❗  the one URL that writes each parameter as its schema
     │                   does
     │
@@ -19,6 +23,8 @@ Nothing of the project is in it, so another API can have it as it is.
     ├─ describe.ts ❗   an endpoint as the OpenAPI document has it
     │
     ├─ endpoint.ts ❗   what an endpoint declares, and reply, typed by it
+    │
+    ├─ json.ts ❗       JSON as a request gives it, and as an answer is sent
     │
     ├─ page.ts ❗       a page of a list, from any query and the columns it is
     │                   ordered by

@@ -1,8 +1,8 @@
-import type { Database } from '#src/database/connect.ts';
+import type { Reader } from '#src/database/connect.ts';
 import type { Slug } from '#src/database/domains.ts';
 
 /** The next screenings of a film, so many at most. */
-export const screeningsOf = (db: Database, film: Slug, most: number) =>
+export const screeningsOf = (db: Reader, film: Slug, most: number) =>
   db
     .selectFrom('screenings')
     .select(['starts_at as startsAt', 'auditorium'])

@@ -2,8 +2,7 @@
 
 # hono-template
 
-An HTTP API that answers GETs: Hono serves it, Zod says what it reads and answers, and Kysely reads
-PostgreSQL.
+An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks PostgreSQL.
 
 `espalier/` says what belongs where, with a check for each rule in the module that owns the path;
 `analysis/` holds the few helpers those checks share. ESLint keeps to types and the language.
@@ -156,8 +155,8 @@ a rule says what is allowed, in its own module.
 
 ### `init.sql` — the database and its roles, made when its container first starts
 
-Two roles: the one the migrations run as, which owns the database, and the one the API connects as, which
-only reads.
+Three roles: the one the migrations run as, which owns the database, and the two the API connects as, of which
+one may write rows and the other only reads. A database elsewhere needs the same three.
 
 ## `migrations/` — the database's schema, a step at a time
 
@@ -226,7 +225,8 @@ cases together.
 
 ### `[part@camel].ts` — what several tests stand on
 
-It makes and reads; what is asserted is the test's.
+It makes and reads; what is asserted is the test's. What every endpoint has is tested by endpoints of the
+tests' own, `things.ts`, whatever the project's are.
 
 ## `test/unit/`
 

@@ -2,8 +2,11 @@
 
 # hono-template — `src/`
 
-`app.ts` composes the API of `routes/`, `shared/` and `http/`. It reads the database and writes nothing.
-`database/` is below it, and `bin/`, the programs themselves, above.
+`app.ts` composes the API of `routes/`, `shared/` and `http/`. `database/` is below it, and `bin/`, the
+programs themselves, above.
+
+The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
+rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.
 
 Each folder's rules say what it may import. Nothing imports a program, and only a program connects to the
 database: the rest is given the connection.
@@ -21,12 +24,16 @@ database: the rest is given the connection.
     │
     ├─ database/                 the database: below all that reads or writes it
     │  │
-    │  ├─ connect.ts ❗          the connection, and its type, Database
+    │  ├─ connect.ts ❗          the connection, and what a read and a write are
+    │  │                         given of it
     │  │
     │  ├─ domains.ts             a type for each of the database's domains, and
     │  │                         what makes one
     │  │
     │  ├─ migrate.ts ❗          runs the migrations there are
+    │  │
+    │  ├─ transactions.ts ❗     the snapshot every read is in, and the
+    │  │                         transaction every write is in
     │  │
     │  └─ types.gen.ts ❗        the tables, generated
     │
@@ -47,8 +54,9 @@ database: the rest is given the connection.
 ## `app.ts` — the API, composed
 
 The routes, the library and the database put together, with what is this API's own: its description, and
-the three answers the server makes by itself, to parameters that do not read, to an unknown path and to
-something thrown. What comes before any endpoint is read is `shared/functions/endpoint.ts`.
+the answers the server makes by itself: to parameters or a body that do not read, to a body too large or of
+another type, to a path or a method there is none of, and to something thrown. What every endpoint of a method
+has is in `shared/methods/`.
 
 ## `routes.gen.ts` — every endpoint by its path, generated
 
@@ -63,7 +71,8 @@ Each path matching `{routes,shared}/**/*.ts` under `src/` must follow this rule.
 
 What a request may meet is an answer its endpoint declares, given back as a value: a query gives the row
 or undefined, and the route says what undefined means. Nothing in `routes/` or `shared/` writes `throw`
-or `try`. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
+or `try`: a write that is refused answers with 400 or above, which undoes it, and one that throws is undone
+too. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
 
 ### given — only a program reads the environment or makes a log
 
@@ -125,6 +134,11 @@ domain's name in Pascal case, `OrderNumber` of `order_number`, which is how the 
 value is made one by its function, which refuses what the column would.
 
 It is there once there is a domain.
+
+### `transactions.ts` — the snapshot every read is in, and the transaction every write is in
+
+`src/shared/methods/` alone calls them, so no endpoint is outside of one. A write is in a transaction of
+Postgres's default, read committed, where what an insert or an update gives back says what it met.
 
 ### `types.gen.ts` — the tables, generated
 

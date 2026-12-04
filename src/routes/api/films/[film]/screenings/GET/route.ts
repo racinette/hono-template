@@ -1,5 +1,5 @@
 import { reply } from '#src/http/endpoint.ts';
-import { endpoint } from '#src/shared/functions/endpoint.ts';
+import { get } from '#src/shared/methods/get.ts';
 import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
 import { filmNamed } from '#src/shared/queries/filmNamed.ts';
 import {
@@ -9,7 +9,7 @@ import {
 import { screeningsOf } from './queries.ts';
 import { screeningsSchema } from './schema.ts';
 
-export const route = endpoint({
+export const route = get({
   summary: 'When a film is shown',
   description:
     'Its next twenty screenings, the soonest first. They are announced days ahead, so an answer lives a minute.',

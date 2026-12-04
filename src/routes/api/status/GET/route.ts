@@ -1,9 +1,9 @@
 import { reply } from '#src/http/endpoint.ts';
-import { endpoint } from '#src/shared/functions/endpoint.ts';
+import { get } from '#src/shared/methods/get.ts';
 import { clock } from './queries.ts';
 import { statusSchema } from './schema.ts';
 
-export const route = endpoint({
+export const route = get({
   summary: 'Whether the API answers',
   description:
     'The time by the database’s clock, so a 200 says that the API and its database answer, for whatever watches them. No cache keeps it.',

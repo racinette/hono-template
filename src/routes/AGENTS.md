@@ -2,13 +2,14 @@
 
 # hono-template — `src/routes/`
 
-`routes/api/orders/[order]/items/` is `/api/orders/{order}/items`, and a folder in brackets is a
-parameter. No path is written down anywhere. The first folder under `api/` is the endpoint's group in
+`routes/api/orders/[order]/items/GET/` is `GET /api/orders/{order}/items`: the last folder is the method, GET,
+POST, PUT, PATCH or DELETE, and a folder in brackets is a parameter. A path's folder holds methods and further
+paths, and no file. No path is written down anywhere, and no method but as its folder. The first folder under `api/` is the endpoint's group in
 the API's description.
 
 What is read decides what is an endpoint. A fixed list of values that changes what is read is an
-endpoint each: `orders/open/` and `orders/sent/`, never `orders/[state]/` with a switch
-inside. A parameter that narrows or pages the same read stays a parameter.
+endpoint each: `orders/open/GET/` and `orders/sent/GET/`, never `orders/[state]/GET/`
+with a switch inside. A parameter that narrows or pages the same read stays a parameter.
 
 To add one:
 
@@ -27,83 +28,136 @@ To add one:
 ## Project layout
 
     src/routes/
-    ├─ api/                       everything the API serves (level of
-    │                             [segment]+/)
+    ├─ api/                          everything the API serves (level of
+    │                                [segment]+/)
     │  │
-    │  ├─ films/ ❗               the films by title, a page at a time (instance
-    │  │                          of [segment]+/)
+    │  ├─ films/                     (level of [segment]+/)
     │  │  │
-    │  │  ├─ [film]/ ❗           a film by its name (literal name, instance of
-    │  │  │                       [segment]+/)
+    │  │  ├─ [film]/                 (literal name, level of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ screenings/ ❗    when a film is shown next (instance of
-    │  │  │  │                    [segment]+/)
+    │  │  │  ├─ DELETE/ ❗           takes a film out, with its actors and
+    │  │  │  │                       screenings (instance of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  ├─ queries.ts ❗  its reads of the database
+    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
     │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗    what it is, and how it is answered
+    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  └─ schema.ts ❗   what it reads of the URL, and what it answers
+    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │                       answers
     │  │  │  │
-    │  │  │  ├─ queries.ts ❗     its reads of the database
+    │  │  │  ├─ GET/ ❗              a film by its name (instance of
+    │  │  │  │                       [segment]+/)
+    │  │  │  │  │
+    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
+    │  │  │  │  │
+    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  │  │
+    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │                       answers
     │  │  │  │
-    │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  ├─ PATCH/ ❗            changes what is said of a film (instance of
+    │  │  │  │                       [segment]+/)
+    │  │  │  │  │
+    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
+    │  │  │  │  │
+    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  │  │
+    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │                       answers
     │  │  │  │
-    │  │  │  └─ schema.ts ❗      what it reads of the URL, and what it answers
+    │  │  │  └─ screenings/          (level of [segment]+/)
+    │  │  │     │
+    │  │  │     └─ GET/ ❗           when a film is shown next (instance of
+    │  │  │                          [segment]+/)
+    │  │  │        │
+    │  │  │        ├─ queries.ts ❗  what it asks of the database
+    │  │  │        │
+    │  │  │        ├─ route.ts ❗    what it is, and how it is answered
+    │  │  │        │
+    │  │  │        └─ schema.ts ❗   what it reads of a request, and what it
+    │  │  │                          answers
     │  │  │
-    │  │  ├─ queries.ts ❗        its reads of the database
+    │  │  ├─ GET/ ❗                 the films by title, a page at a time
+    │  │  │                          (instance of [segment]+/)
+    │  │  │  │
+    │  │  │  ├─ queries.ts ❗        what it asks of the database
+    │  │  │  │
+    │  │  │  ├─ route.ts ❗          what it is, and how it is answered
+    │  │  │  │
+    │  │  │  └─ schema.ts ❗         what it reads of a request, and what it
+    │  │  │                          answers
     │  │  │
-    │  │  ├─ route.ts ❗          what it is, and how it is answered
-    │  │  │
-    │  │  └─ schema.ts ❗         what it reads of the URL, and what it answers
+    │  │  └─ POST/ ❗                adds a film with its actors, unless its
+    │  │                             name is taken (instance of [segment]+/)
+    │  │     │
+    │  │     ├─ queries.ts ❗        what it asks of the database
+    │  │     │
+    │  │     ├─ route.ts ❗          what it is, and how it is answered
+    │  │     │
+    │  │     └─ schema.ts ❗         what it reads of a request, and what it
+    │  │                             answers
     │  │
-    │  └─ status/ ❗              whether the API and its database answer, for
-    │                             whatever watches them (instance of
-    │                             [segment]+/)
+    │  └─ status/                    (level of [segment]+/)
     │     │
-    │     ├─ queries.ts ❗        its reads of the database
-    │     │
-    │     ├─ route.ts ❗          what it is, and how it is answered
-    │     │
-    │     └─ schema.ts ❗         what it reads of the URL, and what it answers
+    │     └─ GET/ ❗                 whether the API and its database answer,
+    │                                for whatever watches them (instance of
+    │                                [segment]+/)
+    │        │
+    │        ├─ queries.ts ❗        what it asks of the database
+    │        │
+    │        ├─ route.ts ❗          what it is, and how it is answered
+    │        │
+    │        └─ schema.ts ❗         what it reads of a request, and what it
+    │                                answers
     │
-    └─ [segment]+/ 📋🔁           an endpoint
+    └─ [segment]+/ 📋🔁              an endpoint: a method of a path
        │
-       ├─ queries.ts ❗           its reads of the database
+       ├─ queries.ts ❗              what it asks of the database
        │
-       ├─ route.ts ❗             what it is, and how it is answered
+       ├─ route.ts ❗                what it is, and how it is answered
        │
-       └─ schema.ts ❗            what it reads of the URL, and what it answers
+       └─ schema.ts ❗               what it reads of a request, and what it
+                                     answers
 
 - 📋 an abstract contract: every match must be declared in the espalier, and an undeclared one is reported.
 - ❗ a named file or directory that must exist; one without it may be absent.
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels.
 
-## `[segment]+/` — an endpoint
+## `[segment]+/` — an endpoint: a method of a path
 
-A folder that holds an endpoint holds these three files and no other. One that holds none is a step on
-the way, and an endpoint may have others below it. An endpoint never imports another, its own steps
-included: what two need is in `src/shared/`.
+A method's folder holds these three files and no other, and the folders above it are its path. An endpoint
+never imports another, the other methods of its path included: what two need is in `src/shared/`.
 
 Every endpoint is declared, with a line that says what it is for, so the API's URLs are read in one
 place and none appears without being announced.
 
-Reference implementation: src/routes/api/films/[film]/
+Reference implementation: src/routes/api/films/[film]/GET/
 
 Concrete instances:
-- `api/films/` — the films by title, a page at a time
-- `api/films/[film]/` — a film by its name
-- `api/films/[film]/screenings/` — when a film is shown next
-- `api/status/` — whether the API and its database answer, for whatever watches them
+- `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
+- `api/films/[film]/GET/` — a film by its name
+- `api/films/[film]/PATCH/` — changes what is said of a film
+- `api/films/[film]/screenings/GET/` — when a film is shown next
+- `api/films/GET/` — the films by title, a page at a time
+- `api/films/POST/` — adds a film with its actors, unless its name is taken
+- `api/status/GET/` — whether the API and its database answer, for whatever watches them
 
 ### Adding new instances
 
 A directory at any depth beneath `src/routes/` that the layout does not name is one more `[segment]+/` level. One that holds any of the contract's files is an instance and needs every file the contract requires, and every instance is declared: declare the directory at its own path first, then `espalier create <directory>/` writes its files together. An undeclared instance is reported; a directory that only leads to deeper ones needs no declaration. See `espalier help instances`.
 
-## `[segment]+/queries.ts` — its reads of the database
+## `[segment]+/queries.ts` — what it asks of the database
 
-Functions that are given the connection and read it, with Kysely's builder. A query names its columns as
-the answer does where that is natural, and gives back the row or undefined. They know nothing of HTTP.
+Functions that are given the connection and read or write it, with Kysely's builder. A query names its
+columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of
+HTTP.
+
+A GET's are given a `Reader`, with which a write does not compile, and the others' a `Writer`. All that a write
+asks is in one transaction, which is done whole or not at all.
+
+What a write meets is what the write itself says, and no read before it: between the two another request may
+write. `insertInto(...).onConflict((on) => on.doNothing()).returning(...)` gives back no row where there is
+one already, and an update or a delete none where there was none.
 
 They import `shared/`, the domains, and the types of the endpoint's schema, `database/` and `http/`.
 
@@ -111,27 +165,36 @@ A query is private to its endpoint until a second one needs it; then it moves to
 
 ## `[segment]+/route.ts` — what it is, and how it is answered
 
-`export const route = endpoint({ ... })`: the summary and the description, the schemas of its parameters,
-every status it answers with, and `read`, which reads with `queries.ts` and gives back
-`reply(status, body, headers)`. What is left to it is reshaping what was read, a few lines where they are
-used. An answer several endpoints give, such as no order of a number, is one value of
+`export const route = get({ ... })`, with the function of its method: `get`, `post`, `put`, `patch` or, of a
+DELETE, `remove`. It has the summary and the description, the schemas of its parameters and its body, every
+status it answers with, and `read`, or `write` of a method that writes, which asks the database with
+`queries.ts` and gives back `reply(status, body, headers)`. What is left to it is reshaping what was read, a few
+lines where they are used. An answer several endpoints give, such as no order of a number, is one value of
 `shared/functions/`.
 
-It imports its own two files, `http/`, `shared/` and the domains, and never Kysely: its reads are in
+An answer of 400 or above undoes what its `write` has written, and so does a throw. Nothing is tried again:
+where the database is lost as a write commits, the caller gets a 500 and the write may have happened or not. So
+what a caller asks again after a 500 may already be there, which a POST says with an answer it declares, a 409.
+
+It imports its own two files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in
 `queries.ts`.
 
-Its folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
+Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 `[order]`.
 
-## `[segment]+/schema.ts` — what it reads of the URL, and what it answers
+## `[segment]+/schema.ts` — what it reads of a request, and what it answers
 
-The zod schemas of the endpoint's parameters and answers, the one definition of both: what an answer is
-written as, and what it is written from. A value the database holds is a codec of
-`shared/schemas/stored.ts`, so the route gives the rows as they were read.
+The zod schemas of the endpoint's parameters, body and answers, the one definition of each: what it is written
+as, and what it is written from. A value the database holds is a codec of `shared/schemas/stored.ts`, so the
+route gives the rows as they were read.
 
-It imports zod and other schemas alone, and nothing of how an answer is read. Two endpoints that answer
-alike have their schema in `shared/schemas/`, which each one's gives on. An error only this endpoint has is
-declared here.
+A body is of `z.strictObject`, which refuses a field it does not know, where `z.object` drops it and a
+misspelt one is lost: an API with such a body is not served. Its fields have the bounds of their columns, as
+what a column refuses is a 500. One of a PATCH is `.partial()`, and refuses to change nothing.
+
+It imports zod and other schemas alone, and nothing of how an answer is read. Two endpoints that answer alike
+have their schema in `shared/schemas/`, which each one's gives on. An error only this endpoint has is declared
+here.
 
 ## `api/` — everything the API serves
 
@@ -139,25 +202,43 @@ A named level of `src/routes/[segment]+/`, whose guidance is in this document. N
 
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
-## `api/films/` — the films by title, a page at a time
+## `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
-## `api/films/[film]/` — a film by its name
+## `api/films/[film]/GET/` — a film by its name
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
-## `api/films/[film]/screenings/` — when a film is shown next
+## `api/films/[film]/PATCH/` — changes what is said of a film
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
-## `api/status/` — whether the API and its database answer, for whatever watches them
+## `api/films/[film]/screenings/GET/` — when a film is shown next
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/films/GET/` — the films by title, a page at a time
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/films/POST/` — adds a film with its actors, unless its name is taken
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/status/GET/` — whether the API and its database answer, for whatever watches them
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 

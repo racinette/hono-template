@@ -1,9 +1,9 @@
-import type { Database } from '#src/database/connect.ts';
+import type { Reader } from '#src/database/connect.ts';
 import type { Slug } from '#src/database/domains.ts';
 
 /** When a film is shown next, if a screening of it is to come. */
 export async function nextScreeningOf(
-  db: Database,
+  db: Reader,
   film: Slug,
 ): Promise<Date | undefined> {
   const next = await db

@@ -1,10 +1,10 @@
 import { reply } from '#src/http/endpoint.ts';
 import { page } from '#src/http/page.ts';
-import { endpoint } from '#src/shared/functions/endpoint.ts';
+import { get } from '#src/shared/methods/get.ts';
 import { filmsWithActors } from './queries.ts';
 import { filmsQuerySchema, filmsSchema } from './schema.ts';
 
-export const route = endpoint({
+export const route = get({
   summary: 'The films, by title',
   description:
     'Every film, 24 to a page unless `limit` says. `next`, as `after`, is the page that follows, null after the last.',

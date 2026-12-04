@@ -1,12 +1,6 @@
 import { z } from 'zod';
+import { jsonOf } from './json.ts';
 import type { JsonSchema } from './schemas.ts';
-
-/** Postgres has no text with a NUL in it, and refuses a query that is given one. */
-const refusingNul = (_: string, value: unknown): unknown => {
-  if (typeof value === 'string' && value.includes('\0'))
-    throw new Error('A text of the cursor has a NUL.');
-  return value;
-};
 
 /**
  * The schema of a list's cursor, which says where a page ended: opaque text to whoever reads the API,
@@ -26,7 +20,7 @@ export const cursorOf = <Position extends z.ZodObject & JsonSchema>(
       decode: (text, context) => {
         try {
           const json = Buffer.from(text, 'base64url').toString('utf8');
-          return JSON.parse(json, refusingNul) as z.input<Position>;
+          return jsonOf(json) as z.input<Position>;
         } catch {
           const message = 'The cursor does not read.';
           context.issues.push({ code: 'custom', message, input: text });

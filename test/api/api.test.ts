@@ -20,13 +20,16 @@ describe('the API', () => {
     assert.equal(response.status, 200);
     const document = (await response.json()) as {
       openapi: string;
-      paths: Record<string, { get?: unknown }>;
+      paths: Record<string, object>;
     };
     assert.equal(document.openapi, '3.1.0');
-    assert.deepEqual(
-      Object.keys(document.paths).sort(),
-      Object.keys(routes).sort(),
-    );
+    const described = (paths: Record<string, object>): string[] =>
+      Object.entries(paths)
+        .flatMap(([path, methods]) =>
+          Object.keys(methods).map((each) => `${each.toUpperCase()} ${path}`),
+        )
+        .sort();
+    assert.deepEqual(described(document.paths), described(routes));
     const docs = await app.request('/api/docs');
     assert.equal(docs.status, 200);
     assert.match(await docs.text(), /swagger/i);
@@ -41,19 +44,23 @@ describe('the API', () => {
     assert.ok(Math.abs(Date.parse(now) - before) < 60_000, now);
   });
 
-  test('answers a path it has not, and any method but GET, with a 404', async () => {
-    const unknown = { error: 'notFound', message: 'No such route.' };
-    for (const response of [
-      await app.request('/api/nothing'),
-      await app.request('/'),
-      await app.request('/api/status', { method: 'POST' }),
-    ]) {
-      assert.equal(response.status, 404);
-      assert.deepEqual(await response.json(), unknown);
-    }
+  test('answers a path it does not have with a 404, and a method its path does not with a 405', async () => {
+    for (const path of ['/api/nothing', '/'])
+      for (const method of ['GET', 'POST']) {
+        const { status, body } = await world.ask(method, path);
+        assert.equal(status, 404);
+        assert.deepEqual(body, {
+          error: 'notFound',
+          message: 'No such route.',
+        });
+      }
+    const { status, headers, body } = await world.ask('PUT', '/api/status', {});
+    assert.equal(status, 405);
+    assert.equal(headers.get('allow'), 'GET, HEAD');
+    assert.equal((body as { error: string }).error, 'otherMethod');
   });
 
-  test('is read by a page of any origin', async () => {
+  test('is asked by a page of any origin', async () => {
     const response = await app.request('/api/status', {
       headers: { Origin: 'https://example.com' },
     });

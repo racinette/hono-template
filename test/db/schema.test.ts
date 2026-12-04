@@ -28,22 +28,40 @@ describe('the schema', () => {
     ]);
   });
 
-  test('the reader reads a table of the writer’s and writes none', async () => {
-    await sql`CREATE TABLE things AS SELECT 1 AS thing`.execute(database.db);
-    const reader = connect(database.readerUrl, {
-      log: logger('silent'),
-      max: 1,
-    });
+  test('the reader only reads the owner’s tables, and the writer writes their rows; neither changes the schema', async () => {
+    const { db, readerUrl, writerUrl } = database;
+    await sql`CREATE TABLE things (
+      id integer GENERATED ALWAYS AS IDENTITY, size integer NOT NULL)`.execute(
+      db,
+    );
+    const writes = [
+      sql`INSERT INTO things (size) VALUES (1), (2)`,
+      sql`UPDATE things SET size = 3 WHERE size = 1`,
+      sql`DELETE FROM things WHERE size = 2`,
+    ];
+    const changes = [
+      sql`CREATE TABLE others ()`,
+      sql`ALTER TABLE things ADD other integer`,
+      sql`DROP TABLE things`,
+      sql`TRUNCATE things`,
+    ];
+    const refused = /permission denied|must be owner/;
+    const log = logger('silent');
+    const writer = connect(writerUrl, { log, max: 1 });
+    const reader = connect(readerUrl, { log, max: 1 });
     try {
-      const { rows } = await sql`SELECT thing FROM things`.execute(reader);
-      assert.deepEqual(rows, [{ thing: 1 }]);
-      for (const writing of [
-        sql`DELETE FROM things`,
-        sql`INSERT INTO things VALUES (2)`,
-        sql`CREATE TABLE others ()`,
-      ])
-        await assert.rejects(writing.execute(reader), /permission denied/);
+      for (const write of writes) await write.execute(writer);
+      for (const change of changes)
+        await assert.rejects(change.execute(writer), refused);
+      for (const change of [...writes, ...changes])
+        await assert.rejects(change.execute(reader), refused);
+      for (const each of [writer, reader])
+        assert.deepEqual(
+          (await sql`SELECT id, size FROM things`.execute(each)).rows,
+          [{ id: 1, size: 3 }],
+        );
     } finally {
+      await writer.destroy();
       await reader.destroy();
     }
   });

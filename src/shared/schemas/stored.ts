@@ -15,7 +15,10 @@ export const momentSchema = z.codec(z.iso.datetime(), z.date(), {
 
 /** A name as a URL has it: written in lower case, and read in any. */
 export const slugSchema = z.codec(
-  z.string().regex(/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/),
+  z
+    .string()
+    .regex(/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/)
+    .max(100),
   z.custom<Slug>(),
   {
     decode: (text) => slug(text.toLowerCase()),

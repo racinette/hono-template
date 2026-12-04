@@ -15,6 +15,8 @@ export type Proxy = {
   readonly open: () => Promise<void>;
   /** Passes nothing on and ends nothing, as a network that is cut; connections are still taken, and not answered. */
   readonly freeze: () => void;
+  /** Ends the connection whose client next sends this text once the database has it, so that its answer is lost. */
+  readonly loseAnswerTo: (text: string) => void;
 };
 
 /** In front of the server a URL names. */
@@ -22,6 +24,7 @@ export async function proxyTo(url: string): Promise<Proxy> {
   const { hostname, port: upstream } = new URL(url);
   const sockets = new Set<Socket>();
   let frozen = false;
+  let losing: string | null = null;
   const server = createServer((client) => {
     const database = connect(Number(upstream), hostname);
     for (const [from, to] of [
@@ -30,7 +33,12 @@ export async function proxyTo(url: string): Promise<Proxy> {
     ] as const) {
       sockets.add(from);
       from.on('data', (data) => {
-        if (to.writable) to.write(data);
+        if (from === client && losing !== null && data.includes(losing)) {
+          losing = null;
+          // The database reads what was sent, then that the client is gone.
+          database.end(data);
+          client.destroy();
+        } else if (to.writable) to.write(data);
       });
       from.on('error', () => undefined);
       from.on('close', () => {
@@ -64,6 +72,9 @@ export async function proxyTo(url: string): Promise<Proxy> {
     freeze: () => {
       frozen = true;
       for (const socket of sockets) socket.pause();
+    },
+    loseAnswerTo: (text) => {
+      losing = text;
     },
   };
 }

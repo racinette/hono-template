@@ -3,7 +3,8 @@
 # hono-template — `src/shared/`
 
 By kind: `schemas/` for what is read of a URL or written in an answer, `queries/` for reads of the
-database, `functions/` for everything else, and `sql/` for what Kysely has no word for. What one endpoint
+database, `functions/` for everything else, and `sql/` for what Kysely has no word for. `methods/` is what
+every endpoint is declared with. What one endpoint
 needs is its own, until a second one does.
 
 What several endpoints have alike is a function or a schema each of them calls. None of it declares
@@ -14,10 +15,12 @@ routes.
     src/shared/
     ├─ functions/                 everything else two or more endpoints need
     │  │
-    │  ├─ endpoint.ts ❗          what every route is declared with (instance of
-    │  │                          [function@camel].ts)
-    │  │
     │  └─ [function@camel].ts 0+  a function or a value, by its name
+    │
+    ├─ methods/                   what an endpoint of each method is declared
+    │                             with
+    │  │
+    │  └─ [method@camel].ts 0+    a method, or what several have in common
     │
     ├─ queries/                   reads of the database
     │  │
@@ -54,8 +57,7 @@ Every file of `functions/`, `queries/` and `schemas/` has two users or more outs
 it or a shared file that does. An endpoint is one user, whichever of its files imports. With one user it
 belongs to that user, in the endpoint's own `queries.ts`, `schema.ts` or `route.ts`. With none it goes.
 
-`endpoint.ts`, `errors.ts` and `stored.ts` are there for every endpoint there will be, and are not
-counted.
+`errors.ts` and `stored.ts` are there for every endpoint there will be, and are not counted.
 
 ## `functions/` — everything else two or more endpoints need
 
@@ -65,23 +67,26 @@ One export, named as the file is: `summaryOf`, `noSuchOrder`. It reads no databa
 
 It imports `http/`, `shared/`, the domains, and the types of `database/`.
 
-Concrete instances, each bound by this contract and by its own section:
+## `methods/` — what an endpoint of each method is declared with
 
-#### `endpoint.ts` — what every route is declared with
+`get`, `post`, `put`, `patch` and `remove`, which is a DELETE's, each in a file of its name and typed for
+what its method has. What comes before any endpoint of it is read or written is here, as plain code in the
+order it happens. It is this API's own choice, where `http/` has none.
 
-What comes before any endpoint is read is written here, as plain code in the order it happens, with the
-answers it may give instead. It is this API's own choice, where `http/` has none.
+`writing.ts` is what the four that write have in common, and every write goes through it. As it stands it
+lets anybody write. Who may is checked there, by the request's headers and before the transaction.
 
-#### Adding new instances
+### `[method@camel].ts` — a method, or what several have in common
 
-A `[function@camel].ts` needs no declaration. Declaring one gives it its own guidance; see `espalier help instances`.
+One export, named as the file is, and types. It imports its neighbours, `http/`, the two transactions of
+`database/`, and the types of the connection.
 
 ## `queries/` — reads of the database
 
 ### `[query@camel].ts` — a read of the database, by its name
 
-One exported function, named as the file is, which is given the connection. It gives back the row or
-undefined, or a query for its callers to go on with.
+One exported function, named as the file is, which is given the connection, a `Reader` unless it writes. It
+gives back the row or undefined, or a query for its callers to go on with.
 
 It imports `shared/`, the domains, and the types of `database/` and `http/`. It knows nothing of HTTP.
 

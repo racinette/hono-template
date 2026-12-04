@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { z } from 'zod';
 import { slug } from '../../src/database/domains.ts';
-import { filmSchema } from '../../src/routes/api/films/[film]/schema.ts';
-import { screeningsSchema } from '../../src/routes/api/films/[film]/screenings/schema.ts';
-import { filmsSchema } from '../../src/routes/api/films/schema.ts';
+import { shownFilmSchema } from '../../src/routes/api/films/[film]/GET/schema.ts';
+import { screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.ts';
+import { filmsSchema } from '../../src/routes/api/films/GET/schema.ts';
 import { apiDatabase } from '../support/api.ts';
 import type { ApiDatabase } from '../support/api.ts';
 
@@ -98,14 +98,14 @@ describe('the films', () => {
   });
 
   test('are each found by name, with the next screening where there is one', async () => {
-    assert.deepEqual(await read('/metropolis', filmSchema), {
+    assert.deepEqual(await read('/metropolis', shownFilmSchema), {
       film: METROPOLIS,
       title: 'Metropolis',
       year: 1927,
       minutes: 153,
       nextScreening: tonight,
     });
-    const { nextScreening } = await read('/solaris', filmSchema);
+    const { nextScreening } = await read('/solaris', shownFilmSchema);
     assert.equal(nextScreening, null);
     const moved = await world.app.request('/api/films/Metropolis');
     assert.equal(moved.headers.get('location'), '/api/films/metropolis');
@@ -128,5 +128,48 @@ describe('the films', () => {
     for (const path of ['/nosferatu', '/nosferatu/screenings'])
       assert.deepEqual(await refused(path), [404, 'noSuchFilm']);
     assert.deepEqual(await refused('/no_film'), [400, 'badRequest']);
+  });
+
+  const NOSFERATU = {
+    film: 'nosferatu',
+    title: 'Nosferatu',
+    year: 1922,
+    minutes: 94,
+  };
+  const actors = ['Max Schreck', 'Greta Schröder'];
+
+  test('are added with their actors, once under a name', async () => {
+    const add = (body: object) => world.ask('POST', '/api/films', body);
+    const added = await add({ ...NOSFERATU, actors });
+    assert.equal(added.status, 201);
+    assert.deepEqual(added.body, NOSFERATU);
+    const again = await add({ ...NOSFERATU, film: 'Nosferatu', actors: [] });
+    assert.equal(again.status, 409);
+    assert.equal((again.body as { error: string }).error, 'filmTaken');
+    const { films } = await read('', filmsSchema);
+    const listed = films.find(({ film }) => film === NOSFERATU.film);
+    assert.deepEqual(listed?.actors, actors);
+  });
+
+  test('are changed in what is said, and in nothing else', async () => {
+    const path = '/api/films/nosferatu';
+    const changed = await world.ask('PATCH', path, { minutes: 95 });
+    assert.equal(changed.status, 200);
+    assert.deepEqual(changed.body, { ...NOSFERATU, minutes: 95 });
+    for (const body of [{}, { minute: 5 }, { minutes: 5, film: 'other' }])
+      assert.equal((await world.ask('PATCH', path, body)).status, 400);
+    const none = await world.ask('PATCH', '/api/films/none', { minutes: 5 });
+    assert.equal(none.status, 404);
+  });
+
+  test('are taken out with their actors and screenings', async () => {
+    const path = '/api/films/metropolis';
+    assert.equal((await world.ask('DELETE', path)).status, 204);
+    assert.deepEqual(await refused('/metropolis'), [404, 'noSuchFilm']);
+    assert.equal((await world.ask('DELETE', path)).status, 404);
+    const { rowCount } = await world.database.admin(
+      "SELECT FROM screenings WHERE film = 'metropolis'",
+    );
+    assert.equal(rowCount, 0);
   });
 });

@@ -9,13 +9,11 @@ Every file of \`functions/\`, \`queries/\` and \`schemas/\` has two users or mor
 it or a shared file that does. An endpoint is one user, whichever of its files imports. With one user it
 belongs to that user, in the endpoint's own \`queries.ts\`, \`schema.ts\` or \`route.ts\`. With none it goes.
 
-\`endpoint.ts\`, \`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and are not
-counted.
+\`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and are not counted.
 `;
 
 /** There for every endpoint: each has a module of its own, which requires it. */
 const FOR_ALL = [
-  'src/shared/functions/endpoint.ts',
   'src/shared/schemas/errors.ts',
   'src/shared/schemas/stored.ts',
 ];

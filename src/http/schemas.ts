@@ -1,14 +1,20 @@
 /** What a schema may be written as. */
 import type { z } from 'zod';
 
-/** JSON as it is written. A member named by a symbol is refused: JSON text has no place for it. */
+/**
+ * JSON as it is written. A member that is undefined is left out of the text, as an optional one may be; one
+ * named by a symbol is refused, as the text has no place for it.
+ */
 export type Json =
   | null
   | boolean
   | number
   | string
   | readonly Json[]
-  | { readonly [key: string]: Json; readonly [key: symbol]: never };
+  | {
+      readonly [key: string]: Json | undefined;
+      readonly [key: symbol]: never;
+    };
 
 /**
  * A schema whose wire form is JSON, whatever it holds: every exported schema ends in `satisfies

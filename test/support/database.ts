@@ -37,7 +37,7 @@ async function asAdmin(url: string, text: string): Promise<pg.QueryResult> {
 
 export async function testDatabase(): Promise<TestDatabase> {
   const name = `test_${randomBytes(6).toString('hex')}`;
-  await asAdmin(ADMIN_URL, `CREATE DATABASE ${name} OWNER api_writer`);
+  await asAdmin(ADMIN_URL, `CREATE DATABASE ${name} OWNER api_owner`);
   const urlAs = (user?: string, password?: string): string => {
     const url = new URL(ADMIN_URL);
     url.pathname = `/${name}`;
@@ -46,8 +46,7 @@ export async function testDatabase(): Promise<TestDatabase> {
     return url.toString();
   };
   const adminUrl = urlAs();
-  const writerUrl = urlAs('api_writer', 'writer');
-  const db = connect(writerUrl, { log: logger('silent') });
+  const db = connect(urlAs('api_owner', 'owner'), { log: logger('silent') });
   const drop = async () => {
     await db.destroy();
     await asAdmin(ADMIN_URL, `DROP DATABASE ${name} WITH (FORCE)`);
@@ -60,7 +59,7 @@ export async function testDatabase(): Promise<TestDatabase> {
   }
   return {
     adminUrl,
-    writerUrl,
+    writerUrl: urlAs('api_writer', 'writer'),
     readerUrl: urlAs('api_reader', 'reader'),
     db,
     admin: (text) => asAdmin(adminUrl, text),

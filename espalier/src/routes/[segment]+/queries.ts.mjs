@@ -1,11 +1,20 @@
 import { createTemplate } from 'espalier';
 import { requireImports } from '../../../../analysis/checks.mjs';
 import { sourceOf } from '../../../../analysis/source.mjs';
+import { methodOf } from './schema.ts.mjs';
 
-export const description = 'its reads of the database';
+export const description = 'what it asks of the database';
 export const guidance = `
-Functions that are given the connection and read it, with Kysely's builder. A query names its columns as
-the answer does where that is natural, and gives back the row or undefined. They know nothing of HTTP.
+Functions that are given the connection and read or write it, with Kysely's builder. A query names its
+columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of
+HTTP.
+
+A GET's are given a \`Reader\`, with which a write does not compile, and the others' a \`Writer\`. All that a write
+asks is in one transaction, which is done whole or not at all.
+
+What a write meets is what the write itself says, and no read before it: between the two another request may
+write. \`insertInto(...).onConflict((on) => on.doNothing()).returning(...)\` gives back no row where there is
+one already, and an update or a delete none where there was none.
 
 They import \`shared/\`, the domains, and the types of the endpoint's schema, \`database/\` and \`http/\`.
 
@@ -25,10 +34,11 @@ export async function lint(ctx) {
   );
 }
 
-export const template = createTemplate(
-  () => `import type { Database } from '#src/database/connect.ts';
+export const template = createTemplate(({ captures }) => {
+  const given = methodOf(captures) === 'GET' ? 'Reader' : 'Writer';
+  return `import type { ${given} } from '#src/database/connect.ts';
 
-// TODO: what it reads. A name that says what comes back, such as itemsOf(db, order).
-export const TODO = (db: Database) => db.selectFrom('TODO');
-`,
-);
+// TODO: what it asks. A name that says what comes back, such as itemsOf(db, order), or what is done.
+export const TODO = (db: ${given}) => db.selectFrom('TODO');
+`;
+});
