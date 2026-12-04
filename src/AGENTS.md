@@ -36,8 +36,11 @@ the API is given what it stands on, and each handler its context.
     │  │
     │  ├─ types.gen.ts ❗        the tables, generated
     │  │
-    │  └─ types.ts ❗            the connection's types, and a type for each
-    │                            domain of the database
+    │  ├─ types.ts ❗            the connection's types, and a type for each
+    │  │                         domain of the database
+    │  │
+    │  └─ undoable.ts ❗         a transaction that may be undone with an
+    │                            answer, and not by a throw alone
     │
     ├─ http/                     the library that serves endpoints
     │
@@ -122,7 +125,7 @@ SQL. What is a function or an operator of Postgres needs none: `eb.fn('date_bin'
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-In the callback of `db.transaction().execute((tx) => ...)` the database is `tx`, and nothing of the context is
+In the callback of `db.transaction().execute((tx) => ...)`, or of `undoable(db.transaction(), (tx) => ...)`, the database is `tx`, and nothing of the context is
 used. What is asked of `db` there is asked on another connection: it is not undone with the rest, and waits for
 what the transaction has locked. A client asked there holds the transaction open for as long as it takes, and
 what it did is not undone. Ask it before, or after, and log after.

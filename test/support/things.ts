@@ -5,6 +5,7 @@
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
+import { undoable } from '../../src/database/undoable.ts';
 import type { Database, Reader } from '../../src/database/types.ts';
 import { reply } from '../../src/http/reply.ts';
 import { DELETE } from '../../src/shared/methods/DELETE.ts';
@@ -64,20 +65,21 @@ export const thingRoutes = (
     }),
     POST: POST({
       summary: 'Adds things',
-      description: 'All of them, unless the first is there.',
+      description: 'All of them, or none where one is there.',
       body: z.strictObject({ names: z.array(z.string()).min(1) }),
       answers: { 201: z.number(), 409: z.string() },
       handle: async ({ db }, { body: { names } }) => {
-        const [first = '', ...others] = names;
-        const added = await db.transaction().execute(async (tx) => {
-          if ((await add(tx, first)) === undefined) return false;
-          await meanwhile();
-          for (const name of others) await add(tx, name);
-          return true;
+        const done = await undoable(db.transaction(), async (tx, undo) => {
+          for (const name of names) {
+            if ((await add(tx, name)) === undefined)
+              return undo({ there: name });
+            await meanwhile();
+          }
+          return { added: names.length };
         });
-        return added
-          ? reply(201, names.length, { 'Cache-Control': 'public' })
-          : reply(409, first);
+        return 'there' in done
+          ? reply(409, done.there)
+          : reply(201, done.added, { 'Cache-Control': 'public' });
       },
     }),
   },

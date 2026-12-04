@@ -3,7 +3,8 @@ import { requireImports } from '../../../../analysis/checks.mjs';
 import { sourceOf } from '../../../../analysis/source.mjs';
 import { methodOf } from './schema.ts.mjs';
 
-export const description = 'what it asks of the database';
+export const description = 'what it asks of the database, where it does';
+export const optional = true;
 export const guidance = `
 Functions that are given the connection and read or write it, with Kysely's builder. A query names its
 columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of

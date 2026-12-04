@@ -68,7 +68,13 @@ before(async () => {
   for (const endpoint of ENDPOINTS)
     await write(declaration(endpoint), declared);
   for (const endpoint of ENDPOINTS) {
-    run('node_modules/.bin/espalier', 'create', `${endpoint}/`);
+    run(
+      'node_modules/.bin/espalier',
+      'create',
+      `${endpoint}/`,
+      '--with',
+      'queries.ts',
+    );
     for (const shared of SHARED)
       await appendFile(
         path.join(copy, endpoint, 'route.ts'),
@@ -134,7 +140,7 @@ const BROKEN = [
   ['endpoint-type', `${CHANGE}/types.ts`, adding('export type Change = Body;')],
   ['type-use', `${CHANGE}/types.ts`, adding('')],
   ['import', `${CHANGE}/types.ts`, adding("import type * as a from 'pg';")],
-  ['missing_required_file', `${REMOVE}/queries.ts`, gone],
+  ['missing_required_file', `${REMOVE}/schema.ts`, gone],
   ['undeclared_instance', `${EXAMPLE}/PUT/route.ts`, route, `${EXAMPLE}/PUT/`],
   [undefined, `${EXAMPLE}/PUT/schema.ts`, adding('')],
   [undefined, `${EXAMPLE}/PUT/queries.ts`, adding('')],

@@ -54,6 +54,14 @@ describe('a write', () => {
     assert.deepEqual(await there(), []);
   });
 
+  test('in a transaction is undone whole by what it is undone with, which is answered', async () => {
+    await add('c');
+    const { status, body } = await add('a', 'b', 'c', 'd');
+    assert.deepEqual([status, body], [409, 'c']);
+    assert.deepEqual(await there(), ['c']);
+    assert.equal((await add('a', 'b')).status, 201);
+  });
+
   test('of two at once of one name is done once, and the other refused', async () => {
     const both = await Promise.all([add('a', 'b'), add('a', 'c')]);
     assert.deepEqual(both.map(({ status }) => status).sort(), [201, 409]);

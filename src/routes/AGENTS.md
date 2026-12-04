@@ -21,143 +21,142 @@ To add one:
    export const description = 'what it is for, in a line';
    ```
 
-2. `npx espalier create src/routes/<its folders>/`, with the folders' own names, makes its files for you to
-   fill in.
+2. `npx espalier create src/routes/<its folders>/ --with queries.ts`, with the folders' own names, makes its
+   files for you to fill in; one that asks no database is made without `--with`.
 3. `npm run routes && npm run guidance`.
 
 ## Project layout
 
     src/routes/
-    ├─ api/                          everything the API serves (level of
-    │                                [segment]+/)
+    ├─ api/                         everything the API serves (level of
+    │                               [segment]+/)
     │  │
-    │  ├─ films/                     (level of [segment]+/)
+    │  ├─ films/                    (level of [segment]+/)
     │  │  │
-    │  │  ├─ [film]/                 (literal name, level of [segment]+/)
+    │  │  ├─ [film]/                (literal name, level of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ DELETE/ ❗           takes a film out, with its actors and
-    │  │  │  │                       screenings (instance of [segment]+/)
+    │  │  │  ├─ DELETE/ ❗          takes a film out, with its actors and
+    │  │  │  │                      screenings (instance of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
+    │  │  │  │  ├─ queries.ts       what it asks of the database, where it does
     │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  │  ├─ route.ts ❗      what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │  │                    answers
+    │  │  │  │  ├─ schema.ts ❗     what it reads of a request, and what it
+    │  │  │  │  │                   answers
     │  │  │  │  │
-    │  │  │  │  └─ types.ts          the types of its schemas, where something
-    │  │  │  │                       uses one
+    │  │  │  │  └─ types.ts         the types of its schemas, where something
+    │  │  │  │                      uses one
     │  │  │  │
-    │  │  │  ├─ GET/ ❗              a film by its name (instance of
-    │  │  │  │                       [segment]+/)
+    │  │  │  ├─ GET/ ❗             a film by its name (instance of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
+    │  │  │  │  ├─ queries.ts       what it asks of the database, where it does
     │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  │  ├─ route.ts ❗      what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │  │                    answers
+    │  │  │  │  ├─ schema.ts ❗     what it reads of a request, and what it
+    │  │  │  │  │                   answers
     │  │  │  │  │
-    │  │  │  │  └─ types.ts          the types of its schemas, where something
-    │  │  │  │                       uses one
+    │  │  │  │  └─ types.ts         the types of its schemas, where something
+    │  │  │  │                      uses one
     │  │  │  │
-    │  │  │  ├─ PATCH/ ❗            changes what is said of a film (instance of
-    │  │  │  │                       [segment]+/)
+    │  │  │  ├─ PATCH/ ❗           changes what is said of a film (instance of
+    │  │  │  │                      [segment]+/)
     │  │  │  │  │
-    │  │  │  │  ├─ queries.ts ❗     what it asks of the database
+    │  │  │  │  ├─ queries.ts       what it asks of the database, where it does
     │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
+    │  │  │  │  ├─ route.ts ❗      what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │  │                    answers
+    │  │  │  │  ├─ schema.ts ❗     what it reads of a request, and what it
+    │  │  │  │  │                   answers
     │  │  │  │  │
-    │  │  │  │  └─ types.ts          the types of its schemas, where something
-    │  │  │  │                       uses one
+    │  │  │  │  └─ types.ts         the types of its schemas, where something
+    │  │  │  │                      uses one
     │  │  │  │
-    │  │  │  ├─ rating/              (level of [segment]+/)
+    │  │  │  ├─ rating/             (level of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  └─ GET/ ❗           what the critics say of a film, whose
-    │  │  │  │                       service may be away (instance of
-    │  │  │  │                       [segment]+/)
+    │  │  │  │  └─ GET/ ❗          what the critics say of a film, whose
+    │  │  │  │                      service may be away (instance of
+    │  │  │  │                      [segment]+/)
     │  │  │  │     │
-    │  │  │  │     ├─ queries.ts ❗  what it asks of the database
+    │  │  │  │     ├─ queries.ts    what it asks of the database, where it does
     │  │  │  │     │
-    │  │  │  │     ├─ route.ts ❗    what it is, and how it is answered
+    │  │  │  │     ├─ route.ts ❗   what it is, and how it is answered
     │  │  │  │     │
-    │  │  │  │     ├─ schema.ts ❗   what it reads of a request, and what it
-    │  │  │  │     │                 answers
+    │  │  │  │     ├─ schema.ts ❗  what it reads of a request, and what it
+    │  │  │  │     │                answers
     │  │  │  │     │
-    │  │  │  │     └─ types.ts       the types of its schemas, where something
-    │  │  │  │                       uses one
+    │  │  │  │     └─ types.ts      the types of its schemas, where something
+    │  │  │  │                      uses one
     │  │  │  │
-    │  │  │  └─ screenings/          (level of [segment]+/)
+    │  │  │  └─ screenings/         (level of [segment]+/)
     │  │  │     │
-    │  │  │     └─ GET/ ❗           when a film is shown next (instance of
-    │  │  │                          [segment]+/)
+    │  │  │     └─ GET/ ❗          when a film is shown next (instance of
+    │  │  │                         [segment]+/)
     │  │  │        │
-    │  │  │        ├─ queries.ts ❗  what it asks of the database
+    │  │  │        ├─ queries.ts    what it asks of the database, where it does
     │  │  │        │
-    │  │  │        ├─ route.ts ❗    what it is, and how it is answered
+    │  │  │        ├─ route.ts ❗   what it is, and how it is answered
     │  │  │        │
-    │  │  │        ├─ schema.ts ❗   what it reads of a request, and what it
-    │  │  │        │                 answers
+    │  │  │        ├─ schema.ts ❗  what it reads of a request, and what it
+    │  │  │        │                answers
     │  │  │        │
-    │  │  │        └─ types.ts       the types of its schemas, where something
-    │  │  │                          uses one
+    │  │  │        └─ types.ts      the types of its schemas, where something
+    │  │  │                         uses one
     │  │  │
-    │  │  ├─ GET/ ❗                 the films by title, a page at a time
-    │  │  │                          (instance of [segment]+/)
+    │  │  ├─ GET/ ❗                the films by title, a page at a time
+    │  │  │                         (instance of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ queries.ts ❗        what it asks of the database
+    │  │  │  ├─ queries.ts          what it asks of the database, where it does
     │  │  │  │
-    │  │  │  ├─ route.ts ❗          what it is, and how it is answered
+    │  │  │  ├─ route.ts ❗         what it is, and how it is answered
     │  │  │  │
-    │  │  │  ├─ schema.ts ❗         what it reads of a request, and what it
-    │  │  │  │                       answers
+    │  │  │  ├─ schema.ts ❗        what it reads of a request, and what it
+    │  │  │  │                      answers
     │  │  │  │
-    │  │  │  └─ types.ts             the types of its schemas, where something
-    │  │  │                          uses one
+    │  │  │  └─ types.ts            the types of its schemas, where something
+    │  │  │                         uses one
     │  │  │
-    │  │  └─ POST/ ❗                adds a film with its actors, unless its
-    │  │                             name is taken (instance of [segment]+/)
+    │  │  └─ POST/ ❗               adds a film with its actors, unless its name
+    │  │                            is taken (instance of [segment]+/)
     │  │     │
-    │  │     ├─ queries.ts ❗        what it asks of the database
+    │  │     ├─ queries.ts          what it asks of the database, where it does
     │  │     │
-    │  │     ├─ route.ts ❗          what it is, and how it is answered
+    │  │     ├─ route.ts ❗         what it is, and how it is answered
     │  │     │
-    │  │     ├─ schema.ts ❗         what it reads of a request, and what it
-    │  │     │                       answers
+    │  │     ├─ schema.ts ❗        what it reads of a request, and what it
+    │  │     │                      answers
     │  │     │
-    │  │     └─ types.ts             the types of its schemas, where something
-    │  │                             uses one
+    │  │     └─ types.ts            the types of its schemas, where something
+    │  │                            uses one
     │  │
-    │  └─ status/                    (level of [segment]+/)
+    │  └─ status/                   (level of [segment]+/)
     │     │
-    │     └─ GET/ ❗                 whether the API and its database answer,
-    │                                for whatever watches them (instance of
-    │                                [segment]+/)
+    │     └─ GET/ ❗                whether the API and its database answer, for
+    │                               whatever watches them (instance of
+    │                               [segment]+/)
     │        │
-    │        ├─ queries.ts ❗        what it asks of the database
+    │        ├─ queries.ts          what it asks of the database, where it does
     │        │
-    │        ├─ route.ts ❗          what it is, and how it is answered
+    │        ├─ route.ts ❗         what it is, and how it is answered
     │        │
-    │        ├─ schema.ts ❗         what it reads of a request, and what it
-    │        │                       answers
+    │        ├─ schema.ts ❗        what it reads of a request, and what it
+    │        │                      answers
     │        │
-    │        └─ types.ts             the types of its schemas, where something
-    │                                uses one
+    │        └─ types.ts            the types of its schemas, where something
+    │                               uses one
     │
-    └─ [segment]+/ 📋🔁              an endpoint: a method of a path
+    └─ [segment]+/ 📋🔁             an endpoint: a method of a path
        │
-       ├─ queries.ts ❗              what it asks of the database
+       ├─ queries.ts                what it asks of the database, where it does
        │
-       ├─ route.ts ❗                what it is, and how it is answered
+       ├─ route.ts ❗               what it is, and how it is answered
        │
-       ├─ schema.ts ❗               what it reads of a request, and what it
-       │                             answers
+       ├─ schema.ts ❗              what it reads of a request, and what it
+       │                            answers
        │
-       └─ types.ts                   the types of its schemas, where something
-                                     uses one
+       └─ types.ts                  the types of its schemas, where something
+                                    uses one
 
 - 📋 an abstract contract: every match must be declared in the espalier, and an undeclared one is reported.
 - ❗ a named file or directory that must exist; one without it may be absent.
@@ -188,7 +187,7 @@ Concrete instances:
 
 A directory at any depth beneath `src/routes/` that the layout does not name is one more `[segment]+/` level. One that holds any of the contract's files is an instance and needs every file the contract requires, and every instance is declared: declare the directory at its own path first, then `espalier create <directory>/` writes its files together. An undeclared instance is reported; a directory that only leads to deeper ones needs no declaration. See `espalier help instances`.
 
-## `[segment]+/queries.ts` — what it asks of the database
+## `[segment]+/queries.ts` — what it asks of the database, where it does
 
 Functions that are given the connection and read or write it, with Kysely's builder. A query names its
 columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of
@@ -227,9 +226,21 @@ A handler is in no transaction. It opens one around the statements that belong t
 const order = await db.transaction().execute((tx) => addOrder(tx, body));
 ```
 
-It is undone where its callback throws, and by nothing that is answered. So the statement that may meet a
-refusal, a name that is taken or a row that is not there, is the first of it, and where it is refused the
-callback ends before it has written. Reads that must agree, whatever is written meanwhile, are in a snapshot:
+It is undone where its callback throws, and by nothing that is answered. One that may meet a refusal after it has
+written, as of an order whose third item is sold out, is an `undoable` of `src/database/`. Where it returns
+`undo(why)` nothing of it was done, and `why` is what comes back:
+
+```ts
+const order = await undoable(db.transaction(), async (tx, undo) => {
+  const added = await addOrder(tx, body);
+  for (const item of body.items)
+    if ((await takeFromStock(tx, item)) === undefined) return undo({ soldOut: item });
+  return added;
+});
+if ('soldOut' in order) return reply(409, soldOut(order.soldOut));
+```
+
+Reads that must agree, whatever is written meanwhile, are in a snapshot:
 
 ```ts
 const { order, items } = await db
@@ -243,7 +254,7 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in `queries.ts`.
+It imports its own files, `http/`, `shared/`, the domains and `undoable`, and never Kysely: what it asks is in `queries.ts`.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 `[order]`.

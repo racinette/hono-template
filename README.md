@@ -54,14 +54,14 @@ export const description = 'changes an order';
 ```
 
 ```sh
-npx espalier create 'src/routes/api/orders/[order]/PATCH/'   # schema.ts, queries.ts and route.ts, to fill in
+npx espalier create 'src/routes/api/orders/[order]/PATCH/' --with queries.ts   # with schema.ts and route.ts, to fill in
 npm run routes && npm run guidance
 ```
 
 | File         | Holds                                                                                                                                                                           |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `schema.ts`  | `paramsSchema`, `querySchema`, `bodySchema`, `answerSchema`, and its own errors, with Zod. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
-| `queries.ts` | What it asks of the database, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.                                   |
+| `queries.ts` | What it asks of the database, where it does, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.                    |
 | `route.ts`   | What it is, every status it answers with, and how it is handled: `GET({ ... })`, `POST`, `PUT`, `PATCH` or `DELETE`, as its folder is named.                                    |
 | `types.ts`   | The types of its schemas that another file uses, where one does.                                                                                                                |
 
@@ -81,7 +81,9 @@ know is refused.
 The `db` of a GET is connected as a role that only reads, and that of any other method as one that may write
 rows and not change the schema. No handler is in a transaction. It opens one around the statements that belong
 together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
-but `tx` in it.
+but `tx` in it. One that may be refused after it has written is
+`undoable(db.transaction(), async (tx, undo) => ...)`, of `src/database/undoable.ts`: `return undo(why)` undoes all
+of it and gives `why` back, for the handler to answer.
 
 While the database is away, whether its connections are refused, ended or silent, the API goes on and answers
 500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A transaction that fails so

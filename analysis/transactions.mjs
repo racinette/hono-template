@@ -144,22 +144,29 @@ function cameWith(database) {
   return isGiven;
 }
 
+/** What a call runs its callback in a transaction of, by `execute` or by `undoable`; undefined where it is no such call. */
+function transactionOf(call) {
+  const { expression: callee, arguments: given } = call;
+  if (ts.isIdentifier(callee) && callee.text === 'undoable')
+    return given[0] && openedOn(given[0]);
+  return ts.isPropertyAccessExpression(callee) && callee.name.text === 'execute'
+    ? openedOn(callee.expression)
+    : undefined;
+}
+
 /**
- * What is used in a transaction and is not of it: in the callback of `db.transaction()...execute(...)`, each
- * name that stands for `db` or for anything given with it. A callback that is a function of the file's is
+ * What is used in a transaction and is not of it: in the callback of `db.transaction()...execute(...)`, or of
+ * `undoable(db.transaction()..., ...)`, each name that stands for `db` or for anything given with it. A callback that is a function of the file's is
  * looked into, and one that is imported has what it is given alone.
  */
 export function usedOutside(file) {
   const found = new Set();
   for (const call of nodesIn(file)) {
-    if (!ts.isCallExpression(call) || call.arguments.length === 0) continue;
-    const { expression: callee } = call;
-    if (!ts.isPropertyAccessExpression(callee)) continue;
-    if (callee.name.text !== 'execute') continue;
-    const database = openedOn(callee.expression);
+    if (!ts.isCallExpression(call)) continue;
+    const database = transactionOf(call);
     if (!database) continue;
     const isGiven = cameWith(database);
-    for (const argument of call.arguments)
+    for (const argument of call.arguments.slice(-1))
       for (const used of usedIn(argument)) if (isGiven(used)) found.add(used);
   }
   return [...found];

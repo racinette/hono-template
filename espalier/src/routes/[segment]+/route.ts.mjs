@@ -28,9 +28,21 @@ A handler is in no transaction. It opens one around the statements that belong t
 const order = await db.transaction().execute((tx) => addOrder(tx, body));
 \`\`\`
 
-It is undone where its callback throws, and by nothing that is answered. So the statement that may meet a
-refusal, a name that is taken or a row that is not there, is the first of it, and where it is refused the
-callback ends before it has written. Reads that must agree, whatever is written meanwhile, are in a snapshot:
+It is undone where its callback throws, and by nothing that is answered. One that may meet a refusal after it has
+written, as of an order whose third item is sold out, is an \`undoable\` of \`src/database/\`. Where it returns
+\`undo(why)\` nothing of it was done, and \`why\` is what comes back:
+
+\`\`\`ts
+const order = await undoable(db.transaction(), async (tx, undo) => {
+  const added = await addOrder(tx, body);
+  for (const item of body.items)
+    if ((await takeFromStock(tx, item)) === undefined) return undo({ soldOut: item });
+  return added;
+});
+if ('soldOut' in order) return reply(409, soldOut(order.soldOut));
+\`\`\`
+
+Reads that must agree, whatever is written meanwhile, are in a snapshot:
 
 \`\`\`ts
 const { order, items } = await db
@@ -44,7 +56,7 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, \`http/\`, \`shared/\` and the domains, and never Kysely: what it asks is in \`queries.ts\`.
+It imports its own files, \`http/\`, \`shared/\`, the domains and \`undoable\`, and never Kysely: what it asks is in \`queries.ts\`.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 \`[order]\`.
@@ -75,6 +87,7 @@ export async function lint(ctx) {
         'src/shared/queries/*',
         'src/shared/schemas/*',
         'src/database/domains.ts',
+        'src/database/undoable.ts',
       ],
       without: ['kysely'],
     },

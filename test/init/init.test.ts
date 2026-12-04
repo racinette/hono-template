@@ -135,7 +135,7 @@ describe('npm run init', () => {
       declared,
       "export const instanceOf = '[segment]+';\nexport const description = 'an order';\n",
     );
-    passes('npx', 'espalier', 'create', `${endpoint}/`);
+    passes('npx', 'espalier', 'create', `${endpoint}/`, '--with', 'queries.ts');
     passes('npm', 'run', 'routes');
     passes('npm', 'run', 'guidance');
     passes('npx', 'espalier', 'create', 'src/clients/price-list/');
