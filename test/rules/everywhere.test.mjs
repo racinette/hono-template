@@ -164,7 +164,6 @@ test('a transaction uses nothing from outside of it', async () => {
     'async ({ db }) => db.transaction().execute((db) => addOrder(db))',
     'async (context, { body }) => context.db.transaction().execute((tx) => addOrder(tx, body))',
     'async ({ db }) => db.selectFrom("orders").execute()',
-    'async ({ db }, { body }) => undoable(db.transaction(), async (tx, undo) => (await addOrder(tx, body)) ?? undo(1))',
     // What was read before is a value, and after the transaction everything is there again.
     `async ({ db, log, reviews }, { body }) => {
       const rating = await reviews.ratingOf(body);
@@ -206,10 +205,6 @@ test('a transaction uses nothing from outside of it', async () => {
     [
       'db',
       'async ({ db }) => { const opening = db.transaction(); return opening.execute(() => addOrder(db)); }',
-    ],
-    [
-      'db',
-      'async ({ db }) => undoable(db.transaction(), async (tx, undo) => (await addOrder(db)) ?? undo(1))',
     ],
     // By another name.
     [

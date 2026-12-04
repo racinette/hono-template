@@ -11,8 +11,8 @@ One function, named as the folder is, which makes the client of its settings and
 
 Each call ends in a given time: one of \`fetch\` has a \`signal\`, \`AbortSignal.timeout(...)\`, which is of the
 whole answer, and one of a package that package's own limit. Nothing is asked again. What comes back is read
-through \`schema.ts\`, so what does not fit is an error and no data. A call gives its error back as a value, since
-a handler catches nothing: \`Promise<{ readonly rating: Rating | null } | { readonly error: unknown }>\`.
+through \`schema.ts\`, so what does not fit is an error and no data. A call gives its error back as a value, so
+a handler cannot forget it: \`Promise<{ readonly rating: Rating | null } | { readonly error: unknown }>\`.
 
 A client that keeps a connection has a \`close\`, which \`src/bin/shared/dependencies.ts\` calls.
 

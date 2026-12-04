@@ -81,9 +81,8 @@ know is refused.
 The `db` of a GET is connected as a role that only reads, and that of any other method as one that may write
 rows and not change the schema. No handler is in a transaction. It opens one around the statements that belong
 together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
-but `tx` in it. One that may be refused after it has written is
-`undoable(db.transaction(), async (tx, undo) => ...)`, of `src/database/undoable.ts`: `return undo(why)` undoes all
-of it and gives `why` back, for the handler to answer.
+but `tx` in it. One that may be refused after it has
+written throws an error of its own, which the handler catches around the transaction and answers.
 
 While the database is away, whether its connections are refused, ended or silent, the API goes on and answers
 500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A transaction that fails so

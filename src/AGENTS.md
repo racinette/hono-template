@@ -36,11 +36,8 @@ the API is given what it stands on, and each handler its context.
     │  │
     │  ├─ types.gen.ts ❗        the tables, generated
     │  │
-    │  ├─ types.ts ❗            the connection's types, and a type for each
-    │  │                         domain of the database
-    │  │
-    │  └─ undoable.ts ❗         a transaction that may be undone with an
-    │                            answer, and not by a throw alone
+    │  └─ types.ts ❗            the connection's types, and a type for each
+    │                            domain of the database
     │
     ├─ http/                     the library that serves endpoints
     │
@@ -88,13 +85,17 @@ Each path matching `{app,types}.ts` or `{http,routes,shared}/**/*.ts` under
 client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
 Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything.
 
-### errors — an error is an answer, and a throw is a 500
+### errors — what is thrown is caught
 
 Each path matching `{routes,shared}/**/*.ts` under `src/` must follow this rule.
 
-What a request may meet is an answer its endpoint declares, given back as a value: a query gives the row
-or undefined, and the route says what undefined means. Nothing in `routes/` or `shared/` writes `throw`
-or `try`. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
+A handler ends by returning an answer its endpoint declares. What it throws, as to undo a transaction, it
+catches: in `routes/` and `shared/` a `throw` is in a `try` that has a `catch`, in the same file. The `catch`
+answers the errors it knows, and passes on any other as it was caught, `throw error`, which is a 500 and is
+logged.
+
+What needs no undoing needs no throw: a query gives the row or undefined, and the route says what undefined
+means. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
 
 ### given — only a program reads the environment or makes a log
 
@@ -125,7 +126,7 @@ SQL. What is a function or an operator of Postgres needs none: `eb.fn('date_bin'
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-In the callback of `db.transaction().execute((tx) => ...)`, or of `undoable(db.transaction(), (tx) => ...)`, the database is `tx`, and nothing of the context is
+In the callback of `db.transaction().execute((tx) => ...)` the database is `tx`, and nothing of the context is
 used. What is asked of `db` there is asked on another connection: it is not undone with the rest, and waits for
 what the transaction has locked. A client asked there holds the transaction open for as long as it takes, and
 what it did is not undone. Ask it before, or after, and log after.

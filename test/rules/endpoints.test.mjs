@@ -79,18 +79,32 @@ test('an exported schema says what it is written as', async () => {
   );
 });
 
-test('an error is given back, never thrown or caught', async () => {
-  const path = 'src/shared/queries/orderOf.ts';
-  const given = 'export const orderOf = () => undefined;';
-  assert.deepEqual(await saidOf(errors, path, given), []);
+test('what is thrown is caught, or passed on as it was caught', async () => {
+  const said = (text) =>
+    saidOf(errors, 'src/routes/api/orders/POST/route.ts', text);
   for (const text of [
-    "export function orderOf() { throw new Error('none'); }",
-    'export function orderOf() { try { read(); } finally { end(); } }',
+    'export const orderOf = () => undefined;',
+    `async () => {
+      try {
+        await db.transaction().execute(async (tx) => { throw new SoldOut(); });
+      } catch (error) {
+        if (error instanceof SoldOut) return reply(409, soldOut);
+        throw error;
+      }
+    }`,
+    'try { try { throw new SoldOut(); } finally { end(); } } catch { answer(); }',
+    'try { try { ask(); } catch { throw new SoldOut(); } } catch { answer(); }',
   ])
-    says(
-      await saidOf(errors, path, text),
-      /^Give what a request may meet back/,
-    );
+    assert.deepEqual(await said(text), [], text);
+  for (const text of [
+    'function orderOf() { throw new SoldOut(); }',
+    'db.transaction().execute(async (tx) => { throw new SoldOut(); });',
+    'try { throw new SoldOut(); } finally { end(); }',
+    'try { ask(); } catch (error) { throw new SoldOut(); }',
+    'try { ask(); } catch { throw error; }',
+    'try { ask(); } catch (error) { answer(); } finally { throw error; }',
+  ])
+    says(await said(text), /^Catch it: put it in a try whose catch gives/);
 });
 
 test("an endpoint's schemas have the names of every endpoint's, and its errors their codes", async () => {

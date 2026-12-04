@@ -5,7 +5,6 @@
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
-import { undoable } from '../../src/database/undoable.ts';
 import type { Database, Reader } from '../../src/database/types.ts';
 import { reply } from '../../src/http/reply.ts';
 import { DELETE } from '../../src/shared/methods/DELETE.ts';
@@ -39,6 +38,16 @@ const count = async (db: Reader): Promise<number> =>
 const params = z.object({ name: z.string().toLowerCase() });
 const sized = z.object({ name: z.string(), size: z.number() });
 
+/** A thing is there already, which undoes what adds it. */
+class There extends Error {
+  readonly thing: string;
+
+  constructor(thing: string) {
+    super(`${thing} is there.`);
+    this.thing = thing;
+  }
+}
+
 /** The endpoints. `meanwhile` is done between two reads of a GET, and after each row a POST adds. */
 export const thingRoutes = (
   meanwhile: () => Promise<unknown> = () => Promise.resolve(),
@@ -69,17 +78,18 @@ export const thingRoutes = (
       body: z.strictObject({ names: z.array(z.string()).min(1) }),
       answers: { 201: z.number(), 409: z.string() },
       handle: async ({ db }, { body: { names } }) => {
-        const done = await undoable(db.transaction(), async (tx, undo) => {
-          for (const name of names) {
-            if ((await add(tx, name)) === undefined)
-              return undo({ there: name });
-            await meanwhile();
-          }
-          return { added: names.length };
-        });
-        return 'there' in done
-          ? reply(409, done.there)
-          : reply(201, done.added, { 'Cache-Control': 'public' });
+        try {
+          await db.transaction().execute(async (tx) => {
+            for (const name of names) {
+              if ((await add(tx, name)) === undefined) throw new There(name);
+              await meanwhile();
+            }
+          });
+        } catch (error) {
+          if (error instanceof There) return reply(409, error.thing);
+          throw error;
+        }
+        return reply(201, names.length, { 'Cache-Control': 'public' });
       },
     }),
   },

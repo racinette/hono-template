@@ -227,17 +227,22 @@ const order = await db.transaction().execute((tx) => addOrder(tx, body));
 ```
 
 It is undone where its callback throws, and by nothing that is answered. One that may meet a refusal after it has
-written, as of an order whose third item is sold out, is an `undoable` of `src/database/`. Where it returns
-`undo(why)` nothing of it was done, and `why` is what comes back:
+written, as of an order whose third item is sold out, throws an error of its own, and the handler catches it
+around the transaction and answers. Any other error is thrown on, and is a 500:
 
 ```ts
-const order = await undoable(db.transaction(), async (tx, undo) => {
-  const added = await addOrder(tx, body);
-  for (const item of body.items)
-    if ((await takeFromStock(tx, item)) === undefined) return undo({ soldOut: item });
-  return added;
-});
-if ('soldOut' in order) return reply(409, soldOut(order.soldOut));
+try {
+  const order = await db.transaction().execute(async (tx) => {
+    const added = await addOrder(tx, body);
+    for (const item of body.items)
+      if ((await takeFromStock(tx, item)) === undefined) throw new SoldOut(item);
+    return added;
+  });
+  return reply(201, order);
+} catch (error) {
+  if (error instanceof SoldOut) return reply(409, soldOut(error.item));
+  throw error;
+}
 ```
 
 Reads that must agree, whatever is written meanwhile, are in a snapshot:
@@ -254,7 +259,7 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, `http/`, `shared/`, the domains and `undoable`, and never Kysely: what it asks is in `queries.ts`.
+It imports its own files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in `queries.ts`.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 `[order]`.
