@@ -97,6 +97,9 @@ describe('npm run init', () => {
         '--ignore-case',
         '--files-with-matches',
         left,
+        '--',
+        // Espalier's own manual for who writes rules.
+        ':!espalier/AGENTS.MD',
       );
       assert.equal(output, '', left);
     }
