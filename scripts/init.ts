@@ -1,6 +1,6 @@
 /**
  * Makes a project of the template, once: `npm run init -- --name my-project`. It takes the example out,
- * gives the project its name, and takes itself out. Everything is read and checked before anything is
+ * gives the project its name, locks its rules, and takes itself out. Everything is read and checked before anything is
  * written, and it runs only where git has all there is.
  */
 import { execFileSync } from 'node:child_process';
@@ -93,6 +93,18 @@ export const slugSchema = z.codec(
     ],
   ];
 
+/** The modules of the files that hold the rules up, which are frozen with them. */
+const FROZEN = [
+  'espalier/.githooks/pre-commit.mjs',
+  'espalier/.github/workflows/verify.yml.mjs',
+  'espalier/eslint.config.js.mjs',
+  'espalier/scripts/lint.ts.mjs',
+  'espalier/tsconfig.json.mjs',
+];
+
+/** The folder of the espalier's modules that stays open: an endpoint is declared with the work that adds it. */
+const OPEN = 'espalier/src/routes/api/ESPALIER.mjs';
+
 /** What is there instead of the example's. */
 const written = (name: string): Readonly<Record<string, string>> => ({
   // So that git has the folder the first migration goes to.
@@ -119,6 +131,9 @@ cp .env.example .env
 npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
+
+The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are
+frozen. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.
 `,
 });
 
@@ -168,6 +183,11 @@ for (const [file, text, instead] of CUT) {
 for (const file of NAMED)
   texts.set(file, textOf(file).replaceAll(TEMPLATE, name));
 for (const [file, text] of Object.entries(written(name))) texts.set(file, text);
+for (const file of FROZEN)
+  texts.set(file, `${textOf(file)}export const frozen = true;\n`);
+texts.set(OPEN, `${textOf(OPEN)}export const locked = false;\n`);
+const RULES = 'espalier/ESPALIER.mjs';
+texts.set(RULES, `export const locked = true;\n${textOf(RULES)}`);
 
 for (const [file, text] of texts) writeFileSync(path.join(root, file), text);
 for (const file of REMOVED) {
@@ -176,7 +196,8 @@ for (const file of REMOVED) {
   if (existsSync(folder) && readdirSync(folder).length === 0)
     rmSync(folder, { recursive: true });
 }
-for (const script of ['routes', 'fmt', 'guidance'])
+// The commit that locks the rules changes them.
+for (const script of ['routes', 'fmt', 'guidance', 'architecture:unlock'])
   execFileSync('npm', ['run', '--silent', script], {
     cwd: root,
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -187,5 +208,6 @@ process.stdout
 
 - Say what it serves in src/app.ts, and commit.
 - npm run hooks has git run npm run check before each commit.
+- The rules are locked from that commit on: npm run architecture:unlock lets one commit change them.
 - src/routes/AGENTS.md says how an endpoint is added, and migrations/ is where its tables go.
 `);

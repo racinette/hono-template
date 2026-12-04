@@ -177,6 +177,11 @@ const BROKEN = [
         'npm run check && ',
       )(putting('', ' && npm run lint:code')(text)),
   ],
+  [
+    'other-lint',
+    'package.json',
+    putting('"lint": "espalier lint"', '"lint": "node scripts/lint.ts"'),
+  ],
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
   ['unexpected_path', 'src/notes.md', adding('')],
 ];

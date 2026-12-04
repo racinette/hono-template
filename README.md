@@ -37,8 +37,13 @@ npm ci --ignore-scripts
 npm run init -- --name my-project
 ```
 
-It takes the example out, names the project, and takes itself out. What is left passes `npm run verify`,
+It takes the example out, names the project, locks its rules, and takes itself out. What is left passes `npm run verify`,
 and serves `/api/status`, which says that the API and its database answer.
+
+A locked rule does not change without a person's word. Everything in `espalier/` is locked but the declarations
+of endpoints, so adding one needs nobody. Frozen with the rules are the commit hook, the workflow, the lint and the
+settings of ESLint and TypeScript. `npm run architecture:unlock` lets the next commit change any of it, and is over
+with that commit. In a pull request the job `locks` shows such a change by failing.
 
 ## Adding an endpoint
 

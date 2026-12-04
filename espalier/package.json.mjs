@@ -2,7 +2,7 @@ export const description = 'the commands and the dependencies';
 export const guidance = `
 Every script that checks or tests is part of \`verify\`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
-\`check\`, which \`verify\` begins with and the commit hook runs. Every version is an exact one, so what is
+\`check\`, which \`verify\` begins with and the commit hook runs. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated \`AGENTS.md\` files depend on that of \`espalier\`.
 `;
 
@@ -30,6 +30,12 @@ export async function lint({ read, emit }) {
         code: 'unchecked',
         message: `check does not run ${name}, so a commit that breaks it goes through.`,
       });
+  if (scripts.lint !== 'node scripts/lint.ts')
+    emit({
+      code: 'other-lint',
+      message:
+        'lint is node scripts/lint.ts, which finds changes of what is locked or frozen.',
+    });
   const versions = Object.entries({ ...dependencies, ...devDependencies });
   for (const [name, version] of versions)
     if (!/^\d+\.\d+\.\d+$/.test(version))

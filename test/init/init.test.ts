@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  appendFileSync,
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -109,6 +111,82 @@ describe('npm run init', () => {
     commit(copy);
     for (const script of (scripts.verify ?? '').split(' && '))
       if (script !== 'npm run db:up') passes(...script.split(' '));
+  });
+
+  test('locks the rules, which an endpoint does without, and a person unlocks for one commit', (t) => {
+    const copy = copied(t);
+    const { root, passes, run } = copy;
+    const file = (name: string) => path.join(root, name);
+    const refused = (what: RegExp) => {
+      const { status, output } = run('npm', 'run', 'lint');
+      assert.notEqual(status, 0, output);
+      assert.match(output, what);
+    };
+    passes(...INIT, 'my-project');
+    // Without the hook too, what init unlocked is over with the commit.
+    commit(copy);
+
+    const endpoint = 'src/routes/api/orders/[order]/GET';
+    const declared = file(
+      `espalier/${endpoint.replace('[order]', "'[order]'")}/ESPALIER.mjs`,
+    );
+    mkdirSync(path.dirname(declared), { recursive: true });
+    writeFileSync(
+      declared,
+      "export const instanceOf = '[segment]+';\nexport const description = 'an order';\n",
+    );
+    passes('npx', 'espalier', 'create', `${endpoint}/`);
+    passes('npm', 'run', 'routes');
+    passes('npm', 'run', 'guidance');
+    const { output } = run('npm', 'run', 'lint');
+    assert.doesNotMatch(output, /locked_|lock_|frozen_/);
+    passes('git', 'clean', '-fdq', 'src', 'espalier');
+    passes('git', 'checkout', '--', '.');
+    passes('npm', 'run', 'lint');
+
+    const changes = [
+      ['espalier/package.json.mjs', '// Another.\n', /locked_module_changed/],
+      [
+        'espalier/notes.md.mjs',
+        "export const description = 'notes';\n",
+        /locked_directory_changed/,
+      ],
+      ['analysis/checks.mjs', '// Another.\n', /locked_module_changed/],
+      ['.githooks/pre-commit', '# Another.\n', /frozen_file_changed/],
+      ['scripts/lint.ts', '// Another.\n', /frozen_file_changed/],
+      ['eslint.config.js', '// Another.\n', /frozen_file_changed/],
+      ['tsconfig.json', '\n', /frozen_file_changed/],
+      [
+        'espalier.config.yaml',
+        '# Another.\n',
+        /espalier\.config\.yaml changed, which is locked/,
+      ],
+      [
+        '.espalierignore',
+        'src/routes/api/orders\n',
+        /\.espalierignore changed, which is locked/,
+      ],
+      [
+        'src/routes/api/espalier.config.yaml',
+        'root: rules\n',
+        /src\/routes\/api\/espalier\.config\.yaml changed, which is locked/,
+      ],
+    ] as const;
+    for (const [name, text, what] of changes) {
+      appendFileSync(file(name), text);
+      refused(what);
+      passes('git', 'clean', '-fdq', 'src', 'espalier');
+      passes('git', 'checkout', '--', '.');
+    }
+
+    const rule = 'espalier/package.json.mjs';
+    appendFileSync(file(rule), '// Another.\n');
+    passes('npm', 'run', 'architecture:unlock');
+    passes('npm', 'run', 'lint');
+    commit(copy);
+    passes('npm', 'run', 'lint');
+    appendFileSync(file(rule), '// And another.\n');
+    refused(/locked_module_changed/);
   });
 
   test('refuses another name than a package and a container may have', (t) => {

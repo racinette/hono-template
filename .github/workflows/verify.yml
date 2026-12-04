@@ -17,6 +17,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - if: github.event_name == 'pull_request'
-        run: npx espalier lint --base "origin/$GITHUB_BASE_REF"
       - run: npm run verify
+  locks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint -- --base "origin/$GITHUB_BASE_REF"

@@ -91,6 +91,12 @@ test('verify runs every check and test, what needs no database through check, an
     }),
     /^The version of espalier is exact/,
   );
+  says(
+    await said(({ scripts }) => {
+      scripts.lint = 'espalier lint';
+    }),
+    /^lint is node scripts\/lint\.ts, which finds/,
+  );
 });
 
 test('a unit test needs no database', async () => {

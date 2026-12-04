@@ -15,6 +15,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
   installed it in the clone.
 - `npm run lint` checks the structure, and `npm run lint:code` the code. `npm run test:rules` checks the
   rules themselves: one that changes has a case there that breaks it.
+- `npm run architecture:unlock` is a person's: it lets the next commit change what is locked or frozen.
 - `npm run guidance` writes the `AGENTS.md` files from `espalier/`. They are never edited.
 - `npm run routes` and `npm run db:types` write the `.gen.ts` files, each after what it is generated from
   has changed. `npm run fmt` formats the rest.
@@ -57,6 +58,10 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │  │
     │  ├─ init.ts ❗                     makes a project of the template, once
     │  │                                 (instance of [script@kebab].ts)
+    │  │
+    │  ├─ lint.ts ❗                     what breaks a rule, or changes what is
+    │  │                                 locked or frozen (instance of
+    │  │                                 [script@kebab].ts)
     │  │
     │  └─ [script@kebab].ts 0+           a script for development, or a part of
     │                                    one
@@ -129,7 +134,7 @@ What belongs where, and what may import what, is the espalier's, so nothing here
 
 Every script that checks or tests is part of `verify`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
-`check`, which `verify` begins with and the commit hook runs. Every version is an exact one, so what is
+`check`, which `verify` begins with and the commit hook runs. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated `AGENTS.md` files depend on that of `espalier`.
 
 ## `.githooks/` — what git runs
@@ -143,7 +148,8 @@ Git runs it once `npm run hooks` has been run in the clone.
 ### `verify.yml` — `npm run verify`, on every push and pull request
 
 `npm run lint` compares the working tree with its last commit, which says nothing of one already made, so
-a pull request is compared with its target's: a migration that is there may not change.
+a pull request is compared with its target's by a job of its own, `locks`: what is locked or frozen there may
+not change. It knows no unlock, so it fails on a change a person allowed, and whoever merges decides.
 
 ## `analysis/` — what the rules of the espalier share
 
@@ -197,6 +203,12 @@ Concrete instances, each bound by this contract and by its own section:
 `npm run init -- --name my-project` takes the example out, gives the project its name, and takes itself
 out. What is the example's is listed there and nowhere else, so a change to the example changes the list.
 `test/init/` runs it.
+
+#### `lint.ts` — what breaks a rule, or changes what is locked or frozen
+
+`npm run lint` compares the tree with the last commit. `npm run architecture:unlock` lets the next commit
+change what is locked or frozen, and only a person runs it: whoever needs such a change says which and why,
+and waits.
 
 #### Adding new instances
 

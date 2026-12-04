@@ -12,6 +12,7 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
   installed it in the clone.
 - \`npm run lint\` checks the structure, and \`npm run lint:code\` the code. \`npm run test:rules\` checks the
   rules themselves: one that changes has a case there that breaks it.
+- \`npm run architecture:unlock\` is a person's: it lets the next commit change what is locked or frozen.
 - \`npm run guidance\` writes the \`AGENTS.md\` files from \`espalier/\`. They are never edited.
 - \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, each after what it is generated from
   has changed. \`npm run fmt\` formats the rest.
