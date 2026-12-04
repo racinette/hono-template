@@ -83,6 +83,35 @@ test('an exported schema says what it is written as', async () => {
   );
 });
 
+test('an object is a schema of its own, and never written inside another', async () => {
+  const ofSchema = (text) =>
+    saidOf(schemas, 'src/routes/api/orders/GET/schema.ts', text);
+  for (const text of [
+    'const itemSchema = z.object({ a: z.string() }).readonly().describe("");',
+    'const itemsSchema = z.array(itemSchema).readonly();',
+    'const oldSchema = (z.strictObject(facts).partial() satisfies JsonSchema);',
+    'const tagsSchema = z.object({ tags: z.array(z.string()) });',
+    'const errorNamed = (code) => z.object({ error: z.literal(code) }).readonly();',
+    'const endpoint = ({ query }) => ({ query: query ?? z.strictObject({}) });',
+  ])
+    assert.deepEqual(await ofSchema(text), [], text);
+  for (const inside of [
+    'z.array(z.object({}))',
+    'z.object({ item: z.object({}).nullable() })',
+    'itemSchema.extend({ item: z.strictObject({}) })',
+    'z.union([z.looseObject({}), z.null()])',
+    'z.lazy(() => z.object({}))',
+    'cursorOf(z.object({}))',
+    'itemSchema.and(z.object({}))',
+    '{ item: z.object({}) }',
+    '[z.object({})]',
+  ])
+    says(
+      await ofSchema(`const orderSchema = ${inside};`),
+      /^Make this object a constant of its own, named \.\.\.Schema/,
+    );
+});
+
 test('what is thrown is caught, or passed on as it was caught', async () => {
   const said = (text) =>
     saidOf(errors, 'src/routes/api/orders/POST/route.ts', text);
@@ -121,7 +150,7 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
     "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.').unwrap().extend({}) satisfies JsonSchema;",
-    'const cursorSchema = cursorOf(z.object({}));',
+    'const cursorSchema = cursorOf(placeSchema);',
   ])
     assert.deepEqual(await ofSchema(text), [], text);
   for (const text of [

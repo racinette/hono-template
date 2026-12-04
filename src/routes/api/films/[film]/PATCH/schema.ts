@@ -7,11 +7,10 @@ export {
   filmSchema as answerSchema,
 } from '#src/shared/schemas/films.ts';
 
-/** What changes of a film; what is left out stays as it is. */
 export const bodySchema = z
   .strictObject(facts)
   .partial()
-  .refine(
-    (change) => Object.keys(change).length > 0,
-    'Say what changes.',
+  .refine((change) => Object.keys(change).length > 0, 'Say what changes.')
+  .describe(
+    'What changes of the film, one thing at least. What is left out stays as it is.',
   ) satisfies JsonSchema;

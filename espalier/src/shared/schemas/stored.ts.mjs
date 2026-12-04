@@ -5,7 +5,7 @@ export const description = 'the values the database holds, as JSON has them';
 export const guidance = `
 A codec for each value JSON has no form of: a \`bigint\`, a \`Date\` or a domain's type on the side a route
 gives, its JSON on the other. What a schema of it describes is the JSON. It alone may import what converts
-them.
+them. It has no description: the field that is one says what it means there.
 `;
 
 export async function lint(ctx) {

@@ -4,20 +4,39 @@ import type { JsonSchema, UrlSchema } from '#src/http/types.ts';
 import { errorNamed } from '#src/shared/schemas/errors.ts';
 import { slugSchema } from '#src/shared/schemas/stored.ts';
 
-export const filmParamsSchema = z.object({
-  film: slugSchema,
-}) satisfies UrlSchema;
+export const filmNameSchema = slugSchema.describe(
+  'The name the film has in URLs. It never changes.',
+) satisfies JsonSchema;
+
+export const filmParamsSchema = z
+  .object({ film: filmNameSchema })
+  .describe('Which film it is.') satisfies UrlSchema;
 
 /** What is said of a film, beside its name, as it is asked for and as it is answered. */
 export const facts = {
-  title: z.string().min(1).max(200),
-  year: z.number().int().min(1870).max(2200),
-  minutes: z.number().int().min(1).max(10_000),
+  title: z
+    .string()
+    .min(1)
+    .max(200)
+    .describe('The title it is shown under, by which films are listed.'),
+  year: z
+    .number()
+    .int()
+    .min(1870)
+    .max(2200)
+    .describe('The year it was first shown anywhere.'),
+  minutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(10_000)
+    .describe('How long the film itself runs.'),
 };
 
 export const filmSchema = z
-  .object({ film: slugSchema, ...facts })
-  .readonly() satisfies JsonSchema;
+  .object({ film: filmNameSchema, ...facts })
+  .readonly()
+  .describe('The film as it is now.') satisfies JsonSchema;
 
 export const noSuchFilmSchema = errorNamed(
   'noSuchFilm',

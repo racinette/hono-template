@@ -4,14 +4,22 @@ import { errorNamed } from '#src/shared/schemas/errors.ts';
 
 export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.ts';
 
-/** What the critics gave a film, of five stars, and how many of them; null where nobody has reviewed it. */
+const ratingSchema = z
+  .object({
+    stars: z.number().describe('The average of the reviews, from 0 to 5.'),
+    reviews: z.number().int().describe('How many critics reviewed it.'),
+  })
+  .readonly()
+  .describe('What the critics gave the film.');
+
 export const answerSchema = z
   .object({
-    rating: z
-      .object({ stars: z.number(), reviews: z.number().int() })
-      .nullable(),
+    rating: ratingSchema
+      .nullable()
+      .describe('What the critics gave it; null where nobody has reviewed it.'),
   })
-  .readonly() satisfies JsonSchema;
+  .readonly()
+  .describe('What the critics say of the film.') satisfies JsonSchema;
 
 export const noReviewsSchema = errorNamed(
   'noReviews',

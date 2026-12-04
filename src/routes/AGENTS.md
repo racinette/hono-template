@@ -273,6 +273,11 @@ Their names are the same in every endpoint: `paramsSchema`, `querySchema`, `body
 answer where it went well. An error only this endpoint has is here too, named by its code:
 `orderSentSchema = errorNamed('orderSent', ...)`.
 
+Each schema here and each field in it, at any depth, has its `.describe('...')`, or the API is not served: who
+reads the API's description sees neither the code nor its comments. Say what the name and the type do not: the
+unit, the order, what null means, or what leaving it out does. Of a `title`, `'The title.'` says nothing. A
+shared value, such as a moment, has no description of its own, as it means another thing in each field.
+
 A value the database holds is a codec of `shared/schemas/stored.ts`, so the route gives the rows as they were
 read. What another endpoint has too is in `shared/schemas/`, and given on under the name it has here:
 `export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'`.

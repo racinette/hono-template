@@ -58,12 +58,12 @@ npx espalier create 'src/routes/api/orders/[order]/PATCH/' --with queries.ts   #
 npm run routes && npm run guidance
 ```
 
-| File         | Holds                                                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema.ts`  | `paramsSchema`, `querySchema`, `bodySchema`, `answerSchema`, and its own errors, with Zod. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
-| `queries.ts` | What it asks of the database, where it does, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.                    |
-| `route.ts`   | What it is, every status it answers with, and how it is handled: `GET({ ... })`, `POST`, `PUT`, `PATCH` or `DELETE`, as its folder is named.                                    |
-| `types.ts`   | The types of its schemas that another file uses, where one does.                                                                                                                |
+| File         | Holds                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.ts`  | `paramsSchema`, `querySchema`, `bodySchema`, `answerSchema`, and its own errors, with Zod. Each schema and each field of one has a description, or the API is not served. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
+| `queries.ts` | What it asks of the database, where it does, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.                                                                                                   |
+| `route.ts`   | What it is, every status it answers with, and how it is handled: `GET({ ... })`, `POST`, `PUT`, `PATCH` or `DELETE`, as its folder is named.                                                                                                                   |
+| `types.ts`   | The types of its schemas that another file uses, where one does.                                                                                                                                                                                               |
 
 A table is a file of `migrations/`, after which `npm run db:types` writes its types.
 

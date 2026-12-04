@@ -8,7 +8,10 @@ export const errorNamed = <const Code extends string>(
   description: string,
 ) =>
   z
-    .object({ error: z.literal(code), message: z.string() })
+    .object({
+      error: z.literal(code).describe('Which error it is, for a program.'),
+      message: z.string().describe('What went wrong, for a person.'),
+    })
     .readonly()
     .describe(description);
 

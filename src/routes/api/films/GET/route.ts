@@ -6,8 +6,7 @@ import { answerSchema, querySchema } from './schema.ts';
 
 export const route = GET({
   summary: 'The films, by title',
-  description:
-    'Every film, so many to a page as `limit` says. `next`, as `after`, is the page that follows, null after the last.',
+  description: 'Every film, a page at a time.',
   query: querySchema,
   answers: { 200: answerSchema },
   handle: async ({ db }, { query: { after, limit } }) => {

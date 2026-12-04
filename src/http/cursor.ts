@@ -10,23 +10,16 @@ import type { JsonSchema } from './types.ts';
 export const cursorOf = <Position extends z.ZodObject & JsonSchema>(
   position: Position,
 ): z.ZodCodec<z.ZodString, Position> =>
-  z.codec(
-    z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{1,4096}$/)
-      .describe('Where a page ended, from the page'),
-    position,
-    {
-      decode: (text, context) => {
-        try {
-          const json = Buffer.from(text, 'base64url').toString('utf8');
-          return jsonOf(json) as z.input<Position>;
-        } catch {
-          const message = 'The cursor does not read.';
-          context.issues.push({ code: 'custom', message, input: text });
-          return z.NEVER;
-        }
-      },
-      encode: (at) => Buffer.from(JSON.stringify(at)).toString('base64url'),
+  z.codec(z.string().regex(/^[A-Za-z0-9_-]{1,4096}$/), position, {
+    decode: (text, context) => {
+      try {
+        const json = Buffer.from(text, 'base64url').toString('utf8');
+        return jsonOf(json) as z.input<Position>;
+      } catch {
+        const message = 'The cursor does not read.';
+        context.issues.push({ code: 'custom', message, input: text });
+        return z.NEVER;
+      }
     },
-  );
+    encode: (at) => Buffer.from(JSON.stringify(at)).toString('base64url'),
+  });

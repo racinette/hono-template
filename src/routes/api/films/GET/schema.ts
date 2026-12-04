@@ -2,32 +2,49 @@ import { z } from 'zod';
 import { cursorOf } from '#src/http/cursor.ts';
 import type { JsonSchema, UrlSchema } from '#src/http/types.ts';
 import { wholeNumber } from '#src/http/wholeNumber.ts';
-import { slugSchema } from '#src/shared/schemas/stored.ts';
+import { facts, filmNameSchema } from '#src/shared/schemas/films.ts';
 
 /** A film's place in the list, which is by title, and by name among films of one title. */
-const cursorSchema = cursorOf(
-  z.object({ title: z.string(), film: slugSchema }),
-);
+const placeSchema = z.object({ title: z.string(), film: filmNameSchema });
+const cursorSchema = cursorOf(placeSchema);
 
-export const querySchema = z.strictObject({
-  after: cursorSchema.optional(),
-  limit: wholeNumber({ min: 1, max: 100 }).default(24),
-}) satisfies UrlSchema;
+export const querySchema = z
+  .strictObject({
+    after: cursorSchema
+      .optional()
+      .describe(
+        'The `next` of a page, for the one that follows. Without it, the first.',
+      ),
+    limit: wholeNumber({ min: 1, max: 100 })
+      .default(24)
+      .describe('The most films of the page.'),
+  })
+  .describe('Which page it is.') satisfies UrlSchema;
 
-/** A page of the films. `next`, as `after`, is the page that follows; null where this is the last. */
+const listedFilmSchema = z
+  .object({
+    film: filmNameSchema,
+    title: facts.title,
+    year: facts.year,
+    actors: z
+      .array(z.string())
+      .readonly()
+      .describe('The names of its actors, as they are billed.'),
+  })
+  .readonly()
+  .describe('A film, as the list has it.');
+
 export const answerSchema = z
   .object({
     films: z
-      .array(
-        z.object({
-          film: slugSchema,
-          title: z.string(),
-          year: z.number().int(),
-          /** As they are billed. */
-          actors: z.array(z.string()).readonly(),
-        }),
-      )
-      .readonly(),
-    next: cursorSchema.nullable(),
+      .array(listedFilmSchema)
+      .readonly()
+      .describe('The films of the page, by title.'),
+    next: cursorSchema
+      .nullable()
+      .describe(
+        'As `after`, the page that follows; null where this is the last.',
+      ),
   })
-  .readonly() satisfies JsonSchema;
+  .readonly()
+  .describe('A page of the films.') satisfies JsonSchema;

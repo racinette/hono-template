@@ -115,6 +115,9 @@ An exported schema is named `...Schema` and ends in `satisfies JsonSchema`: what
 or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`: what it reads is text.
 Nothing is of `z.coerce`, which reads `0x10` as 16 and an empty text as 0. Both types are of `src/http/types.ts`.
 
+An object is a constant of its own, and never written inside another schema: `z.array(itemSchema)`, with
+`const itemSchema = z.object({ ... })` above it. One no other file uses is not exported.
+
 ### sql — a query is written with the builder
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.

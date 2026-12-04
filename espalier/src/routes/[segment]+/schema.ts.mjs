@@ -15,6 +15,11 @@ Their names are the same in every endpoint: \`paramsSchema\`, \`querySchema\`, \
 answer where it went well. An error only this endpoint has is here too, named by its code:
 \`orderSentSchema = errorNamed('orderSent', ...)\`.
 
+Each schema here and each field in it, at any depth, has its \`.describe('...')\`, or the API is not served: who
+reads the API's description sees neither the code nor its comments. Say what the name and the type do not: the
+unit, the order, what null means, or what leaving it out does. Of a \`title\`, \`'The title.'\` says nothing. A
+shared value, such as a moment, has no description of its own, as it means another thing in each field.
+
 A value the database holds is a codec of \`shared/schemas/stored.ts\`, so the route gives the rows as they were
 read. What another endpoint has too is in \`shared/schemas/\`, and given on under the name it has here:
 \`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'\`.
@@ -94,23 +99,33 @@ import type { ${forms.join(', ')} } from '#src/http/types.ts';
 `,
   ];
   if (ofUrl)
-    parts.push(`export const paramsSchema = z.object({
-${params.map((name) => `  ${name}: z.string(), // TODO: its form, or a codec of src/shared/schemas/stored.ts.`).join('\n')}
-}) satisfies UrlSchema;
+    parts.push(`export const paramsSchema = z
+  .object({
+${params
+  .map(
+    (
+      name,
+    ) => `    // TODO: its form, or a codec of src/shared/schemas/stored.ts.
+    ${name}: z.string().describe('TODO: what it names.'),`,
+  )
+  .join('\n')}
+  })
+  .describe('TODO: which one it is.') satisfies UrlSchema;
 `);
   if (['POST', 'PUT', 'PATCH'].includes(method))
-    parts.push(`/** TODO: what it takes. */
-export const bodySchema = z.strictObject({
-  // TODO: its members, each with the bounds of its column.
-}) satisfies JsonSchema;
+    parts.push(`export const bodySchema = z
+  .strictObject({
+    // TODO: its members, each with the bounds of its column and a description.
+  })
+  .describe('TODO: what it takes.') satisfies JsonSchema;
 `);
   if (answers)
-    parts.push(`/** TODO: what it answers. */
-export const answerSchema = z
+    parts.push(`export const answerSchema = z
   .object({
-    // TODO: its members, from src/shared/schemas/stored.ts where the database holds them.
+    // TODO: its members, from src/shared/schemas/stored.ts where the database holds them, each with a description.
   })
-  .readonly() satisfies JsonSchema;
+  .readonly()
+  .describe('TODO: what it answers.') satisfies JsonSchema;
 `);
   return parts.join('\n');
 });

@@ -111,12 +111,14 @@ It imports Kysely and no other package, `shared/`, the domains, and the types of
 
 A codec for each value JSON has no form of: a `bigint`, a `Date` or a domain's type on the side a route
 gives, its JSON on the other. What a schema of it describes is the JSON. It alone may import what converts
-them.
+them. It has no description: the field that is one says what it means there.
 
 ### `[subject@camel].ts` — the schemas of one subject
 
 The parameters and answers several endpoints share, with what they are refined by. Several to a file, by
 subject, and each named for its own, `orderSchema`: an endpoint's gives it on under the name it has there.
+
+A field that several endpoints have is described where it is shared, once for all of them.
 
 They import zod and each other alone, and nothing of how an answer is read.
 

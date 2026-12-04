@@ -35,8 +35,26 @@ const add = (db: Reader, name: string) =>
 const count = async (db: Reader): Promise<number> =>
   (await things(db).selectFrom('things').select('name').execute()).length;
 
-const params = z.object({ name: z.string().toLowerCase() });
-const sized = z.object({ name: z.string(), size: z.number() });
+const name = z.string().toLowerCase().describe('Its name.');
+const size = z.number().int().describe('How large it is, in no unit.');
+const params = z.object({ name }).describe('Which thing it is.');
+const sized = z.object({ name, size }).describe('The thing.');
+
+const together = z
+  .strictObject({
+    how: z.enum(['together', 'apart']).describe('In a snapshot, or not.'),
+  })
+  .describe('How they are counted.');
+const kinds = z
+  .strictObject({
+    kind: z.string().toLowerCase().default('any').describe('Of which kind.'),
+  })
+  .describe('What is asked for.');
+const named = z
+  .strictObject({
+    names: z.array(z.string()).min(1).describe('The names of all of them.'),
+  })
+  .describe('What to add.');
 
 /** A thing is there already, which undoes what adds it. */
 class There extends Error {
@@ -56,8 +74,8 @@ export const thingRoutes = (
     GET: GET({
       summary: 'How many there are, twice',
       description: 'In a snapshot, or each by itself.',
-      query: z.strictObject({ how: z.enum(['together', 'apart']) }),
-      answers: { 200: z.array(z.number()).readonly() },
+      query: together,
+      answers: { 200: z.array(z.number()).readonly().describe('Both counts.') },
       handle: async ({ db }, { query: { how } }) => {
         const twice = async (reader: Reader) => {
           const first = await count(reader);
@@ -75,8 +93,11 @@ export const thingRoutes = (
     POST: POST({
       summary: 'Adds things',
       description: 'All of them, or none where one is there.',
-      body: z.strictObject({ names: z.array(z.string()).min(1) }),
-      answers: { 201: z.number(), 409: z.string() },
+      body: named,
+      answers: {
+        201: z.number().describe('How many were added.'),
+        409: z.string().describe('The name that is there.'),
+      },
       handle: async ({ db }, { body: { names } }) => {
         try {
           await db.transaction().execute(async (tx) => {
@@ -98,9 +119,7 @@ export const thingRoutes = (
       summary: 'A thing',
       description: 'By its name.',
       params,
-      query: z.strictObject({
-        kind: z.string().toLowerCase().default('any'),
-      }),
+      query: kinds,
       answers: { 200: sized, 404: null },
       handle: async ({ db }, { params: { name } }) => {
         if (name === 'written') await things(db).deleteFrom('things').execute();
@@ -119,7 +138,7 @@ export const thingRoutes = (
       summary: 'Puts a thing',
       description: 'Added, or changed where it is there.',
       params,
-      body: z.strictObject({ size: z.number().int() }),
+      body: z.strictObject({ size }).describe('What it is.'),
       answers: { 200: sized },
       handle: async ({ db }, { params: { name }, body: { size } }) =>
         reply(
@@ -137,7 +156,7 @@ export const thingRoutes = (
       summary: 'Changes a thing',
       description: 'Its size.',
       params,
-      body: z.strictObject({ size: z.number().int().optional() }),
+      body: z.strictObject({ size: size.optional() }).describe('What changes.'),
       answers: { 200: sized, 404: null },
       handle: async ({ db }, { params: { name }, body: { size } }) => {
         const changed = await things(db)

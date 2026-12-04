@@ -4,11 +4,20 @@ import { momentSchema } from '#src/shared/schemas/stored.ts';
 
 export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.ts';
 
-/** A film's screenings to come, the soonest first. */
+const screeningSchema = z
+  .object({
+    startsAt: momentSchema.describe('When the film itself begins.'),
+    auditorium: z.string().describe('The auditorium, as its door names it.'),
+  })
+  .readonly()
+  .describe('A screening of the film.');
+
 export const answerSchema = z
   .object({
     screenings: z
-      .array(z.object({ startsAt: momentSchema, auditorium: z.string() }))
-      .readonly(),
+      .array(screeningSchema)
+      .readonly()
+      .describe('Those to come, the soonest first, twenty at most.'),
   })
-  .readonly() satisfies JsonSchema;
+  .readonly()
+  .describe('The film’s next screenings.') satisfies JsonSchema;
