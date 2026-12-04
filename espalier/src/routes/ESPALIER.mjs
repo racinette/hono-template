@@ -2,12 +2,12 @@ export const description = 'the endpoints: the folders are the URLs';
 export const guidance = `
 \`routes/api/orders/[order]/items/GET/\` is \`GET /api/orders/{order}/items\`: the last folder is the method, GET,
 POST, PUT, PATCH or DELETE, and a folder in brackets is a parameter. A path's folder holds methods and further
-paths, and no file. No path is written down anywhere, and no method but as its folder. The first folder under \`api/\` is the endpoint's group in
+paths, and no file. No path is written down anywhere. The first folder under \`api/\` is the endpoint's group in
 the API's description.
 
-What is read decides what is an endpoint. A fixed list of values that changes what is read is an
-endpoint each: \`orders/open/GET/\` and \`orders/sent/GET/\`, never \`orders/[state]/GET/\`
-with a switch inside. A parameter that narrows or pages the same read stays a parameter.
+What is read decides what is an endpoint. A fixed list of values that changes what is read is an endpoint
+each: \`orders/open/GET/\` and \`orders/sent/GET/\`, never \`orders/[state]/GET/\` with a switch inside. A
+parameter that narrows or pages the same read stays a parameter.
 
 To add one:
 

@@ -20,7 +20,10 @@ types.setTypeParser(INT8_ARRAY, (text) =>
 
 export type Database = Kysely<DB>;
 
-/** The database as what reads it is given it: a write of a row does not compile. */
+/**
+ * The database as what reads it is given it: a write does not compile, but for one inside a `with`, which the
+ * role refuses.
+ */
 export type Reader = Pick<
   Database,
   'selectFrom' | 'selectNoFrom' | 'with' | 'withRecursive'
