@@ -15,6 +15,7 @@ import type {
   Routes,
 } from '../../src/http/types.ts';
 import { answering, server } from '../../src/http/server.ts';
+import { wholeNumber } from '../../src/http/wholeNumber.ts';
 
 const amount = z.codec(z.string(), z.bigint(), {
   decode: BigInt,
@@ -32,7 +33,7 @@ const declared = <Declared extends Answers>(
   method: 'GET',
   summary: 'Anything',
   params: z.object({ way: z.coerce.number<string>() }),
-  query: z.object({}),
+  query: z.strictObject({}),
   body: null,
   answers,
   handle: (_, { params }) => read(Number(params.way)),
@@ -102,7 +103,7 @@ const taking = <Verb extends Exclude<Method, 'GET'>>(
   method,
   summary: 'Takes',
   params: z.object({}),
-  query: z.object({}),
+  query: z.strictObject({}),
   body,
   answers: { 200: taken },
   handle: (_, request) =>
@@ -273,6 +274,110 @@ describe('the library', () => {
       z.string(),
     ])
       assert.doesNotThrow(body(keeps));
+  });
+
+  const asking = (
+    query: Endpoint<'GET', object>['query'],
+    params: Endpoint<'GET', object>['params'] = z.object({}),
+    path = '/api/asked',
+  ) =>
+    serving({
+      [path]: {
+        GET: {
+          ...odd,
+          params,
+          query,
+          answers: { 200: z.unknown() as never },
+          handle: (_, request) =>
+            Promise.resolve(reply(200, request.query as never)),
+        },
+      },
+    });
+
+  test('a query is read by its schema, with its defaults, and nothing else is taken', async () => {
+    const day = z.codec(z.iso.date(), z.date(), {
+      decode: (text) => new Date(text),
+      encode: (date) => date.toISOString().slice(0, 10),
+    });
+    const asked = asking(
+      z.strictObject({
+        limit: wholeNumber({ min: 0, max: 100 }).default(24),
+        sort: z.enum(['title', 'year']).default('title'),
+        since: day.default(new Date('2026-01-01')),
+      }),
+    );
+    const said = async (search: string) => {
+      const response = await asked.request(`/api/asked${search}`);
+      return [response.status, await response.json()] as const;
+    };
+    const left = {
+      limit: 24,
+      sort: 'title',
+      since: '2026-01-01T00:00:00.000Z',
+    };
+    assert.deepEqual(await said(''), [200, left]);
+    assert.deepEqual(await said('?limit=0&sort=year'), [
+      200,
+      { ...left, limit: 0, sort: 'year' },
+    ]);
+    for (const search of [
+      ...['', '05', '0x10', '1e1', '%205', '-1', '1.5', '101'].map(
+        (limit) => `?limit=${limit}`,
+      ),
+      '?limit=1&limit=2',
+      '?limt=5',
+    ])
+      assert.equal((await said(search))[0], 400, search);
+
+    const described = (await (
+      await asked.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<
+        string,
+        { get: { parameters: { required: boolean; schema: object }[] } }
+      >;
+    };
+    assert.deepEqual(
+      described.paths['/api/asked']?.get.parameters.map(
+        ({ required, schema }) => [required, schema],
+      ),
+      [
+        [false, { type: 'integer', minimum: 0, maximum: 100, default: 24 }],
+        [false, { type: 'string', enum: ['title', 'year'], default: 'title' }],
+        [false, { type: 'string', format: 'date', default: '2026-01-01' }],
+      ],
+    );
+  });
+
+  test('a query that drops what it does not know is refused as the routes are served', () => {
+    assert.throws(
+      () => asking(z.object({})),
+      /^Error: GET \/api\/asked drops the query parameters it does not know/,
+    );
+  });
+
+  test('parameters named otherwise than their path has them are refused as the routes are served', () => {
+    const none = z.strictObject({});
+    const order = z.object({ order: z.string() });
+    assert.doesNotThrow(() => asking(none, order, '/api/asked/{order}'));
+    for (const [params, path, why] of [
+      [
+        order,
+        '/api/asked/{number}',
+        /has the parameters number in its path, and its schema reads order/,
+      ],
+      [
+        order,
+        '/api/asked',
+        /has the parameters none in its path, and its schema reads order/,
+      ],
+      [
+        z.object({}),
+        '/api/asked/{order}',
+        /has the parameters order in its path, and its schema reads none/,
+      ],
+    ] as const)
+      assert.throws(() => asking(none, params, path), why);
   });
 
   test('a status an endpoint declares and is also answered with instead is refused as the routes are served', () => {

@@ -7,10 +7,10 @@ import { answerSchema, querySchema } from './schema.ts';
 export const route = GET({
   summary: 'The films, by title',
   description:
-    'Every film, 24 to a page unless `limit` says. `next`, as `after`, is the page that follows, null after the last.',
+    'Every film, so many to a page as `limit` says. `next`, as `after`, is the page that follows, null after the last.',
   query: querySchema,
   answers: { 200: answerSchema },
-  handle: async ({ db }, { query: { after, limit = 24 } }) => {
+  handle: async ({ db }, { query: { after, limit } }) => {
     const { rows, next } = await page(db, filmsWithActors(db), {
       order: ['title', 'film'],
       after,

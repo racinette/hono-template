@@ -77,6 +77,10 @@ test('an exported schema says what it is written as', async () => {
     await ofSchema('export const status = z.object({}) satisfies JsonSchema;'),
     /^status is a schema: name it statusSchema\.$/,
   );
+  says(
+    await ofSchema('const limit = z.coerce.number().int();'),
+    /^Say how it is written: a number of a URL is wholeNumber/,
+  );
 });
 
 test('what is thrown is caught, or passed on as it was caught', async () => {

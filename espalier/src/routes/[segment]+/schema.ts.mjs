@@ -19,6 +19,10 @@ A value the database holds is a codec of \`shared/schemas/stored.ts\`, so the ro
 read. What another endpoint has too is in \`shared/schemas/\`, and given on under the name it has here:
 \`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'\`.
 
+A query is of \`z.strictObject\` too, and what a parameter is where it is left out is said here, by
+\`.default(...)\`, so the handler always has it and the API's description says it. A number is a
+\`wholeNumber({ min, max })\` of \`src/http/\`. The parameters of the path are named as its folders are.
+
 A body is of \`z.strictObject\`, which refuses a field it does not know, where \`z.object\` drops it and a
 misspelt one is lost: an API with such a body is not served. Its fields have the bounds of their columns, as
 what a column refuses is a 500. One of a PATCH is \`.partial()\`, and refuses to change nothing.
@@ -45,7 +49,11 @@ export async function lint(ctx) {
     ctx,
     file,
     {
-      values: ['src/shared/schemas/*', 'src/http/cursor.ts'],
+      values: [
+        'src/shared/schemas/*',
+        'src/http/cursor.ts',
+        'src/http/wholeNumber.ts',
+      ],
       types: ['src/http/types.ts'],
       packages: ['zod'],
     },

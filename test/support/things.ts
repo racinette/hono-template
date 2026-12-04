@@ -56,7 +56,7 @@ export const thingRoutes = (
     GET: GET({
       summary: 'How many there are, twice',
       description: 'In a snapshot, or each by itself.',
-      query: z.object({ how: z.enum(['together', 'apart']) }),
+      query: z.strictObject({ how: z.enum(['together', 'apart']) }),
       answers: { 200: z.array(z.number()).readonly() },
       handle: async ({ db }, { query: { how } }) => {
         const twice = async (reader: Reader) => {
@@ -98,7 +98,9 @@ export const thingRoutes = (
       summary: 'A thing',
       description: 'By its name.',
       params,
-      query: z.object({ kind: z.string().toLowerCase().optional() }),
+      query: z.strictObject({
+        kind: z.string().toLowerCase().default('any'),
+      }),
       answers: { 200: sized, 404: null },
       handle: async ({ db }, { params: { name } }) => {
         if (name === 'written') await things(db).deleteFrom('things').execute();

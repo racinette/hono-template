@@ -24,7 +24,7 @@ describe('a GET', () => {
   test('is moved to the URL that writes each parameter as its schema does', async () => {
     for (const [asked, location] of [
       ['/api/things/One', '/api/things/one'],
-      ['/api/things/One?kind=a&x=Y', '/api/things/one?kind=a&x=Y'],
+      ['/api/things/One?kind=a', '/api/things/one?kind=a'],
       ['/api/things/one?kind=A', '/api/things/one?kind=a'],
     ] as const) {
       const { status, headers } = await world.ask('GET', asked);

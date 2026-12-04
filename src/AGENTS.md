@@ -110,8 +110,8 @@ Each path matching `{clients,http,routes,shared}/**/*.ts` under `src/` must
 follow this rule.
 
 An exported schema is named `...Schema` and ends in `satisfies JsonSchema`: what it is written as is JSON,
-or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`: what it reads is text,
-`z.coerce.number<string>()`. Both types are of `src/http/types.ts`.
+or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`: what it reads is text.
+Nothing is of `z.coerce`, which reads `0x10` as 16 and an empty text as 0. Both types are of `src/http/types.ts`.
 
 ### sql — a query is written with the builder
 

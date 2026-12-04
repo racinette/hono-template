@@ -38,7 +38,7 @@ export const endpoint = <
   ...described,
   method,
   params: params ?? z.object({}),
-  query: query ?? z.object({}),
+  query: query ?? z.strictObject({}),
   body: body ?? null,
   handle: async (context, { params, query, body }): Promise<Reply<Answers>> => {
     // As their own schemas read them, which the server knows only as some endpoint's.

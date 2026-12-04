@@ -127,6 +127,7 @@ const BROKEN = [
   ['one-export', `${LIST}/route.ts`, adding('export const a = 1;')],
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
+  ['coerce', `${LIST}/schema.ts`, adding('const limit = z.coerce.number();')],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
   ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'PATCH({')],
   ['import', `${CHANGE}/route.ts`, importing(`#${LIST}/queries.ts`)],

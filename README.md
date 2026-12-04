@@ -75,8 +75,8 @@ handle: async ({ db, log, reviews }, { params, body }) => { ... }
 
 The first is its context: the database, the log, and a client of each other service the API asks. The program
 makes them once, in `src/bin/shared/dependencies.ts`, and closes them when it stops; a test gives others. The
-second is what was read of the request. A body is JSON of 100,000 bytes at most, and a field its schema does not
-know is refused.
+second is what was read of the request. A parameter that is left out has the default of its schema. A body
+is JSON of 100,000 bytes at most. A parameter or a field the schemas do not know is refused with a 400.
 
 The `db` of a GET is connected as a role that only reads, and that of any other method as one that may write
 rows and not change the schema. No handler is in a transaction. It opens one around the statements that belong

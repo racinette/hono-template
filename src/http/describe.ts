@@ -17,6 +17,20 @@ function response(status: string, schemas: readonly Answers[number][]) {
 }
 
 /**
+ * A query with each default as a caller has it. @hono/zod-openapi leaves out that of a codec, or writes the value
+ * it holds.
+ */
+function withDefaults({ shape }: z.ZodObject): z.ZodObject {
+  const described = Object.entries<z.ZodType>(shape).map(([name, schema]) => {
+    if (!(schema instanceof z.ZodDefault)) return [name, schema];
+    const held = schema.parse(undefined);
+    const value = typeof held === 'number' ? held : z.encode(schema, held);
+    return [name, schema.meta({ ...schema.meta(), default: value })];
+  });
+  return z.object(Object.fromEntries(described) as z.ZodRawShape);
+}
+
+/**
  * An endpoint as the API's description has it, grouped with its neighbours by the first folder under
  * api/: every status it declares and every one the server may answer it with, with both schemas where
  * they share one.
@@ -40,7 +54,7 @@ export function describe<Given>(
     ...(description && { description }),
     request: {
       params,
-      query,
+      query: withDefaults(query),
       ...(body !== null && {
         body: {
           required: true,

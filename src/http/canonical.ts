@@ -5,7 +5,7 @@ type Values = Readonly<Record<string, unknown>>;
 /**
  * Where a request's answer is, when it writes a parameter another way than its schema does, as an
  * address may be written in several; null when it writes each as its schema does. An API that
- * redirects there has each answer under one URL.
+ * redirects there has each answer under one URL. A parameter that was left out stays so, whatever its default.
  */
 export function canonicalUrl(
   request: {
@@ -28,7 +28,9 @@ export function canonicalUrl(
   const { search, searchParams } = new URL(url);
   const changed = Object.entries(query).filter(
     (each): each is [string, string] =>
-      typeof each[1] === 'string' && each[1] !== searchParams.get(each[0]),
+      searchParams.has(each[0]) &&
+      typeof each[1] === 'string' &&
+      each[1] !== searchParams.get(each[0]),
   );
   for (const [name, value] of changed) searchParams.set(name, value);
   if (changed.length > 0) return `${pathname}?${searchParams.toString()}`;
