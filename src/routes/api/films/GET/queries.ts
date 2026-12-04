@@ -1,4 +1,4 @@
-import type { Reader } from '#src/database/connect.ts';
+import type { Reader } from '#src/database/types.ts';
 import { arrayOf } from '#src/shared/sql/arrayOf.ts';
 
 /** Every film with its actors as they are billed, for `page` to read a page of. */

@@ -1,16 +1,16 @@
-import { reply } from '#src/http/endpoint.ts';
+import { reply } from '#src/http/reply.ts';
 import { page } from '#src/http/page.ts';
-import { get } from '#src/shared/methods/get.ts';
+import { GET } from '#src/shared/methods/GET.ts';
 import { filmsWithActors } from './queries.ts';
-import { filmsQuerySchema, filmsSchema } from './schema.ts';
+import { answerSchema, querySchema } from './schema.ts';
 
-export const route = get({
+export const route = GET({
   summary: 'The films, by title',
   description:
     'Every film, 24 to a page unless `limit` says. `next`, as `after`, is the page that follows, null after the last.',
-  query: filmsQuerySchema,
-  answers: { 200: filmsSchema },
-  read: async ({ db, query: { after, limit = 24 } }) => {
+  query: querySchema,
+  answers: { 200: answerSchema },
+  handle: async ({ db }, { query: { after, limit = 24 } }) => {
     const { rows, next } = await page(db, filmsWithActors(db), {
       order: ['title', 'film'],
       after,

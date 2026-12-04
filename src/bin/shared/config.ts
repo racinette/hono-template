@@ -26,6 +26,10 @@ export const serveConfigSchema = z.object({
   /** Connections to the database held at most, of each. */
   READER_POOL: pool,
   WRITER_POOL: pool,
+  /** How long a request waits for the database to say anything, in milliseconds; while it is away, one fails at once. */
+  DATABASE_SILENCE_MS: z.coerce.number().int().positive().default(15_000),
+  /** The origin of the service that knows what the critics say. */
+  REVIEWS_URL: z.url(),
   HTTP_HOST: z.string().min(1).default('127.0.0.1'),
   HTTP_PORT: z.coerce.number().int().min(0).max(65535).default(8797),
   LOG_LEVEL: logLevel,

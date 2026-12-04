@@ -1,21 +1,18 @@
-import { reply } from '#src/http/endpoint.ts';
-import { get } from '#src/shared/methods/get.ts';
+import { reply } from '#src/http/reply.ts';
+import { GET } from '#src/shared/methods/GET.ts';
 import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
 import { filmNamed } from '#src/shared/queries/filmNamed.ts';
-import {
-  filmParamsSchema,
-  noSuchFilmSchema,
-} from '#src/shared/schemas/films.ts';
+import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
 import { screeningsOf } from './queries.ts';
-import { screeningsSchema } from './schema.ts';
+import { answerSchema, paramsSchema } from './schema.ts';
 
-export const route = get({
+export const route = GET({
   summary: 'When a film is shown',
   description:
     'Its next twenty screenings, the soonest first. They are announced days ahead, so an answer lives a minute.',
-  params: filmParamsSchema,
-  answers: { 200: screeningsSchema, 404: noSuchFilmSchema },
-  read: async ({ db, params: { film } }) => {
+  params: paramsSchema,
+  answers: { 200: answerSchema, 404: noSuchFilmSchema },
+  handle: async ({ db }, { params: { film } }) => {
     if ((await filmNamed(db, film)) === undefined) return noSuchFilm;
     return reply(
       200,

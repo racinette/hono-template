@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { z } from 'zod';
 import { slug } from '../../src/database/domains.ts';
-import { shownFilmSchema } from '../../src/routes/api/films/[film]/GET/schema.ts';
-import { screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.ts';
-import { filmsSchema } from '../../src/routes/api/films/GET/schema.ts';
+import { answerSchema as filmSchema } from '../../src/routes/api/films/[film]/GET/schema.ts';
+import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.ts';
+import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.ts';
 import { apiDatabase } from '../support/api.ts';
 import type { ApiDatabase } from '../support/api.ts';
+import type { Reviews } from '../../src/clients/reviews/types.ts';
 
 const METROPOLIS = slug('metropolis');
 const SOLARIS = slug('solaris');
@@ -17,10 +18,19 @@ const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 
 describe('the films', () => {
   let world: ApiDatabase;
+  /** What the critics say, and what they were asked. */
+  let said: Awaited<ReturnType<Reviews['ratingOf']>> = { rating: null };
+  const asked: object[] = [];
+  const reviews: Reviews = {
+    ratingOf: (film) => {
+      asked.push(film);
+      return Promise.resolve(said);
+    },
+  };
   const tonight = hence(5);
   const tomorrow = hence(29);
   before(async () => {
-    world = await apiDatabase();
+    world = await apiDatabase({ reviews });
     const { db } = world.database;
     await db
       .insertInto('films')
@@ -98,14 +108,14 @@ describe('the films', () => {
   });
 
   test('are each found by name, with the next screening where there is one', async () => {
-    assert.deepEqual(await read('/metropolis', shownFilmSchema), {
+    assert.deepEqual(await read('/metropolis', filmSchema), {
       film: METROPOLIS,
       title: 'Metropolis',
       year: 1927,
       minutes: 153,
       nextScreening: tonight,
     });
-    const { nextScreening } = await read('/solaris', shownFilmSchema);
+    const { nextScreening } = await read('/solaris', filmSchema);
     assert.equal(nextScreening, null);
     const moved = await world.app.request('/api/films/Metropolis');
     assert.equal(moved.headers.get('location'), '/api/films/metropolis');
@@ -124,9 +134,22 @@ describe('the films', () => {
     assert.deepEqual(none, { screenings: [] });
   });
 
-  test('that there are none of are no film to either endpoint', async () => {
-    for (const path of ['/nosferatu', '/nosferatu/screenings'])
-      assert.deepEqual(await refused(path), [404, 'noSuchFilm']);
+  test('have what the critics say, or that it cannot be read now', async () => {
+    const path = '/api/films/metropolis/rating';
+    for (said of [{ rating: { stars: 4.5, reviews: 12 } }, { rating: null }]) {
+      const { status, body } = await world.ask('GET', path);
+      assert.equal(status, 200);
+      assert.deepEqual(body, said);
+    }
+    assert.deepEqual(asked.at(-1), { title: 'Metropolis', year: 1927 });
+    said = { error: new Error('It is away.') };
+    assert.deepEqual(await refused('/metropolis/rating'), [502, 'noReviews']);
+    assert.equal(world.logged.at(-1)?.err?.message, 'It is away.');
+  });
+
+  test('that there are none of are no film to any endpoint', async () => {
+    for (const path of ['', '/screenings', '/rating'])
+      assert.deepEqual(await refused(`/nosferatu${path}`), [404, 'noSuchFilm']);
     assert.deepEqual(await refused('/no_film'), [400, 'badRequest']);
   });
 

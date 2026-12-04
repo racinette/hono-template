@@ -1,10 +1,33 @@
-/**
- * An endpoint: a method of a path, whose folder is both. It is declared in the folder's `route.ts` with what
- * it reads of a request, every status it answers with and the schema of each one's body, and how it is
- * answered. What a status means, and what any body looks like, is the endpoint's to say.
- */
+/** The types of the library: the wire forms a schema may have, and what an endpoint is declared as. */
 import type { z } from 'zod';
-import type { JsonSchema, UrlSchema } from './schemas.ts';
+
+/**
+ * JSON as it is written. A member that is undefined is left out of the text, as an optional one may be; one
+ * named by a symbol is refused, as the text has no place for it.
+ */
+export type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly Json[]
+  | {
+      readonly [key: string]: Json | undefined;
+      readonly [key: symbol]: never;
+    };
+
+/**
+ * A schema whose wire form is JSON, whatever it holds: every exported schema ends in `satisfies
+ * JsonSchema`. Zod's core type, since @hono/zod-openapi gives its `ZodType` a method that no object
+ * schema of JSON then satisfies.
+ */
+export type JsonSchema = z.core.$ZodType<unknown, Json>;
+
+/** A schema of what a URL says, all of it text: the parameters of a path or a query. */
+export type UrlSchema = z.core.$ZodType<
+  unknown,
+  { readonly [name: string]: string | undefined }
+>;
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -27,22 +50,13 @@ export type Reply<Declared extends Answers> = {
   };
 }[keyof Declared & number];
 
-/** An answer: a status, its body where it has one, and any headers. */
-export function reply<const Status extends number>(
-  status: Status,
-  body: null,
-  headers?: Headers,
-): { readonly status: Status; readonly body: null; readonly headers: Headers };
-export function reply<const Status extends number, const Held>(
-  status: Status,
-  body: Held,
-  headers?: Headers,
-): { readonly status: Status; readonly body: Held; readonly headers: Headers };
-export function reply(status: number, body: unknown, headers: Headers = {}) {
-  return { status, body, headers };
-}
-
-/** An endpoint whose `answer` is given what the server is (`Given`) with each request. */
+/**
+ * An endpoint: a method of a path, whose folder is both. It is declared in the folder's `route.ts` with what
+ * it reads of a request, every status it answers with and the schema of each one's body, and how it is
+ * answered. What a status means, and what any body looks like, is the endpoint's to say.
+ *
+ * `handle` is given what the server is (`Given`), and what was read of the request.
+ */
 export type Endpoint<
   Verb extends Method,
   Given,
@@ -62,8 +76,9 @@ export type Endpoint<
   readonly answers: Declared;
   /** The answers it may be given instead of its own, which are of other statuses: what an API has all its endpoints do. */
   readonly also?: Answers;
-  readonly answer: (
-    request: Given & {
+  readonly handle: (
+    given: Given,
+    request: {
       readonly url: URL;
       readonly headers: Request['headers'];
       /** The path as its folders write it, `{name}` a parameter. */
@@ -84,4 +99,10 @@ export type Routes<Reading = never, Writing = never> = {
     readonly PATCH?: Endpoint<'PATCH', Writing>;
     readonly DELETE?: Endpoint<'DELETE', Writing>;
   };
+};
+
+/** An answer the server makes by itself, to what it is made of: declared as an endpoint's are. */
+export type OwnAnswer<Cause> = {
+  readonly answers: Answers;
+  readonly read: (cause: Cause) => Reply<Answers>;
 };

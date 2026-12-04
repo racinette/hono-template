@@ -1,5 +1,5 @@
-import type { Reader } from '#src/database/connect.ts';
-import type { Slug } from '#src/database/domains.ts';
+import type { Reader } from '#src/database/types.ts';
+import type { Slug } from '#src/database/types.ts';
 
 /** The film of a name, if there is one. */
 export const filmNamed = (db: Reader, film: Slug) =>

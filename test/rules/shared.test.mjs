@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ofEndpoints from '../../espalier/src/shared/[...path]/used-twice.mjs';
 import * as sharedFunction from '../../espalier/src/shared/functions/[function@camel].ts.mjs';
-import * as method from '../../espalier/src/shared/methods/[method@camel].ts.mjs';
+import * as method from '../../espalier/src/shared/methods/[method={GET,POST,PUT,PATCH,DELETE}].ts.mjs';
 import * as sharedQuery from '../../espalier/src/shared/queries/[query@camel].ts.mjs';
 import * as sharedSql from '../../espalier/src/shared/sql/[function@camel].ts.mjs';
 import { saidOf, saidOfAll, says } from './rules.mjs';

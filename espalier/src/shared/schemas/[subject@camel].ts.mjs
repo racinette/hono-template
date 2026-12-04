@@ -4,7 +4,7 @@ import { sourceOf } from '../../../../analysis/source.mjs';
 export const description = 'the schemas of one subject';
 export const guidance = `
 The parameters and answers several endpoints share, with what they are refined by. Several to a file, by
-subject.
+subject, and each named for its own, \`orderSchema\`: an endpoint's gives it on under the name it has there.
 
 They import zod and each other alone, and nothing of how an answer is read.
 `;
@@ -14,11 +14,8 @@ export async function lint(ctx) {
     ctx,
     await sourceOf(ctx),
     {
-      values: [
-        'src/shared/schemas/*',
-        'src/http/schemas.ts',
-        'src/http/cursor.ts',
-      ],
+      values: ['src/shared/schemas/*', 'src/http/cursor.ts'],
+      types: ['src/http/types.ts'],
       packages: ['zod'],
     },
     'A schema is of zod and other schemas alone, and of nothing of how an answer is read.',

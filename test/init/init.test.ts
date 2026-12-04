@@ -113,7 +113,7 @@ describe('npm run init', () => {
       if (script !== 'npm run db:up') passes(...script.split(' '));
   });
 
-  test('locks the rules, which an endpoint does without, and a person unlocks for one commit', (t) => {
+  test('locks the rules, which an endpoint and a client do without, and a person unlocks for one commit', (t) => {
     const copy = copied(t);
     const { root, passes, run } = copy;
     const file = (name: string) => path.join(root, name);
@@ -138,8 +138,8 @@ describe('npm run init', () => {
     passes('npx', 'espalier', 'create', `${endpoint}/`);
     passes('npm', 'run', 'routes');
     passes('npm', 'run', 'guidance');
-    const { output } = run('npm', 'run', 'lint');
-    assert.doesNotMatch(output, /locked_|lock_|frozen_/);
+    passes('npx', 'espalier', 'create', 'src/clients/price-list/');
+    passes('npm', 'run', 'lint');
     passes('git', 'clean', '-fdq', 'src', 'espalier');
     passes('git', 'checkout', '--', '.');
     passes('npm', 'run', 'lint');

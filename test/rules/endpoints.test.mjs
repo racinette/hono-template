@@ -4,38 +4,41 @@ import { test } from 'node:test';
 import * as errors from '../../espalier/src/[...path]/errors.mjs';
 import * as schemas from '../../espalier/src/[...path]/schemas.mjs';
 import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
-import { saidOf, says } from './rules.mjs';
+import * as endpointSchema from '../../espalier/src/routes/[segment]+/schema.ts.mjs';
+import * as endpointTypes from '../../espalier/src/routes/[segment]+/types.ts.mjs';
+import * as typesUsed from '../../espalier/src/routes/[...path]/types-used.mjs';
+import { saidOf, saidOfAll, says } from './rules.mjs';
 
 const PATH = 'src/routes/api/orders/GET/route.ts';
 const ofRoute = (text, segment = ['api', 'orders', 'GET']) =>
   saidOf(route, PATH, text, { captures: { segment } });
 
 test("a route is one call of a method's function", async () => {
-  for (const method of ['get', 'post', 'put', 'patch', 'remove'])
+  for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
     assert.deepEqual(
-      await ofRoute(`export const route = ${method}({ read });`),
+      await ofRoute(`export const route = ${method}({ handle });`),
       [],
     );
-  const declared = 'export const route = get({ read });';
+  const declared = 'export const route = GET({ handle });';
   says(await ofRoute('const route = 1;'), /^This file exports route\.$/);
   says(
     await ofRoute(`${declared}\nexport const limit = 5;`),
     /^This file exports route and types: limit goes in a file of its own/,
   );
   for (const other of [
-    'writing({ write })',
-    'ranked({ read })',
-    'get(shared)',
-    "{ method: 'POST', answer }",
+    "endpoint('POST', {}, { handle })",
+    'ranked({ handle })',
+    'GET(shared)',
+    "{ method: 'POST', handle }",
   ])
     says(
       await ofRoute(`export const route = ${other};`),
-      /^A route is declared as get\(\{ \.\.\. \}\), or with another method's/,
+      /^A route is declared as GET\(\{ \.\.\. \}\), or with another method of/,
     );
 });
 
 test("an endpoint's folders are named as a URL is, and the last is its method", async () => {
-  const at = (...segment) => ofRoute('export const route = get({});', segment);
+  const at = (...segment) => ofRoute('export const route = GET({});', segment);
   for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
     assert.deepEqual(
       await at('api', 'orders', '[order]', 'top-10', method),
@@ -88,4 +91,51 @@ test('an error is given back, never thrown or caught', async () => {
       await saidOf(errors, path, text),
       /^Give what a request may meet back/,
     );
+});
+
+test("an endpoint's schemas have the names of every endpoint's, and its errors their codes", async () => {
+  const ofSchema = (text) =>
+    saidOf(endpointSchema, 'src/routes/api/orders/GET/schema.ts', text);
+  for (const text of [
+    ...['params', 'query', 'body', 'answer'].map(
+      (name) => `export const ${name}Schema = z.object({});`,
+    ),
+    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
+    "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
+    "export const orderSentSchema = errorNamed('orderSent', 'It is sent.').unwrap().extend({}) satisfies JsonSchema;",
+    'const cursorSchema = cursorOf(z.object({}));',
+  ])
+    assert.deepEqual(await ofSchema(text), [], text);
+  for (const text of [
+    'export const ordersSchema = z.object({});',
+    "export { orderSchema } from '#src/shared/schemas/orders.ts';",
+    "export * from '#src/shared/schemas/orders.ts';",
+  ])
+    says(await ofSchema(text), /^An endpoint's schemas are paramsSchema, /);
+  says(
+    await ofSchema("export const sentSchema = errorNamed('orderSent', '');"),
+    /^sentSchema is the error orderSent: name it orderSentSchema\.$/,
+  );
+});
+
+test("an endpoint's types are those of its schemas, and each is used", async () => {
+  const path = 'src/routes/api/orders/POST/types.ts';
+  const body =
+    "import type { bodySchema } from './schema.ts';\nexport type Body = z.infer<typeof bodySchema>;";
+  assert.deepEqual(await saidOf(endpointTypes, path, body), []);
+  says(
+    await saidOf(endpointTypes, path, `${body}\nexport type NewOrder = Body;`),
+    /^An endpoint's types are Params, Query, Body, Answer: NewOrder is none\.$/,
+  );
+  const tree = {
+    [path]: body,
+    'src/routes/api/orders/POST/queries.ts':
+      "import type { Body } from './types.ts';",
+  };
+  assert.deepEqual(await saidOfAll(typesUsed, tree, [path]), []);
+  tree['src/routes/api/orders/POST/queries.ts'] = '';
+  says(
+    await saidOfAll(typesUsed, tree, [path]),
+    /types\.ts: Nothing imports Body: take it out\.$/,
+  );
 });

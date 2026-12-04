@@ -5,15 +5,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { reply } from '../../src/http/endpoint.ts';
+import { reply } from '../../src/http/reply.ts';
 import type {
   Answers,
   Endpoint,
+  JsonSchema,
   Method,
   Reply,
   Routes,
-} from '../../src/http/endpoint.ts';
-import type { JsonSchema } from '../../src/http/schemas.ts';
+} from '../../src/http/types.ts';
 import { answering, server } from '../../src/http/server.ts';
 
 const amount = z.codec(z.string(), z.bigint(), {
@@ -35,7 +35,7 @@ const declared = <Declared extends Answers>(
   query: z.object({}),
   body: null,
   answers,
-  answer: ({ params }) => read(Number(params.way)),
+  handle: (_, { params }) => read(Number(params.way)),
 });
 
 const odd = declared(
@@ -105,7 +105,8 @@ const taking = <Verb extends Exclude<Method, 'GET'>>(
   query: z.object({}),
   body,
   answers: { 200: taken },
-  answer: (request) => Promise.resolve(reply(200, taken.parse(request.body))),
+  handle: (_, request) =>
+    Promise.resolve(reply(200, taken.parse(request.body))),
 });
 
 const app = serving({

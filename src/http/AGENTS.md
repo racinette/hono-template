@@ -22,18 +22,18 @@ Nothing of the project is in it, so another API can have it as it is.
     │
     ├─ describe.ts ❗   an endpoint as the OpenAPI document has it
     │
-    ├─ endpoint.ts ❗   what an endpoint declares, and reply, typed by it
-    │
     ├─ json.ts ❗       JSON as a request gives it, and as an answer is sent
     │
     ├─ page.ts ❗       a page of a list, from any query and the columns it is
     │                   ordered by
     │
-    ├─ schemas.ts ❗    JsonSchema and UrlSchema, what every exported schema
-    │                   satisfies
+    ├─ reply.ts ❗      an answer, typed by what its endpoint declares
     │
-    └─ server.ts ❗     serves the routes: parameters read, answers written,
-                        ETag and 304, any origin
+    ├─ server.ts ❗     serves the routes: parameters read, answers written,
+    │                   ETag and 304, any origin
+    │
+    └─ types.ts ❗      what an endpoint declares, and JsonSchema and UrlSchema,
+                        which every schema satisfies
 
 ❗ marks a named file or directory that must exist; one without it may be absent.
 

@@ -5,13 +5,13 @@
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
-import type { Database, Reader } from '../../src/database/connect.ts';
-import { reply } from '../../src/http/endpoint.ts';
-import { get } from '../../src/shared/methods/get.ts';
-import { patch } from '../../src/shared/methods/patch.ts';
-import { post } from '../../src/shared/methods/post.ts';
-import { put } from '../../src/shared/methods/put.ts';
-import { remove } from '../../src/shared/methods/remove.ts';
+import type { Database, Reader } from '../../src/database/types.ts';
+import { reply } from '../../src/http/reply.ts';
+import { DELETE } from '../../src/shared/methods/DELETE.ts';
+import { GET } from '../../src/shared/methods/GET.ts';
+import { PATCH } from '../../src/shared/methods/PATCH.ts';
+import { POST } from '../../src/shared/methods/POST.ts';
+import { PUT } from '../../src/shared/methods/PUT.ts';
 
 /** Makes the table, as the role that owns the database. */
 export const makeThings = (db: Database) =>
@@ -25,6 +25,16 @@ type Things = Kysely<{
 /** A connection as it knows the table, which the generated types do not. */
 const things = (db: Reader) => db as unknown as Things;
 
+const add = (db: Reader, name: string) =>
+  things(db)
+    .insertInto('things')
+    .values({ name, size: undefined })
+    .onConflict((on) => on.doNothing())
+    .returning('name')
+    .executeTakeFirst();
+const count = async (db: Reader): Promise<number> =>
+  (await things(db).selectFrom('things').select('name').execute()).length;
+
 const params = z.object({ name: z.string().toLowerCase() });
 const sized = z.object({ name: z.string(), size: z.number() });
 
@@ -33,54 +43,71 @@ export const thingRoutes = (
   meanwhile: () => Promise<unknown> = () => Promise.resolve(),
 ) => ({
   '/api/things': {
-    POST: post({
-      summary: 'Adds things',
-      description: 'A name at a time.',
-      body: z.strictObject({ names: z.array(z.string()) }),
-      // Of more than three, the answer is not its schema's.
-      answers: { 201: z.number().max(3), 409: z.string() },
-      write: async ({ db, body: { names } }) => {
-        for (const name of names) {
-          const added = await things(db)
-            .insertInto('things')
-            .values({ name, size: undefined })
-            .onConflict((on) => on.doNothing())
-            .returning('name')
-            .executeTakeFirst();
-          if (added === undefined) return reply(409, name);
+    GET: GET({
+      summary: 'How many there are, twice',
+      description: 'In a snapshot, or each by itself.',
+      query: z.object({ how: z.enum(['together', 'apart']) }),
+      answers: { 200: z.array(z.number()).readonly() },
+      handle: async ({ db }, { query: { how } }) => {
+        const twice = async (reader: Reader) => {
+          const first = await count(reader);
           await meanwhile();
-        }
-        return reply(201, names.length, { 'Cache-Control': 'public' });
+          return [first, await count(reader)];
+        };
+        if (how === 'apart') return reply(200, await twice(db));
+        const snapshot = db
+          .transaction()
+          .setIsolationLevel('repeatable read')
+          .setAccessMode('read only');
+        return reply(200, await snapshot.execute(twice));
+      },
+    }),
+    POST: POST({
+      summary: 'Adds things',
+      description: 'All of them, unless the first is there.',
+      body: z.strictObject({ names: z.array(z.string()).min(1) }),
+      answers: { 201: z.number(), 409: z.string() },
+      handle: async ({ db }, { body: { names } }) => {
+        const [first = '', ...others] = names;
+        const added = await db.transaction().execute(async (tx) => {
+          if ((await add(tx, first)) === undefined) return false;
+          await meanwhile();
+          for (const name of others) await add(tx, name);
+          return true;
+        });
+        return added
+          ? reply(201, names.length, { 'Cache-Control': 'public' })
+          : reply(409, first);
       },
     }),
   },
   '/api/things/{name}': {
-    GET: get({
-      summary: 'Things',
-      description: 'How many there are, twice.',
+    GET: GET({
+      summary: 'A thing',
+      description: 'By its name.',
       params,
       query: z.object({ kind: z.string().toLowerCase().optional() }),
-      answers: { 200: z.array(z.number()).readonly(), 404: null },
-      read: async ({ db, params: { name } }) => {
-        if (name === 'none') return reply(404, null);
-        if (name === 'kept')
-          return reply(200, [], { 'Cache-Control': 'max-age=60' });
-        const count = async () =>
-          (await things(db).selectFrom('things').select('name').execute())
-            .length;
-        const first = await count();
-        await meanwhile();
+      answers: { 200: sized, 404: null },
+      handle: async ({ db }, { params: { name } }) => {
         if (name === 'written') await things(db).deleteFrom('things').execute();
-        return reply(200, [first, await count()]);
+        const found = await things(db)
+          .selectFrom('things')
+          .select(['name', 'size'])
+          .where('name', '=', name)
+          .$narrowType<{ size: number }>()
+          .executeTakeFirst();
+        return found === undefined
+          ? reply(404, null)
+          : reply(200, found, { 'Cache-Control': 'max-age=60' });
       },
     }),
-    PUT: put({
+    PUT: PUT({
       summary: 'Puts a thing',
       description: 'Added, or changed where it is there.',
       params,
       body: z.strictObject({ size: z.number().int() }),
       answers: { 200: sized },
-      write: async ({ db, params: { name }, body: { size } }) =>
+      handle: async ({ db }, { params: { name }, body: { size } }) =>
         reply(
           200,
           await things(db)
@@ -92,13 +119,13 @@ export const thingRoutes = (
             .executeTakeFirstOrThrow(),
         ),
     }),
-    PATCH: patch({
+    PATCH: PATCH({
       summary: 'Changes a thing',
       description: 'Its size.',
       params,
       body: z.strictObject({ size: z.number().int().optional() }),
       answers: { 200: sized, 404: null },
-      write: async ({ db, params: { name }, body: { size } }) => {
+      handle: async ({ db }, { params: { name }, body: { size } }) => {
         const changed = await things(db)
           .updateTable('things')
           .set({ name, size })
@@ -109,12 +136,12 @@ export const thingRoutes = (
         return changed === undefined ? reply(404, null) : reply(200, changed);
       },
     }),
-    DELETE: remove({
+    DELETE: DELETE({
       summary: 'Takes a thing out',
       description: 'By its name.',
       params,
       answers: { 204: null, 404: null },
-      write: async ({ db, params: { name } }) => {
+      handle: async ({ db }, { params: { name } }) => {
         const removed = await things(db)
           .deleteFrom('things')
           .where('name', '=', name)
@@ -125,12 +152,12 @@ export const thingRoutes = (
     }),
   },
   '/api/things/{name}/grow': {
-    POST: post({
+    POST: POST({
       summary: 'Grows a thing',
       description: 'By one, and without a body.',
       params,
       answers: { 204: null },
-      write: async ({ db, params: { name } }) => {
+      handle: async ({ db }, { params: { name } }) => {
         await things(db)
           .updateTable('things')
           .set((eb) => ({ size: eb('size', '+', 1) }))

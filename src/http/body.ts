@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { jsonOf } from './json.ts';
-import type { JsonSchema } from './schemas.ts';
+import type { JsonSchema } from './types.ts';
 
 /**
  * The JSON a request has for its body; or why it has none: it is of another type, it is longer than so many

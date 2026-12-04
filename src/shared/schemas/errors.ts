@@ -1,6 +1,6 @@
 /** Why a request was not answered with what it asked for: a code for a program, and a message for a person. */
 import { z } from 'zod';
-import type { JsonSchema } from '#src/http/schemas.ts';
+import type { JsonSchema } from '#src/http/types.ts';
 
 /** An error by its code, as whatever may answer it declares it. */
 export const errorNamed = <const Code extends string>(

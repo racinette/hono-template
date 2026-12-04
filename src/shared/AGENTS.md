@@ -20,7 +20,12 @@ routes.
     ├─ methods/                   what an endpoint of each method is declared
     │                             with
     │  │
-    │  └─ [method@camel].ts 0+    a method, or what several have in common
+    │  ├─ endpoint.ts ❗          what every method has in common
+    │  │
+    │  ├─ types.ts ❗             what an endpoint is declared with
+    │  │
+    │  └─ [method={GET,POST,PUT,PATCH,DELETE}].ts 0+
+    │     a method, by its name
     │
     ├─ queries/                   reads of the database
     │  │
@@ -38,13 +43,15 @@ routes.
     │  │
     │  └─ [subject@camel].ts 0+   the schemas of one subject
     │
-    └─ sql/                       what Kysely has no word for
-       │
-       └─ [function@camel].ts 0+  what Kysely has no word for, by its name
+    ├─ sql/                       what Kysely has no word for
+    │  │
+    │  └─ [function@camel].ts 0+  what Kysely has no word for, by its name
+    │
+    └─ types.ts                   the types several shared files have
 
 ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
-`[function@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+`[method={GET,POST,PUT,PATCH,DELETE}]` accepts exactly the listed names. `[function@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
 ## Constraints
 
@@ -65,21 +72,29 @@ belongs to that user, in the endpoint's own `queries.ts`, `schema.ts` or `route.
 
 One export, named as the file is: `summaryOf`, `noSuchOrder`. It reads no database: that is a query.
 
-It imports `http/`, `shared/`, the domains, and the types of `database/`.
+It imports `http/`, `shared/`, the domains, and the types of `database/` and of the context.
 
 ## `methods/` — what an endpoint of each method is declared with
 
-`get`, `post`, `put`, `patch` and `remove`, which is a DELETE's, each in a file of its name and typed for
-what its method has. What comes before any endpoint of it is read or written is here, as plain code in the
-order it happens. It is this API's own choice, where `http/` has none.
+`GET`, `POST`, `PUT`, `PATCH` and `DELETE`, each in a file of its name and typed for what its method has. What
+comes before any endpoint of it is handled is here, as plain code in the order it happens. It is this API's own
+choice, where `http/` has none.
 
-`writing.ts` is what the four that write have in common, and every write goes through it. As it stands it
-lets anybody write. Who may is checked there, by the request's headers and before the transaction.
+`endpoint.ts` is what they have in common, and everything that is handled goes through it. As it stands it lets
+anybody ask, and write. Who may is checked there, by the request's headers and before `handle`.
 
-### `[method@camel].ts` — a method, or what several have in common
+### `[method={GET,POST,PUT,PATCH,DELETE}].ts` — a method, by its name
 
-One export, named as the file is, and types. It imports its neighbours, `http/`, the two transactions of
-`database/`, and the types of the connection.
+One export, named as the file is. The folder's name is the method's, and so is the function's: a `POST` in
+another's folder does not compile.
+
+### Constraints
+
+#### of-no-endpoint — a method knows no endpoint
+
+Each path matching `*.ts` under `src/shared/methods/` must follow this rule.
+
+A file of `methods/` imports its neighbours, `http/`, and the types of the context and the connection.
 
 ## `queries/` — reads of the database
 
@@ -101,7 +116,7 @@ them.
 ### `[subject@camel].ts` — the schemas of one subject
 
 The parameters and answers several endpoints share, with what they are refined by. Several to a file, by
-subject.
+subject, and each named for its own, `orderSchema`: an endpoint's gives it on under the name it has there.
 
 They import zod and each other alone, and nothing of how an answer is read.
 

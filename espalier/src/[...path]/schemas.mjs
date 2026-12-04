@@ -6,12 +6,12 @@ import {
   ts,
 } from '../../../analysis/source.mjs';
 
-export const targets = ['{http,routes,shared}/**/*.ts'];
+export const targets = ['{clients,http,routes,shared}/**/*.ts'];
 export const description = 'a schema says what it is written as';
 export const guidance = `
 An exported schema is named \`...Schema\` and ends in \`satisfies JsonSchema\`: what it is written as is JSON,
 or it does not compile. One of a URL's parameters ends in \`satisfies UrlSchema\`: what it reads is text,
-\`z.coerce.number<string>()\`. Both types are of \`src/http/schemas.ts\`.
+\`z.coerce.number<string>()\`. Both types are of \`src/http/types.ts\`.
 `;
 
 const isZod = (node) => ts.isIdentifier(node) && node.text === 'z';

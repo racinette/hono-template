@@ -11,16 +11,17 @@ import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
 import { bodyOf, dropsFields } from './body.ts';
 import { describe } from './describe.ts';
-import type { Answers, Endpoint, Method, Reply, Routes } from './endpoint.ts';
 import { textOf } from './json.ts';
+import type {
+  Answers,
+  Endpoint,
+  Method,
+  OwnAnswer,
+  Reply,
+  Routes,
+} from './types.ts';
 
-/** An answer the server makes by itself, to what it is made of: declared as an endpoint's are. */
-export type OwnAnswer<Cause> = {
-  readonly answers: Answers;
-  readonly read: (cause: Cause) => Reply<Answers>;
-};
-
-/** Declares such an answer: one of the statuses named, with its schema's body. */
+/** Declares an answer the server makes by itself: one of the statuses named, with its schema's body. */
 export const answering = <const Declared extends Answers, Cause = void>(
   answers: Declared,
   read: (cause: Cause) => Reply<Declared>,
@@ -137,8 +138,7 @@ export function server<
         if (error) return send(unreadable.answers, unreadable.read(error));
         body = data;
       }
-      const answer = await endpoint.answer({
-        ...given,
+      const answer = await endpoint.handle(given, {
         url: new URL(c.req.url),
         headers: c.req.raw.headers,
         path,

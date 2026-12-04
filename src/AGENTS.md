@@ -2,14 +2,14 @@
 
 # hono-template — `src/`
 
-`app.ts` composes the API of `routes/`, `shared/` and `http/`. `database/` is below it, and `bin/`, the
-programs themselves, above.
+`app.ts` composes the API of `routes/`, `shared/` and `http/`. `database/` and `clients/`, the other services
+it asks, are below it, and `bin/`, the programs themselves, above.
 
 The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
 rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.
 
-Each folder's rules say what it may import. Nothing imports a program, and only a program connects to the
-database: the rest is given the connection.
+Each folder's rules say what it may import. Nothing imports a program, and only a program connects to anything:
+the API is given what it stands on, and each handler its context.
 
 ## Project layout
 
@@ -22,20 +22,22 @@ database: the rest is given the connection.
     │  │
     │  └─ [program@kebab].ts 0+  a program
     │
+    ├─ clients/                  the services the API asks, or keeps a
+    │                            connection to
+    │
     ├─ database/                 the database: below all that reads or writes it
     │  │
-    │  ├─ connect.ts ❗          the connection, and what a read and a write are
-    │  │                         given of it
+    │  ├─ connect.ts ❗          the connection
     │  │
-    │  ├─ domains.ts             a type for each of the database's domains, and
-    │  │                         what makes one
+    │  ├─ domains.ts             what makes a value of each of the database's
+    │  │                         domains
     │  │
     │  ├─ migrate.ts ❗          runs the migrations there are
     │  │
-    │  ├─ transactions.ts ❗     the snapshot every read is in, and the
-    │  │                         transaction every write is in
+    │  ├─ types.gen.ts ❗        the tables, generated
     │  │
-    │  └─ types.gen.ts ❗        the tables, generated
+    │  └─ types.ts ❗            the connection's types, and a type for each
+    │                            domain of the database
     │
     ├─ http/                     the library that serves endpoints
     │
@@ -45,7 +47,10 @@ database: the rest is given the connection.
     │
     ├─ app.ts ❗                 the API, composed
     │
-    └─ routes.gen.ts ❗          every endpoint by its path, generated
+    ├─ routes.gen.ts ❗          every endpoint by its path, generated
+    │
+    └─ types.ts ❗               what a handler is given, and what the API is
+                                 made of
 
 ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
@@ -56,14 +61,29 @@ database: the rest is given the connection.
 The routes, the library and the database put together, with what is this API's own: its description, and
 the answers the server makes by itself: to parameters or a body that do not read, to a body too large or of
 another type, to a path or a method there is none of, and to something thrown. What every endpoint of a method
-has is in `shared/methods/`.
+has is in `shared/methods/`. A GET's context has the reader's pool, and the others' the writer's.
 
 ## `routes.gen.ts` — every endpoint by its path, generated
 
 Written by `npm run routes` from the folders of `src/routes/`, after an endpoint is added, moved or taken
 out.
 
+## `types.ts` — what a handler is given, and what the API is made of
+
+`Context` is what every handler is given first: `db`, `log` and a client of each service the API asks, by its
+name. `Dependencies` is what a program makes and gives the API, with both roles' pools. A new client is a line
+of `Shared`, and one of `src/bin/shared/dependencies.ts`, which makes it and closes what it keeps open.
+
 ## Constraints
+
+### connections — a connection is made by a program, and given
+
+Each path matching `{app,types}.ts` or `{http,routes,shared}/**/*.ts` under
+`src/` must follow this rule.
+
+`bin/shared/dependencies.ts` makes what the API stands on, once, of its configuration: the two pools and a
+client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
+Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything.
 
 ### errors — an error is an answer, and a throw is a 500
 
@@ -71,8 +91,7 @@ Each path matching `{routes,shared}/**/*.ts` under `src/` must follow this rule.
 
 What a request may meet is an answer its endpoint declares, given back as a value: a query gives the row
 or undefined, and the route says what undefined means. Nothing in `routes/` or `shared/` writes `throw`
-or `try`: a write that is refused answers with 400 or above, which undoes it, and one that throws is undone
-too. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
+or `try`. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a comment where it is.
 
 ### given — only a program reads the environment or makes a log
 
@@ -83,12 +102,12 @@ logger, and gives everything else what it needs of them.
 
 ### schemas — a schema says what it is written as
 
-Each path matching `{http,routes,shared}/**/*.ts` under `src/` must follow this
-rule.
+Each path matching `{clients,http,routes,shared}/**/*.ts` under `src/` must
+follow this rule.
 
 An exported schema is named `...Schema` and ends in `satisfies JsonSchema`: what it is written as is JSON,
 or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`: what it reads is text,
-`z.coerce.number<string>()`. Both types are of `src/http/schemas.ts`.
+`z.coerce.number<string>()`. Both types are of `src/http/types.ts`.
 
 ### sql — a query is written with the builder
 
@@ -98,6 +117,23 @@ Kysely's `sql` is imported only in `shared/sql/`, and in `database/migrate.ts`, 
 SQL. What is a function or an operator of Postgres needs none: `eb.fn('date_bin', ...)`,
 `eb('title', '^@', start)`. What the builder has no word for at all is one small typed function in
 `shared/sql/`.
+
+### transactions — a transaction uses nothing from outside of it
+
+Each file whose name ends in `.ts` under `src/` must follow this rule.
+
+In the callback of `db.transaction().execute((tx) => ...)` the database is `tx`, and nothing of the context is
+used. What is asked of `db` there is asked on another connection: it is not undone with the rest, and waits for
+what the transaction has locked. A client asked there holds the transaction open for as long as it takes, and
+what it did is not undone. Ask it before, or after, and log after.
+
+### types — types are in a file of their own
+
+Each file whose name ends in `.ts` under `src/` must follow this rule.
+
+A type that another file needs is in the `types.ts` of its folder, which has types alone and is imported with
+`import type`. That of a schema is `z.infer<typeof ...>` there. A type only one file needs is in that file, and
+not exported. What is generated has its types beside it.
 
 ### written — how files are named, and name each other
 
@@ -121,28 +157,37 @@ its name. It may import anything, and exports nothing, as nothing imports it.
 
 ### `[part@camel].ts` — what the programs share
 
-Their configuration, each setting checked as a program starts; their log; and how they are stopped.
+Their configuration, each setting checked as a program starts; their log; what the API stands on, made of the
+settings, with what closes all of it; and how they are stopped.
 
 ## `database/` — the database: below all that reads or writes it
 
 Its types and its domains are anyone's who is given a connection. Only a program of `bin/` connects.
 
-### `domains.ts` — a type for each of the database's domains, and what makes one
+### `domains.ts` — what makes a value of each of the database's domains
 
-A domain is a type of its own, so one cannot be written where another belongs. It is exported under the
-domain's name in Pascal case, `OrderNumber` of `order_number`, which is how the generated tables name it. A
-value is made one by its function, which refuses what the column would.
-
-It is there once there is a domain.
-
-### `transactions.ts` — the snapshot every read is in, and the transaction every write is in
-
-`src/shared/methods/` alone calls them, so no endpoint is outside of one. A write is in a transaction of
-Postgres's default, read committed, where what an insert or an update gives back says what it met.
+A value is made one of a domain by the domain's function, `orderNumber` of `order_number`, which refuses what the
+column would. It is there once there is a domain.
 
 ### `types.gen.ts` — the tables, generated
 
 Written by `npm run db:types` from the migrations, after one is added.
+
+### `types.ts` — the connection's types, and a type for each domain of the database
+
+A query that reads is given a `Reader` and one that writes a `Writer`, the pool or a transaction alike. A handler
+has a `Pool` of one, which opens a transaction too.
+
+A domain is a type of its own, so one cannot be written where another belongs: `Brand` of the value `pg`
+returns. It is exported under the domain's name in Pascal case, `OrderNumber` of `order_number`, which is how the
+generated tables name it:
+
+```ts
+declare const brand: unique symbol;
+type Brand<T, Name extends string> = T & { readonly [brand]: Name };
+
+export type OrderNumber = Brand<string, 'order_number'>;
+```
 
 ### Constraints
 

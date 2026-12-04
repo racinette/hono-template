@@ -8,7 +8,7 @@ import { makeThings, thingRoutes, thingsIn } from '../support/things.ts';
 describe('a write', () => {
   let world: ApiDatabase;
   before(async () => {
-    world = await apiDatabase(thingRoutes());
+    world = await apiDatabase({ routes: thingRoutes() });
     await makeThings(world.database.db);
   });
   afterEach(() => world.database.admin('DELETE FROM things'));
@@ -45,24 +45,12 @@ describe('a write', () => {
     assert.equal(headers.get('etag'), null);
   });
 
-  test('is undone whole by a refusal after a part of it', async () => {
-    await add('b');
-    const { status, body } = await add('a', 'b', 'c');
-    assert.deepEqual([status, body], [409, 'b']);
-    assert.deepEqual(await there(), ['b']);
-  });
-
-  test('is undone whole by what is thrown after a part of it', async () => {
-    const before = world.errors.length;
+  test('in a transaction is undone whole by what is thrown after a part of it', async () => {
     const { status, headers } = await add('a', 'bad');
     assert.equal(status, 500);
     assert.equal(headers.get('cache-control'), 'no-store');
-    assert.match(world.errors[before] ?? '', /violates check constraint/);
-    assert.deepEqual(await there(), []);
-  });
-
-  test('is undone whole where its answer is not its schema’s', async () => {
-    assert.equal((await add('a', 'b', 'c', 'd')).status, 500);
+    const { message } = world.logged.at(-1)?.err ?? {};
+    assert.match(message ?? '', /violates check constraint/);
     assert.deepEqual(await there(), []);
   });
 

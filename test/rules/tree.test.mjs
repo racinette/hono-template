@@ -43,6 +43,7 @@ const SHARED = ['functions', 'queries', 'schemas'].map(
   (kind) => `src/shared/${kind}/rulesExample.ts`,
 );
 const SQL = 'src/shared/sql/rulesExample.ts';
+const CLIENT = 'src/clients/rules-example';
 const numbered = (number) => String(number).padStart(4, '0');
 const migrations = (await readdir(path.join(here, 'migrations'))).filter(
   (name) => name.endsWith('.sql'),
@@ -74,6 +75,15 @@ before(async () => {
         `import '#${shared}';\n`,
       );
   }
+  await write(
+    `${ENDPOINTS[1]}/types.ts`,
+    "import type { bodySchema } from './schema.ts';\nexport type Body = typeof bodySchema;\n",
+  );
+  await appendFile(
+    path.join(copy, ENDPOINTS[1], 'queries.ts'),
+    "import type { Body } from './types.ts';\n",
+  );
+  run('node_modules/.bin/espalier', 'create', `${CLIENT}/`);
   for (const shared of [...SHARED, SQL])
     await write(shared, 'export const rulesExample = 1;\n');
   await write(MIGRATION, 'SELECT 1;\n');
@@ -103,7 +113,7 @@ const gone = () => undefined;
 
 const [LIST, CHANGE, REMOVE] = ENDPOINTS;
 const [FUNCTION, QUERY, SCHEMA] = SHARED;
-const route = () => 'export const route = get({});';
+const route = () => 'export const route = GET({});';
 /** The code of what is found, the file broken and how, and where it is found if not in the file. */
 const BROKEN = [
   // An endpoint.
@@ -112,7 +122,7 @@ const BROKEN = [
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
-  ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'patch({')],
+  ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'PATCH({')],
   ['import', `${CHANGE}/route.ts`, importing(`#${LIST}/queries.ts`)],
   ['import', `${CHANGE}/schema.ts`, importing('kysely')],
   [
@@ -120,6 +130,10 @@ const BROKEN = [
     `${CHANGE}/schema.ts`,
     adding('export const kind = z.string() satisfies JsonSchema;'),
   ],
+  ['endpoint-schema', `${CHANGE}/schema.ts`, adding('')],
+  ['endpoint-type', `${CHANGE}/types.ts`, adding('export type Change = Body;')],
+  ['type-use', `${CHANGE}/types.ts`, adding('')],
+  ['import', `${CHANGE}/types.ts`, adding("import type * as a from 'pg';")],
   ['missing_required_file', `${REMOVE}/queries.ts`, gone],
   ['undeclared_instance', `${EXAMPLE}/PUT/route.ts`, route, `${EXAMPLE}/PUT/`],
   [undefined, `${EXAMPLE}/PUT/schema.ts`, adding('')],
@@ -139,9 +153,35 @@ const BROKEN = [
   ['import', QUERY, importing('hono')],
   ['import', SCHEMA, importing('node:zlib')],
   ['import', SQL, importing('#src/database/connect.ts')],
-  ['import', 'src/shared/methods/post.ts', importing('#src/app.ts')],
-  ['import', FUNCTION, importing('#src/database/transactions.ts')],
-  ['import', 'src/shared/schemas/stored.ts', importing('pg')],
+  ['import', 'src/shared/methods/POST.ts', importing('#src/app.ts')],
+  ['one-export', 'src/shared/methods/PUT.ts', adding('export const a = 1;')],
+  // A client.
+  ['import', `${CLIENT}/client.ts`, importing('#src/app.ts')],
+  ['timeout', `${CLIENT}/client.ts`, putting('', ', { signal }')],
+  ['one-export', `${CLIENT}/client.ts`, adding('export const a = 1;')],
+  ['import', `${CLIENT}/schema.ts`, importing('pg')],
+  [
+    'import',
+    `${CLIENT}/types.ts`,
+    adding("import type * as a from '#src/types.ts';"),
+  ],
+  [
+    'missing_required_file',
+    'src/clients/rules-half/client.ts',
+    () => 'export const rulesHalf = 1;',
+    'src/clients/rules-half/schema.ts',
+  ],
+  [
+    'missing_required_file',
+    'src/clients/rules-half/client.ts',
+    adding(''),
+    'src/clients/rules-half/types.ts',
+  ],
+  [
+    'import',
+    'src/shared/schemas/stored.ts',
+    importing('#src/database/connect.ts'),
+  ],
   [
     'shared-use',
     'src/shared/functions/unused.ts',
@@ -154,6 +194,19 @@ const BROKEN = [
   ['import', 'src/app.ts', importing('#src/database/migrate.ts')],
   ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
   // Every file.
+  [
+    'in-transaction',
+    `${LIST}/route.ts`,
+    adding('const all = ({ db }) => db.transaction().execute(() => TODO(db));'),
+  ],
+  ['type-place', 'src/http/reply.ts', adding('export type A = 1;')],
+  ['types-alone', 'src/http/types.ts', adding('export const a = 1;')],
+  ['connection', 'src/http/canonical.ts', adding("fetch('/');")],
+  [
+    'import',
+    'src/types.ts',
+    adding("import type * as a from './http/types.ts';"),
+  ],
   ['environment', 'src/database/migrate.ts', adding('process.env.URL;')],
   ['log', 'src/database/connect.ts', importing('pino')],
   ['sql', 'src/database/connect.ts', adding("import { sql } from 'kysely';")],

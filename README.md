@@ -4,10 +4,10 @@ HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs an
 endpoint declares once what it takes and every status it answers with, each with its schema.
 The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree; that guidance is the specification.
 
-**As it stands, anyone who reaches the API may write.** There are no logins and no permissions. Every write
-goes through `src/shared/methods/writing.ts`, which is where a project checks who may. Pages of any origin may
-ask the API (`origin: '*'` in `src/http/server.ts`), which is right only while no cookie identifies anybody.
-Nor is there a pattern here for idempotency keys, file uploads or background jobs.
+**As it stands, anyone who reaches the API may ask and write.** There are no logins and no permissions. Every
+endpoint is handled through `src/shared/methods/endpoint.ts`, which is where a project checks who may. Pages of
+any origin may ask the API (`origin: '*'` in `src/http/server.ts`), which is right only while no cookie
+identifies anybody. Nor is there a pattern here for idempotency keys, file uploads or background jobs.
 
 ## Setup
 
@@ -58,43 +58,59 @@ npx espalier create 'src/routes/api/orders/[order]/PATCH/'   # schema.ts, querie
 npm run routes && npm run guidance
 ```
 
-| File         | Holds                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema.ts`  | The Zod schemas of its parameters, its body and its answers. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
-| `queries.ts` | What it asks of the database, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.     |
-| `route.ts`   | What it is, every status it answers with, and how it is read or written: `get({ ... })`, `post`, `put`, `patch`, or `remove` for a DELETE.        |
+| File         | Holds                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.ts`  | `paramsSchema`, `querySchema`, `bodySchema`, `answerSchema`, and its own errors, with Zod. A value JSON has no form of is a codec, so a route gives the rows as they were read. |
+| `queries.ts` | What it asks of the database, with Kysely's builder. It is its own until a second endpoint needs it, which moves it to `src/shared/queries/`.                                   |
+| `route.ts`   | What it is, every status it answers with, and how it is handled: `GET({ ... })`, `POST`, `PUT`, `PATCH` or `DELETE`, as its folder is named.                                    |
+| `types.ts`   | The types of its schemas that another file uses, where one does.                                                                                                                |
 
 A table is a file of `migrations/`, after which `npm run db:types` writes its types.
 
-## Reads and writes
+## What a handler has
 
-A GET is read in one snapshot, as a role of the database that only reads. Its answer has an ETag, and its URL
-is the one that writes each parameter as its schema does.
+```ts
+handle: async ({ db, log, reviews }, { params, body }) => { ... }
+```
 
-Any other method is written in one transaction, as a role that may write rows and not change the schema. It is
-undone whole where something is thrown, and where the answer is 400 or above. A body is JSON of 100,000 bytes
-at most, and a field its schema does not know is refused.
+The first is its context: the database, the log, and a client of each other service the API asks. The program
+makes them once, in `src/bin/shared/dependencies.ts`, and closes them when it stops; a test gives others. The
+second is what was read of the request. A body is JSON of 100,000 bytes at most, and a field its schema does not
+know is refused.
+
+The `db` of a GET is connected as a role that only reads, and that of any other method as one that may write
+rows and not change the schema. No handler is in a transaction. It opens one around the statements that belong
+together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
+but `tx` in it.
 
 While the database is away, whether its connections are refused, ended or silent, the API goes on and answers
-500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A write that fails so leaves
-nothing half done. **Nothing is tried again:** where the database is lost as a write commits, the caller gets a
-500 and the write may or may not have happened.
+500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A transaction that fails so
+leaves nothing half done. **Nothing is tried again:** where the database is lost as a write commits, the caller
+gets a 500 and the write may or may not have happened.
+
+## Adding a service
+
+`npx espalier create src/clients/price-list/` makes `client.ts`, the calls, each of which ends in a given time;
+`schema.ts`, what the service answers, through which it is read; and `types.ts`. A connection to a cache or to a
+store of files is one too. `src/clients/AGENTS.md` says where its settings go. The API starts without the
+service, and an endpoint that asks it declares what it answers while the service is away or wrong.
 
 ## The example
 
 A cinema, under `/api/films`. Each pattern is in it once:
 
-| Pattern                                                        | Where, in `src/`                                                 |
-| -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| A paged list, by a cursor                                      | `routes/api/films/GET/`, with `page` and `cursorOf` of `http/`   |
-| A row added in two tables, and the 409 the insert itself tells | `routes/api/films/POST/`                                         |
-| A parameter in the path                                        | `routes/api/films/[film]/GET/`                                   |
-| A change of what the body names alone                          | `routes/api/films/[film]/PATCH/`                                 |
-| A row taken out, or a 404                                      | `routes/api/films/[film]/DELETE/`                                |
-| A path below another                                           | `routes/api/films/[film]/screenings/GET/`                        |
-| A query, schemas and an answer several endpoints share         | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`      |
-| What Kysely has no word for                                    | `shared/sql/arrayOf.ts`                                          |
-| Values of the database as JSON has them                        | `shared/schemas/stored.ts`                                       |
-| A domain of the database as a type                             | `slug`, of `migrations/0001_films.sql` and `database/domains.ts` |
+| Pattern                                                                         | Where, in `src/`                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A paged list, by a cursor                                                       | `routes/api/films/GET/`, with `page` and `cursorOf` of `http/`                        |
+| A row added in two tables in a transaction, and the 409 the insert itself tells | `routes/api/films/POST/`                                                              |
+| A parameter in the path                                                         | `routes/api/films/[film]/GET/`                                                        |
+| A change of what the body names alone                                           | `routes/api/films/[film]/PATCH/`                                                      |
+| A row taken out, or a 404                                                       | `routes/api/films/[film]/DELETE/`                                                     |
+| A path below another                                                            | `routes/api/films/[film]/screenings/GET/`                                             |
+| Another service asked, and a 502 while it is away or wrong                      | `clients/reviews/` and `routes/api/films/[film]/rating/GET/`                          |
+| A query, schemas and an answer several endpoints share                          | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`                           |
+| What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                               |
+| Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                            |
+| A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts` |
 
 `scripts/init.ts` lists all that is the example's.

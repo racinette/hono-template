@@ -14,6 +14,7 @@ import { api } from '../../src/app.ts';
 import { connect } from '../../src/database/connect.ts';
 import { testDatabase } from '../support/database.ts';
 import type { TestDatabase } from '../support/database.ts';
+import { example, made } from '../support/dependencies.ts';
 import { proxyTo } from '../support/proxy.ts';
 import type { Proxy } from '../support/proxy.ts';
 import { makeThings, thingRoutes, thingsIn } from '../support/things.ts';
@@ -77,14 +78,12 @@ describe('while the database is away', { timeout: 60_000 }, () => {
   async function things(t: TestContext) {
     const { database, proxy, readerUrl, writerUrl } = await away(t);
     await makeThings(database.db);
-    const log = pino({ level: 'silent' });
-    const options = { log, max: 2, longestSilenceMs: 1000 };
-    const reader = connect(readerUrl, options);
-    const writer = connect(writerUrl, options);
-    t.after(async () => {
-      await reader.destroy();
-      await writer.destroy();
+    const { dependencies, close } = made(pino({ level: 'silent' }), {
+      READER_DATABASE_URL: readerUrl,
+      WRITER_DATABASE_URL: writerUrl,
+      DATABASE_SILENCE_MS: '1000',
     });
+    t.after(close);
     /** What is done once, after a POST has added its first thing. */
     let disturb: (() => unknown) | undefined;
     const meanwhile = async () => {
@@ -92,11 +91,11 @@ describe('while the database is away', { timeout: 60_000 }, () => {
       disturb = undefined;
       await disturbing?.();
     };
-    const app = api({ reader, writer, log, routes: thingRoutes(meanwhile) });
+    const app = api(dependencies, thingRoutes(meanwhile));
     return {
       database,
       proxy,
-      read: async () => (await app.request('/api/things/a')).status,
+      read: async () => (await app.request('/api/things?how=apart')).status,
       add: async (...names: string[]) => {
         const body = JSON.stringify({ names });
         const headers = { 'Content-Type': 'application/json' };
@@ -178,6 +177,7 @@ describe('while the database is away', { timeout: 60_000 }, () => {
     const serve = path.resolve(import.meta.dirname, '../../src/bin/serve.ts');
     const running = spawn(process.execPath, [serve], {
       env: {
+        ...example,
         READER_DATABASE_URL: readerUrl,
         WRITER_DATABASE_URL: writerUrl,
         HTTP_PORT: '0',

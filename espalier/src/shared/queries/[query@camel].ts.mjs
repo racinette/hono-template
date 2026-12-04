@@ -20,7 +20,7 @@ export async function lint(ctx) {
     file,
     {
       values: ['src/shared/**', 'src/database/domains.ts'],
-      types: ['src/database/*', 'src/http/*'],
+      types: ['src/database/types.ts', 'src/http/types.ts'],
       without: ['hono', '@hono'],
     },
     'A query is of the database and what is shared, and knows nothing of HTTP.',

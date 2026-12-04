@@ -7,6 +7,7 @@ import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import type { Logger } from 'pino';
 import type { DB } from './types.gen.ts';
+import type { Database } from './types.ts';
 
 const INT8_ARRAY = 1016;
 const types = new pg.TypeOverrides();
@@ -17,21 +18,6 @@ types.setTypeParser(pg.types.builtins.INT8, BigInt);
 types.setTypeParser(INT8_ARRAY, (text) =>
   textsOf(text).map((each) => (each === null ? null : BigInt(each))),
 );
-
-export type Database = Kysely<DB>;
-
-/**
- * The database as what reads it is given it: a write does not compile, but for one inside a `with`, which the
- * role refuses.
- */
-export type Reader = Pick<
-  Database,
-  'selectFrom' | 'selectNoFrom' | 'with' | 'withRecursive'
->;
-
-/** The database as what writes it is given it: rows alone, and in the transaction it is in. */
-export type Writer = Reader &
-  Pick<Database, 'insertInto' | 'updateTable' | 'deleteFrom' | 'mergeInto'>;
 
 /** How long a connection may take to open, or, where all are in use, to be free. */
 const CONNECT_MS = 5000;

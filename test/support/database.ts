@@ -7,7 +7,7 @@ import pg from 'pg';
 import { logger } from '../../src/bin/shared/log.ts';
 import { connect } from '../../src/database/connect.ts';
 import { migrate } from '../../src/database/migrate.ts';
-import type { Database } from '../../src/database/connect.ts';
+import type { Database } from '../../src/database/types.ts';
 
 /** A superuser's connection to the server, which has the roles of docker/init.sql. */
 const ADMIN_URL =

@@ -19,7 +19,7 @@ To add one:
    export const description = 'what it is for, in a line';
    \`\`\`
 
-2. \`npx espalier create src/routes/<its folders>/\`, with the folders' own names, makes its three files
-   for you to fill in.
+2. \`npx espalier create src/routes/<its folders>/\`, with the folders' own names, makes its files for you to
+   fill in.
 3. \`npm run routes && npm run guidance\`.
 `;

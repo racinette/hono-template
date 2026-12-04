@@ -7,14 +7,17 @@ import { makeThings, thingRoutes } from '../support/things.ts';
 
 describe('a GET', () => {
   let world: ApiDatabase;
-  /** What is done between its two reads. */
+  /** What is done between two reads of one. */
   let meanwhile: () => Promise<unknown>;
   before(async () => {
-    world = await apiDatabase(thingRoutes(() => meanwhile()));
+    world = await apiDatabase({ routes: thingRoutes(() => meanwhile()) });
     await makeThings(world.database.db);
   });
-  beforeEach(() => {
+  beforeEach(async () => {
     meanwhile = () => Promise.resolve();
+    await world.database.admin(
+      "DELETE FROM things; INSERT INTO things VALUES ('one', 1)",
+    );
   });
   after(() => world.drop());
 
@@ -30,34 +33,33 @@ describe('a GET', () => {
     }
   });
 
-  test('is read in one snapshot, which nothing written meanwhile is in', async () => {
-    let count = 0;
+  test('reads as it is now each time it asks, and in a snapshot as it was', async () => {
     meanwhile = () =>
-      world.database.admin(
-        `INSERT INTO things VALUES ('new ${String(count++)}')`,
-      );
-    const twice = async () => (await world.ask('GET', '/api/things/one')).body;
-    assert.deepEqual(await twice(), [0, 0]);
-    assert.deepEqual(await twice(), [1, 1]);
+      world.database.admin('INSERT INTO things SELECT count(*) FROM things');
+    const twice = async (how: string) =>
+      (await world.ask('GET', `/api/things?how=${how}`)).body;
+    assert.deepEqual(await twice('apart'), [1, 2]);
+    assert.deepEqual(await twice('together'), [2, 2]);
+    assert.deepEqual(await twice('together'), [3, 3]);
   });
 
-  test('writes nothing: its role may not, nor its transaction', async () => {
-    const before = world.errors.length;
+  test('writes nothing, as its role may not', async () => {
     const { status } = await world.ask('GET', '/api/things/written');
     assert.equal(status, 500);
-    assert.match(world.errors[before] ?? '', /read-only transaction/);
+    assert.match(world.logged.at(-1)?.err?.message ?? '', /permission denied/);
   });
 
   test('is asked for again each time, by its ETag, unless it says otherwise', async () => {
-    const { headers, status } = await world.ask('GET', '/api/things/one');
+    const path = '/api/things?how=apart';
+    const { headers, status } = await world.ask('GET', path);
     assert.equal(status, 200);
     assert.equal(headers.get('cache-control'), 'no-cache');
-    const again = await world.app.request('/api/things/one', {
+    const again = await world.app.request(path, {
       headers: { 'If-None-Match': headers.get('etag') ?? '' },
     });
     assert.equal(again.status, 304);
     assert.equal(again.headers.get('cache-control'), 'no-cache');
-    const kept = await world.ask('GET', '/api/things/kept');
+    const kept = await world.ask('GET', '/api/things/one');
     assert.equal(kept.headers.get('cache-control'), 'max-age=60');
   });
 

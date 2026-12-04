@@ -21,8 +21,8 @@ To add one:
    export const description = 'what it is for, in a line';
    ```
 
-2. `npx espalier create src/routes/<its folders>/`, with the folders' own names, makes its three files
-   for you to fill in.
+2. `npx espalier create src/routes/<its folders>/`, with the folders' own names, makes its files for you to
+   fill in.
 3. `npm run routes && npm run guidance`.
 
 ## Project layout
@@ -42,8 +42,11 @@ To add one:
     │  │  │  │  │
     │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │                       answers
+    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │  │                    answers
+    │  │  │  │  │
+    │  │  │  │  └─ types.ts          the types of its schemas, where something
+    │  │  │  │                       uses one
     │  │  │  │
     │  │  │  ├─ GET/ ❗              a film by its name (instance of
     │  │  │  │                       [segment]+/)
@@ -52,8 +55,11 @@ To add one:
     │  │  │  │  │
     │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │                       answers
+    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │  │                    answers
+    │  │  │  │  │
+    │  │  │  │  └─ types.ts          the types of its schemas, where something
+    │  │  │  │                       uses one
     │  │  │  │
     │  │  │  ├─ PATCH/ ❗            changes what is said of a film (instance of
     │  │  │  │                       [segment]+/)
@@ -62,8 +68,27 @@ To add one:
     │  │  │  │  │
     │  │  │  │  ├─ route.ts ❗       what it is, and how it is answered
     │  │  │  │  │
-    │  │  │  │  └─ schema.ts ❗      what it reads of a request, and what it
-    │  │  │  │                       answers
+    │  │  │  │  ├─ schema.ts ❗      what it reads of a request, and what it
+    │  │  │  │  │                    answers
+    │  │  │  │  │
+    │  │  │  │  └─ types.ts          the types of its schemas, where something
+    │  │  │  │                       uses one
+    │  │  │  │
+    │  │  │  ├─ rating/              (level of [segment]+/)
+    │  │  │  │  │
+    │  │  │  │  └─ GET/ ❗           what the critics say of a film, whose
+    │  │  │  │                       service may be away (instance of
+    │  │  │  │                       [segment]+/)
+    │  │  │  │     │
+    │  │  │  │     ├─ queries.ts ❗  what it asks of the database
+    │  │  │  │     │
+    │  │  │  │     ├─ route.ts ❗    what it is, and how it is answered
+    │  │  │  │     │
+    │  │  │  │     ├─ schema.ts ❗   what it reads of a request, and what it
+    │  │  │  │     │                 answers
+    │  │  │  │     │
+    │  │  │  │     └─ types.ts       the types of its schemas, where something
+    │  │  │  │                       uses one
     │  │  │  │
     │  │  │  └─ screenings/          (level of [segment]+/)
     │  │  │     │
@@ -74,8 +99,11 @@ To add one:
     │  │  │        │
     │  │  │        ├─ route.ts ❗    what it is, and how it is answered
     │  │  │        │
-    │  │  │        └─ schema.ts ❗   what it reads of a request, and what it
-    │  │  │                          answers
+    │  │  │        ├─ schema.ts ❗   what it reads of a request, and what it
+    │  │  │        │                 answers
+    │  │  │        │
+    │  │  │        └─ types.ts       the types of its schemas, where something
+    │  │  │                          uses one
     │  │  │
     │  │  ├─ GET/ ❗                 the films by title, a page at a time
     │  │  │                          (instance of [segment]+/)
@@ -84,8 +112,11 @@ To add one:
     │  │  │  │
     │  │  │  ├─ route.ts ❗          what it is, and how it is answered
     │  │  │  │
-    │  │  │  └─ schema.ts ❗         what it reads of a request, and what it
-    │  │  │                          answers
+    │  │  │  ├─ schema.ts ❗         what it reads of a request, and what it
+    │  │  │  │                       answers
+    │  │  │  │
+    │  │  │  └─ types.ts             the types of its schemas, where something
+    │  │  │                          uses one
     │  │  │
     │  │  └─ POST/ ❗                adds a film with its actors, unless its
     │  │                             name is taken (instance of [segment]+/)
@@ -94,8 +125,11 @@ To add one:
     │  │     │
     │  │     ├─ route.ts ❗          what it is, and how it is answered
     │  │     │
-    │  │     └─ schema.ts ❗         what it reads of a request, and what it
-    │  │                             answers
+    │  │     ├─ schema.ts ❗         what it reads of a request, and what it
+    │  │     │                       answers
+    │  │     │
+    │  │     └─ types.ts             the types of its schemas, where something
+    │  │                             uses one
     │  │
     │  └─ status/                    (level of [segment]+/)
     │     │
@@ -107,8 +141,11 @@ To add one:
     │        │
     │        ├─ route.ts ❗          what it is, and how it is answered
     │        │
-    │        └─ schema.ts ❗         what it reads of a request, and what it
-    │                                answers
+    │        ├─ schema.ts ❗         what it reads of a request, and what it
+    │        │                       answers
+    │        │
+    │        └─ types.ts             the types of its schemas, where something
+    │                                uses one
     │
     └─ [segment]+/ 📋🔁              an endpoint: a method of a path
        │
@@ -116,8 +153,11 @@ To add one:
        │
        ├─ route.ts ❗                what it is, and how it is answered
        │
-       └─ schema.ts ❗               what it reads of a request, and what it
-                                     answers
+       ├─ schema.ts ❗               what it reads of a request, and what it
+       │                             answers
+       │
+       └─ types.ts                   the types of its schemas, where something
+                                     uses one
 
 - 📋 an abstract contract: every match must be declared in the espalier, and an undeclared one is reported.
 - ❗ a named file or directory that must exist; one without it may be absent.
@@ -125,7 +165,8 @@ To add one:
 
 ## `[segment]+/` — an endpoint: a method of a path
 
-A method's folder holds these three files and no other, and the folders above it are its path. An endpoint
+A method's folder holds `schema.ts`, `queries.ts` and `route.ts`, and `types.ts` where one of its types is used;
+the folders above it are its path. An endpoint
 never imports another, the other methods of its path included: what two need is in `src/shared/`.
 
 Every endpoint is declared, with a line that says what it is for, so the API's URLs are read in one
@@ -137,6 +178,7 @@ Concrete instances:
 - `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
 - `api/films/[film]/GET/` — a film by its name
 - `api/films/[film]/PATCH/` — changes what is said of a film
+- `api/films/[film]/rating/GET/` — what the critics say of a film, whose service may be away
 - `api/films/[film]/screenings/GET/` — when a film is shown next
 - `api/films/GET/` — the films by title, a page at a time
 - `api/films/POST/` — adds a film with its actors, unless its name is taken
@@ -152,49 +194,91 @@ Functions that are given the connection and read or write it, with Kysely's buil
 columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of
 HTTP.
 
-A GET's are given a `Reader`, with which a write does not compile, and the others' a `Writer`. All that a write
-asks is in one transaction, which is done whole or not at all.
+A GET's are given a `Reader`, with which a write does not compile, and the others' a `Writer`: the pool or a
+transaction alike, which is the handler's to open. One that asks several statements that belong together says
+so, and calls what it is given `tx`.
 
 What a write meets is what the write itself says, and no read before it: between the two another request may
 write. `insertInto(...).onConflict((on) => on.doNothing()).returning(...)` gives back no row where there is
 one already, and an update or a delete none where there was none.
 
-They import `shared/`, the domains, and the types of the endpoint's schema, `database/` and `http/`.
+They import `shared/`, the domains, and the types of the endpoint, `database/` and `http/`.
 
 A query is private to its endpoint until a second one needs it; then it moves to `shared/queries/`.
 
 ## `[segment]+/route.ts` — what it is, and how it is answered
 
-`export const route = get({ ... })`, with the function of its method: `get`, `post`, `put`, `patch` or, of a
-DELETE, `remove`. It has the summary and the description, the schemas of its parameters and its body, every
-status it answers with, and `read`, or `write` of a method that writes, which asks the database with
-`queries.ts` and gives back `reply(status, body, headers)`. What is left to it is reshaping what was read, a few
-lines where they are used. An answer several endpoints give, such as no order of a number, is one value of
-`shared/functions/`.
+`export const route = GET({ ... })`, with the function of its folder's name. It has the summary and the
+description, the schemas of its parameters, its query and its body, every status it answers with, and
+`handle`, which is given the context and what was read of the request, and gives back
+`reply(status, body, headers)`:
 
-An answer of 400 or above undoes what its `write` has written, and so does a throw. Nothing is tried again:
-where the database is lost as a write commits, the caller gets a 500 and the write may have happened or not. So
-what a caller asks again after a 500 may already be there, which a POST says with an answer it declares, a 409.
+```ts
+handle: async ({ db, log }, { params, body }) => { ... }
+```
 
-It imports its own two files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in
-`queries.ts`.
+It asks the database with `queries.ts`, and other services by their clients in the context. What is left to it is
+reshaping what was read, a few lines where they are used. An answer several endpoints give, such as no order of
+a number, is one value of `shared/functions/`.
+
+A handler is in no transaction. It opens one around the statements that belong together, and there alone:
+
+```ts
+const order = await db.transaction().execute((tx) => addOrder(tx, body));
+```
+
+It is undone where its callback throws, and by nothing that is answered. So the statement that may meet a
+refusal, a name that is taken or a row that is not there, is the first of it, and where it is refused the
+callback ends before it has written. Reads that must agree, whatever is written meanwhile, are in a snapshot:
+
+```ts
+const { order, items } = await db
+  .transaction()
+  .setIsolationLevel('repeatable read')
+  .setAccessMode('read only')
+  .execute(async (tx) => ({ order: await orderOf(tx, number), items: await itemsOf(tx, number) }));
+```
+
+Nothing is tried again. Where the database is lost as a write commits, the caller gets a 500 and the write may
+have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
+after a 500 may already be there, which a POST says with an answer it declares, a 409.
+
+It imports its own files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in `queries.ts`.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 `[order]`.
 
 ## `[segment]+/schema.ts` — what it reads of a request, and what it answers
 
-The zod schemas of the endpoint's parameters, body and answers, the one definition of each: what it is written
-as, and what it is written from. A value the database holds is a codec of `shared/schemas/stored.ts`, so the
-route gives the rows as they were read.
+The zod schemas of the endpoint, the one definition of each: what it is written as, and what it is written from.
+Their names are the same in every endpoint: `paramsSchema`, `querySchema`, `bodySchema` and `answerSchema`, the
+answer where it went well. An error only this endpoint has is here too, named by its code:
+`orderSentSchema = errorNamed('orderSent', ...)`.
+
+A value the database holds is a codec of `shared/schemas/stored.ts`, so the route gives the rows as they were
+read. What another endpoint has too is in `shared/schemas/`, and given on under the name it has here:
+`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'`.
 
 A body is of `z.strictObject`, which refuses a field it does not know, where `z.object` drops it and a
 misspelt one is lost: an API with such a body is not served. Its fields have the bounds of their columns, as
 what a column refuses is a 500. One of a PATCH is `.partial()`, and refuses to change nothing.
 
-It imports zod and other schemas alone, and nothing of how an answer is read. Two endpoints that answer alike
-have their schema in `shared/schemas/`, which each one's gives on. An error only this endpoint has is declared
-here.
+It imports zod and other schemas alone, and nothing of how an answer is read.
+
+## `[segment]+/types.ts` — the types of its schemas, where something uses one
+
+`Params`, `Query`, `Body` and `Answer`, each `z.infer<typeof ...>` of the schema of its name. It has those that
+are imported somewhere, as a query imports the `Body` it writes, and is there only where one is.
+
+## Constraints
+
+### types-used — an endpoint's type is used somewhere
+
+Together, paths matching `**/types.ts` under `src/routes/` must follow this
+rule.
+
+Each type an endpoint's `types.ts` exports is imported by another file. One that is not goes, and the file with
+the last of them.
 
 ## `api/` — everything the API serves
 
@@ -215,6 +299,12 @@ An instance of `src/routes/[segment]+/`, whose guidance in this document applies
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
 ## `api/films/[film]/PATCH/` — changes what is said of a film
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/films/[film]/rating/GET/` — what the critics say of a film, whose service may be away
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 

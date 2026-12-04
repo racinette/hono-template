@@ -2,9 +2,16 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { pino } from 'pino';
 import { api } from '../../src/app.ts';
-import { connect } from '../../src/database/connect.ts';
+import type { Dependencies } from '../../src/types.ts';
 import { testDatabase } from './database.ts';
 import type { TestDatabase } from './database.ts';
+import { made } from './dependencies.ts';
+
+type Line = {
+  readonly level: number;
+  readonly msg: string;
+  readonly err?: { readonly message: string };
+};
 
 export type ApiDatabase = {
   readonly database: TestDatabase;
@@ -19,29 +26,33 @@ export type ApiDatabase = {
     readonly headers: Response['headers'];
     readonly body: unknown;
   }>;
-  /** The message of each error it has logged. */
-  readonly errors: readonly string[];
+  /** What it has logged, of warnings and worse. */
+  readonly logged: readonly Line[];
   readonly drop: () => Promise<void>;
 };
 
-/** With the project's endpoints, or others of the test's own. */
-export async function apiDatabase(
-  routes?: Parameters<typeof api>[0]['routes'],
-): Promise<ApiDatabase> {
+/** With the project's endpoints and clients, or others of the test's own. */
+export async function apiDatabase({
+  routes,
+  ...own
+}: Partial<Dependencies> & {
+  readonly routes?: Parameters<typeof api>[1];
+} = {}): Promise<ApiDatabase> {
   const database = await testDatabase();
-  const errors: string[] = [];
+  const logged: Line[] = [];
   const log = pino(
-    { level: 'error' },
+    { level: 'warn' },
     {
       write: (line: string) => {
-        const { err } = JSON.parse(line) as { err: { message: string } };
-        errors.push(err.message);
+        logged.push(JSON.parse(line) as Line);
       },
     },
   );
-  const reader = connect(database.readerUrl, { log });
-  const writer = connect(database.writerUrl, { log });
-  const app = api({ reader, writer, log, ...(routes && { routes }) });
+  const { dependencies, close } = made(log, {
+    READER_DATABASE_URL: database.readerUrl,
+    WRITER_DATABASE_URL: database.writerUrl,
+  });
+  const app = api({ ...dependencies, ...own }, routes);
   return {
     database,
     app,
@@ -58,10 +69,9 @@ export async function apiDatabase(
       const read: unknown = text === '' ? null : JSON.parse(text);
       return { status, headers, body: read };
     },
-    errors,
+    logged,
     drop: async () => {
-      await reader.destroy();
-      await writer.destroy();
+      await close();
       await database.drop();
     },
   };

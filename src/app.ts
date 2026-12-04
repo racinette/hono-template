@@ -1,11 +1,10 @@
 /** The HTTP API: the routes over the database, as the library serves them, with what is this API's alone. */
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from 'zod';
-import type { Logger } from 'pino';
-import type { Database } from './database/connect.ts';
-import { reply } from './http/endpoint.ts';
+import type { Reader, Writer } from './database/types.ts';
+import { reply } from './http/reply.ts';
 import { answering, server } from './http/server.ts';
-import type { Routes } from './http/endpoint.ts';
+import type { Routes } from './http/types.ts';
 import { routes as own } from './routes.gen.ts';
 import {
   badRequestSchema,
@@ -15,24 +14,18 @@ import {
   otherTypeSchema,
   tooLargeSchema,
 } from './shared/schemas/errors.ts';
+import type { Context, Dependencies } from './types.ts';
 
 /** The most bytes of a body. */
 const MOST_BYTES = 100_000;
 const uncached = { 'Cache-Control': 'no-store' };
 
-export function api(options: {
-  /** Connected as the role that only reads, for every GET. */
-  readonly reader: Database;
-  /** Connected as the role that writes rows, for every other method. */
-  readonly writer: Database;
-  readonly log: Logger;
+export function api(
+  dependencies: Dependencies,
   /** The project's own, where this is left out: a test may have others. */
-  readonly routes?: Routes<
-    { readonly reader: Database },
-    { readonly writer: Database }
-  >;
-}): OpenAPIHono {
-  const { reader, writer, log, routes = own } = options;
+  routes: Routes<Context<Reader>, Context<Writer>> = own,
+): OpenAPIHono {
+  const { reader, writer, ...shared } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -40,7 +33,10 @@ export function api(options: {
       description: 'A cinema’s films, and when they are shown.',
     },
     routes,
-    given: { reading: { reader }, writing: { writer } },
+    given: {
+      reading: { ...shared, db: reader },
+      writing: { ...shared, db: writer },
+    },
     mostBytes: MOST_BYTES,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>
       reply(
@@ -89,6 +85,6 @@ export function api(options: {
       ),
     ),
     headers: [],
-    log,
+    log: shared.log,
   });
 }

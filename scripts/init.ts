@@ -21,6 +21,7 @@ const REMOVED = [
   'espalier/migrations/0001_films.sql.mjs',
   'espalier/src/routes/api/films',
   'migrations/0001_films.sql',
+  'src/clients/reviews',
   'src/database/domains.ts',
   'src/routes/api/films',
   'src/shared/functions/noSuchFilm.ts',
@@ -28,6 +29,8 @@ const REMOVED = [
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
   'test/api/films.test.ts',
+  'test/support/reviews.ts',
+  'test/unit/reviews.test.ts',
   'test/unit/slug.test.ts',
   'espalier/scripts/init.ts.mjs',
   'espalier/test/init',
@@ -69,7 +72,7 @@ const CUT: readonly (readonly [file: string, text: string, instead: string])[] =
     [
       'src/shared/schemas/stored.ts',
       `import { slug } from '#src/database/domains.ts';
-import type { Slug } from '#src/database/domains.ts';
+import type { Slug } from '#src/database/types.ts';
 `,
       '',
     ],
@@ -91,6 +94,41 @@ export const slugSchema = z.codec(
 `,
       '',
     ],
+    [
+      'src/database/types.ts',
+      `
+declare const brand: unique symbol;
+type Brand<T, Name extends string> = T & { readonly [brand]: Name };
+
+/** A name as a URL has it: lower case, with dashes, and a hundred characters at most. */
+export type Slug = Brand<string, 'slug'>;
+`,
+      '',
+    ],
+    ['.env.example', 'REVIEWS_URL=http://127.0.0.1:8798\n', ''],
+    [
+      'src/bin/shared/config.ts',
+      `  /** The origin of the service that knows what the critics say. */
+  REVIEWS_URL: z.url(),
+`,
+      '',
+    ],
+    [
+      'src/bin/shared/dependencies.ts',
+      "import { reviews } from '#src/clients/reviews/client.ts';\n",
+      '',
+    ],
+    [
+      'src/bin/shared/dependencies.ts',
+      '      reviews: reviews({ url: config.REVIEWS_URL }),\n',
+      '',
+    ],
+    [
+      'src/types.ts',
+      "import type { Reviews } from './clients/reviews/types.ts';\n",
+      '',
+    ],
+    ['src/types.ts', '  readonly reviews: Reviews;\n', ''],
   ];
 
 /** The modules of the files that hold the rules up, which are frozen with them. */
@@ -117,7 +155,7 @@ const written = (name: string): Readonly<Record<string, string>> => ({
 An HTTP API with Hono, Zod and Kysely over PostgreSQL. What belongs where is in \`AGENTS.md\`, which is
 generated from \`espalier/\` and checked.
 
-**Anyone who reaches the API may write** whatever an endpoint of it writes, until \`src/shared/methods/writing.ts\`
+**Anyone who reaches the API may ask and write** whatever an endpoint of it has, until \`src/shared/methods/endpoint.ts\`
 checks who may. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
 
 It needs the Node version \`package.json\` says, and Docker for the database.
@@ -209,5 +247,6 @@ process.stdout
 - Say what it serves in src/app.ts, and commit.
 - npm run hooks has git run npm run check before each commit.
 - The rules are locked from that commit on: npm run architecture:unlock lets one commit change them.
-- src/routes/AGENTS.md says how an endpoint is added, and migrations/ is where its tables go.
+- src/routes/AGENTS.md says how an endpoint is added, src/clients/AGENTS.md a service it asks, and
+  migrations/ is where its tables go.
 `);

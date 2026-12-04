@@ -1,75 +1,108 @@
 import { createTemplate } from 'espalier';
 import { requireImports } from '../../../../analysis/checks.mjs';
-import { sourceOf } from '../../../../analysis/source.mjs';
+import {
+  exportsOf,
+  nodesIn,
+  report,
+  sourceOf,
+  ts,
+} from '../../../../analysis/source.mjs';
 
 export const description = 'what it reads of a request, and what it answers';
 export const guidance = `
-The zod schemas of the endpoint's parameters, body and answers, the one definition of each: what it is written
-as, and what it is written from. A value the database holds is a codec of \`shared/schemas/stored.ts\`, so the
-route gives the rows as they were read.
+The zod schemas of the endpoint, the one definition of each: what it is written as, and what it is written from.
+Their names are the same in every endpoint: \`paramsSchema\`, \`querySchema\`, \`bodySchema\` and \`answerSchema\`, the
+answer where it went well. An error only this endpoint has is here too, named by its code:
+\`orderSentSchema = errorNamed('orderSent', ...)\`.
+
+A value the database holds is a codec of \`shared/schemas/stored.ts\`, so the route gives the rows as they were
+read. What another endpoint has too is in \`shared/schemas/\`, and given on under the name it has here:
+\`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'\`.
 
 A body is of \`z.strictObject\`, which refuses a field it does not know, where \`z.object\` drops it and a
 misspelt one is lost: an API with such a body is not served. Its fields have the bounds of their columns, as
 what a column refuses is a 500. One of a PATCH is \`.partial()\`, and refuses to change nothing.
 
-It imports zod and other schemas alone, and nothing of how an answer is read. Two endpoints that answer alike
-have their schema in \`shared/schemas/\`, which each one's gives on. An error only this endpoint has is declared
-here.
+It imports zod and other schemas alone, and nothing of how an answer is read.
 `;
 
+const NAMES = ['paramsSchema', 'querySchema', 'bodySchema', 'answerSchema'];
+
+/** The codes of the errors a schema is made of. */
+const codesIn = (init) =>
+  nodesIn(init).flatMap((node) =>
+    ts.isCallExpression(node) &&
+    node.expression.getText() === 'errorNamed' &&
+    node.arguments[0] &&
+    ts.isStringLiteral(node.arguments[0])
+      ? [node.arguments[0].text]
+      : [],
+  );
+
 export async function lint(ctx) {
+  const file = await sourceOf(ctx);
   requireImports(
     ctx,
-    await sourceOf(ctx),
+    file,
     {
-      values: [
-        'src/shared/schemas/*',
-        'src/http/schemas.ts',
-        'src/http/cursor.ts',
-      ],
+      values: ['src/shared/schemas/*', 'src/http/cursor.ts'],
+      types: ['src/http/types.ts'],
       packages: ['zod'],
     },
     'A schema is of zod and other schemas alone, and of nothing of how an answer is read.',
   );
+  for (const { name, node, init, value } of exportsOf(file)) {
+    if (!value || NAMES.includes(name)) continue;
+    const [code] = init ? codesIn(init) : [];
+    if (name !== `${code}Schema`)
+      report(
+        ctx,
+        node,
+        'endpoint-schema',
+        code
+          ? `${name} is the error ${code}: name it ${code}Schema.`
+          : `An endpoint's schemas are ${NAMES.join(', ')}, and an error's by its code: ${name} is none.`,
+      );
+  }
 }
 
-/** The endpoint's method, its last folder, and a name for what its path is of, from the one before it. */
+/** The endpoint's method, its last folder. */
 export const methodOf = ({ segment }) => segment.at(-1);
-export const nameOf = ({ segment }) =>
-  (segment.at(-2) ?? 'TODO')
-    .replace(/[[\]]/g, '')
-    .replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
+/** The parameters of its path. */
+export const paramsOf = ({ segment }) =>
+  segment
+    .filter((step) => step.startsWith('['))
+    .map((step) => step.slice(1, -1));
 
-const answered = (name) => `
-/** TODO: what it answers. */
-export const ${name}Schema = z
+export const template = createTemplate(({ captures }) => {
+  const method = methodOf(captures);
+  const params = paramsOf(captures);
+  const ofUrl = params.length > 0 || method === 'DELETE';
+  const answers = method !== 'DELETE';
+  const forms = [answers && 'JsonSchema', ofUrl && 'UrlSchema'].filter(Boolean);
+  const parts = [
+    `import { z } from 'zod';
+import type { ${forms.join(', ')} } from '#src/http/types.ts';
+`,
+  ];
+  if (ofUrl)
+    parts.push(`export const paramsSchema = z.object({
+${params.map((name) => `  ${name}: z.string(), // TODO: its form, or a codec of src/shared/schemas/stored.ts.`).join('\n')}
+}) satisfies UrlSchema;
+`);
+  if (['POST', 'PUT', 'PATCH'].includes(method))
+    parts.push(`/** TODO: what it takes. */
+export const bodySchema = z.strictObject({
+  // TODO: its members, each with the bounds of its column.
+}) satisfies JsonSchema;
+`);
+  if (answers)
+    parts.push(`/** TODO: what it answers. */
+export const answerSchema = z
   .object({
     // TODO: its members, from src/shared/schemas/stored.ts where the database holds them.
   })
   .readonly() satisfies JsonSchema;
-`;
-const taken = (name) => `
-/** TODO: what it takes. */
-export const ${name}BodySchema = z.strictObject({
-  // TODO: its members, each with the bounds of its column.
-}) satisfies JsonSchema;
-export type ${name.charAt(0).toUpperCase()}${name.slice(1)}Body = z.infer<typeof ${name}BodySchema>;
-`;
-
-export const template = createTemplate(({ captures }) => {
-  const name = nameOf(captures);
-  const method = methodOf(captures);
-  const imports = `import { z } from 'zod';
-import type { JsonSchema } from '#src/http/schemas.ts';
-`;
-  if (method === 'GET') return `${imports}${answered(name)}`;
-  if (method === 'DELETE')
-    return `import { z } from 'zod';
-import type { UrlSchema } from '#src/http/schemas.ts';
-
-export const ${name}ParamsSchema = z.object({
-  // TODO: the parameters of its path.
-}) satisfies UrlSchema;
-`;
-  return `${imports}${taken(name)}${answered(name)}`;
+`);
+  return parts.join('\n');
 });
