@@ -1,0 +1,21 @@
+export const description = 'an HTTP API over PostgreSQL';
+export const guidance = `An HTTP API that answers GETs: Hono serves it, Zod says what it reads and answers, and Kysely reads
+PostgreSQL.
+
+\`espalier/\` says what belongs where, with a check for each rule in the module that owns the path;
+\`analysis/\` holds the few helpers those checks share. ESLint keeps to types and the language.
+
+## Commands
+
+- \`npm run verify\` runs everything below, and starts the database it needs; run it before handing work
+  over.
+- \`npm run check\` runs what of it needs no database. The commit hook runs it too, once \`npm run hooks\` has
+  installed it in the clone.
+- \`npm run lint\` checks the structure, and \`npm run lint:code\` the code. \`npm run test:rules\` checks the
+  rules themselves: one that changes has a case there that breaks it.
+- \`npm run guidance\` writes the \`AGENTS.md\` files from \`espalier/\`. They are never edited.
+- \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, each after what it is generated from
+  has changed. \`npm run fmt\` formats the rest.
+- \`npm run db:up\` starts the database, \`npm run migrate\` runs the migrations on it, and \`npm run serve\` the
+  API. The two read their settings from \`.env\`, which begins as a copy of \`.env.example\`.
+`;

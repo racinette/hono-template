@@ -1,0 +1,11 @@
+#!/bin/sh
+# The commit gate: every check that needs no database. They compare the tree with the last commit, so the
+# first commit of all goes through. Git's own variables would point the repositories the tests make at
+# this one.
+git rev-parse --quiet --verify HEAD > /dev/null || exit 0
+unset $(git rev-parse --local-env-vars)
+cd "$(git rev-parse --show-toplevel)" || exit 1
+said=$(npm run check 2>&1) || {
+  printf '%s\n\nThe commit does not pass `npm run check`.\n' "$said" >&2
+  exit 1
+}

@@ -1,0 +1,4 @@
+node_modules/
+
+# The settings of the programs on this machine.
+.env

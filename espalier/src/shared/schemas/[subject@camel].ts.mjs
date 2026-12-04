@@ -1,0 +1,26 @@
+import { requireImports } from '../../../../analysis/checks.mjs';
+import { sourceOf } from '../../../../analysis/source.mjs';
+
+export const description = 'the schemas of one subject';
+export const guidance = `
+The parameters and answers several endpoints share, with what they are refined by. Several to a file, by
+subject.
+
+They import zod and each other alone, and nothing of how an answer is read.
+`;
+
+export async function lint(ctx) {
+  requireImports(
+    ctx,
+    await sourceOf(ctx),
+    {
+      values: [
+        'src/shared/schemas/*',
+        'src/http/schemas.ts',
+        'src/http/cursor.ts',
+      ],
+      packages: ['zod'],
+    },
+    'A schema is of zod and other schemas alone, and of nothing of how an answer is read.',
+  );
+}

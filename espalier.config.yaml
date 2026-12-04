@@ -1,0 +1,19 @@
+name: hono-template
+
+root: espalier
+
+ignoreFiles:
+  - .gitignore
+
+# One lint worker: every check parses the few files it reads, which takes less than another worker does to start.
+lint:
+  jobs: 1
+
+build:
+  filename: AGENTS.md
+
+skip:
+  - AGENTS.MD
+  - AGENTS.md
+  - .git
+  - .gitkeep

@@ -1,0 +1,114 @@
+import {
+  exportsOf,
+  importsOf,
+  isFileOf,
+  isPackageOf,
+  nodesIn,
+  report,
+  sourceOf,
+  ts,
+} from './source.mjs';
+
+// Each does one check, and is told by the rule that calls it what is allowed there.
+
+/**
+ * A file imports only what it may.
+ *
+ * - `values`: the files it may import anything of, each as it is written (`./schema.ts`), by its path
+ *   (`src/database/domains.ts`) or as a glob (`src/http/*`)
+ * - `types`: those it may import types of, beside them
+ * - `packages`: the packages; any where it is left out
+ * - `without`: the packages it may not, where it may import any other
+ *
+ * `why` is the rule in a sentence, for the message.
+ */
+export function requireImports(
+  ctx,
+  file,
+  { values, types = [], packages, without = [] },
+  why,
+) {
+  for (const { node, from, path, typeOnly } of importsOf(file)) {
+    const named = path ?? from;
+    const allowed =
+      path === undefined
+        ? (packages === undefined || isPackageOf(from, packages)) &&
+          !isPackageOf(from, without)
+        : [from, path].some((each) =>
+            isFileOf(each, typeOnly ? [...values, ...types] : values),
+          );
+    if (allowed) continue;
+    const itsTypes = !typeOnly && path !== undefined && isFileOf(path, types);
+    const refused = itsTypes
+      ? `Of ${named} only types are imported here.`
+      : `${named} is not imported here.`;
+    report(ctx, node, 'import', `${refused} ${why}`);
+  }
+}
+
+/** A file exports one value, under the name given, and types alone beside it. Gives back what the value is set to. */
+export function requireOneExport(ctx, file, name) {
+  const values = exportsOf(file).filter(({ value }) => value);
+  const others = values.filter((each) => each.name !== name);
+  for (const { name: other, node } of others)
+    report(
+      ctx,
+      node,
+      'one-export',
+      `This file exports ${name} and types: ${other} goes in a file of its own, or is not exported.`,
+    );
+  const found = values.find((each) => each.name === name);
+  if (found === undefined)
+    ctx.emit({
+      code: 'one-export',
+      message: `This file exports ${name}.`,
+    });
+  return found;
+}
+
+/**
+ * What a constant is declared with: the object given to the function called, and that function's name.
+ * Undefined where it is not a call with one object.
+ */
+export function declarationOf(exported) {
+  const call = exported?.init;
+  if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression))
+    return undefined;
+  const [given, ...others] = call.arguments;
+  if (!given || others.length > 0 || !ts.isObjectLiteralExpression(given))
+    return undefined;
+  const properties = new Map(
+    given.properties.map((each) => [each.name?.getText(), each]),
+  );
+  return { by: call.expression.text, properties };
+}
+
+/**
+ * Who uses each file of a shared folder: every file outside it that imports the file, or imports one
+ * that does, by any chain within the folder. `userOf` gives the name each of those counts as.
+ */
+export async function usersOf(ctx, folder, userOf) {
+  const imports = new Map();
+  for (const path of await ctx.files('src/**/*.ts'))
+    imports.set(
+      path,
+      importsOf(await sourceOf(ctx, path)).flatMap((each) => each.path ?? []),
+    );
+  const users = new Map();
+  for (const path of imports.keys()) {
+    if (path.startsWith(folder)) continue;
+    const reached = new Set([path]);
+    for (const each of reached)
+      for (const next of imports.get(each) ?? [])
+        if (next.startsWith(folder)) reached.add(next);
+    for (const each of reached)
+      users.set(each, (users.get(each) ?? new Set()).add(userOf(path)));
+  }
+  return (path) => [...(users.get(path) ?? [])];
+}
+
+/** Nothing in the file is of a kind of syntax that has no place in it. */
+export function requireNone(ctx, file, isIt, code, message) {
+  for (const node of nodesIn(file))
+    if (isIt(node)) report(ctx, node, code, message);
+}

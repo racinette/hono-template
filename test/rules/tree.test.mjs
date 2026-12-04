@@ -1,0 +1,194 @@
+/**
+ * The project itself, in a copy with a few files of its own, where each rule is broken once: each is found
+ * where it was broken, and nothing else is.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import {
+  appendFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { after, before, test } from 'node:test';
+import { check } from 'espalier';
+
+const here = path.resolve(import.meta.dirname, '../..');
+const run = (...command) =>
+  execFileSync(command[0], command.slice(1), { cwd: copy, stdio: 'pipe' });
+const write = async (file, text) => {
+  await mkdir(path.dirname(path.join(copy, file)), { recursive: true });
+  await writeFile(path.join(copy, file), text);
+};
+let copy;
+
+// The copy's own files, so that what is broken is there whatever the project has: endpoints, made as the
+// guidance says, with one of each kind of shared file between them, and a migration.
+const EXAMPLE = 'src/routes/api/rules-example';
+const ENDPOINTS = [EXAMPLE, `${EXAMPLE}/[thing]`, `${EXAMPLE}/[thing]/parts`];
+const SHARED = ['functions', 'queries', 'schemas'].map(
+  (kind) => `src/shared/${kind}/rulesExample.ts`,
+);
+const SQL = 'src/shared/sql/rulesExample.ts';
+const numbered = (number) => String(number).padStart(4, '0');
+const migrations = (await readdir(path.join(here, 'migrations'))).filter(
+  (name) => name.endsWith('.sql'),
+);
+const MIGRATION = `migrations/${numbered(migrations.length + 1)}_rules_example.sql`;
+
+const declaration = (endpoint) =>
+  `espalier/${endpoint.replace(/\[\w+\]/g, "'$&'")}/ESPALIER.mjs`;
+const declared = "export const instanceOf = '[segment]+';\n";
+
+before(async () => {
+  copy = await mkdtemp(path.join(tmpdir(), 'rules-'));
+  for (const each of await readdir(here))
+    if (!['.git', 'node_modules'].includes(each))
+      await cp(path.join(here, each), path.join(copy, each), {
+        recursive: true,
+      });
+  await symlink(
+    path.join(here, 'node_modules'),
+    path.join(copy, 'node_modules'),
+  );
+  for (const endpoint of ENDPOINTS)
+    await write(declaration(endpoint), declared);
+  for (const endpoint of ENDPOINTS) {
+    run('node_modules/.bin/espalier', 'create', `${endpoint}/`);
+    for (const shared of SHARED)
+      await appendFile(
+        path.join(copy, endpoint, 'route.ts'),
+        `import '#${shared}';\n`,
+      );
+  }
+  for (const shared of [...SHARED, SQL])
+    await write(shared, 'export const rulesExample = 1;\n');
+  await write(MIGRATION, 'SELECT 1;\n');
+  // Nothing of the repository this is run in, as a hook of its would pass on.
+  for (const name of Object.keys(process.env))
+    if (name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name);
+  const user = ['-c', 'user.name=rules', '-c', 'user.email=rules@localhost'];
+  run('git', 'init');
+  run('git', 'add', '--all', '--', ':!node_modules');
+  run('git', ...user, 'commit', '--no-gpg-sign', '--message', 'The project');
+});
+after(() => rm(copy, { recursive: true, force: true }));
+
+const found = async () =>
+  (await check({ cwd: copy, base: 'HEAD' }))
+    .map((issue) => `${issue.code} ${issue.path}`)
+    .sort();
+
+/** Ways to break a file: its text, or undefined where there was none, made into another or into none. */
+const adding = (line) => (text) => `${text ?? ''}\n${line}\n`;
+const importing = (from) => adding(`import '${from}';`);
+const putting = (to, from) => (text) => {
+  assert.ok(text.includes(from), `There is no ${from} to replace.`);
+  return text.replace(from, to);
+};
+const gone = () => undefined;
+
+const [LIST, ONE, PARTS] = ENDPOINTS;
+const [FUNCTION, QUERY, SCHEMA] = SHARED;
+const route = () => 'export const route = endpoint({});';
+/** The code of what is found, the file broken and how, and where it is found if not in the file. */
+const BROKEN = [
+  // An endpoint.
+  ['unexpected_path', `${LIST}/cache.ts`, adding('')],
+  ['one-export', `${LIST}/route.ts`, adding('export const a = 1;')],
+  ['import', `${LIST}/queries.ts`, importing('hono')],
+  ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
+  ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
+  ['endpoint', `${ONE}/route.ts`, putting('made({', 'endpoint({')],
+  ['import', `${ONE}/route.ts`, importing('./parts/queries.ts')],
+  ['import', `${ONE}/schema.ts`, importing('kysely')],
+  [
+    'schema-name',
+    `${ONE}/schema.ts`,
+    adding('export const kind = z.string() satisfies JsonSchema;'),
+  ],
+  ['missing_required_file', `${PARTS}/queries.ts`, gone],
+  [
+    'undeclared_instance',
+    `${LIST}/undeclared/route.ts`,
+    route,
+    `${LIST}/undeclared/`,
+  ],
+  [undefined, `${LIST}/undeclared/schema.ts`, adding('')],
+  [undefined, `${LIST}/undeclared/queries.ts`, adding('')],
+  ['url-name', `${LIST}/badName/route.ts`, route],
+  [undefined, `${LIST}/badName/schema.ts`, adding('')],
+  [undefined, `${LIST}/badName/queries.ts`, adding('')],
+  [undefined, declaration(`${LIST}/badName`), () => declared],
+  // What is shared.
+  ['one-export', FUNCTION, adding('export const a = 1;')],
+  ['import', FUNCTION, importing('#src/app.ts')],
+  ['import', QUERY, importing('hono')],
+  ['import', SCHEMA, importing('node:zlib')],
+  ['import', SQL, importing('#src/database/connect.ts')],
+  ['import', 'src/shared/schemas/stored.ts', importing('pg')],
+  [
+    'shared-use',
+    'src/shared/functions/unused.ts',
+    adding('export const unused = 1;'),
+  ],
+  // The library, the database, the API and the programs.
+  ['import', 'src/http/page.ts', importing(`#${FUNCTION}`)],
+  ['unexpected_path', 'src/http/cache/store.ts', adding('')],
+  ['import', 'src/database/connect.ts', importing('#src/http/page.ts')],
+  ['import', 'src/app.ts', importing('#src/database/migrate.ts')],
+  ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
+  // Every file.
+  ['environment', 'src/database/migrate.ts', adding('process.env.URL;')],
+  ['log', 'src/database/connect.ts', importing('pino')],
+  ['sql', 'src/database/connect.ts', adding("import { sql } from 'kysely';")],
+  ['import-path', 'src/http/server.ts', importing('../http/page.ts')],
+  ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
+  // Around src/.
+  ['migration-number', 'migrations/9999_late.sql', adding('SELECT 1;')],
+  ['frozen_file_changed', MIGRATION, adding('SELECT 1;')],
+  [
+    'needs-database',
+    'test/unit/server.test.ts',
+    importing('../support/database.ts'),
+  ],
+  ['unverified', 'package.json', putting('', 'npm run guidance:check && ')],
+  [
+    'unchecked',
+    'package.json',
+    (text) =>
+      putting(
+        'npm run check && npm run lint:code && ',
+        'npm run check && ',
+      )(putting('', ' && npm run lint:code')(text)),
+  ],
+  ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
+  ['unexpected_path', 'src/notes.md', adding('')],
+];
+
+test('the project as it is breaks no rule, with endpoints as they are created', async () => {
+  assert.deepEqual(await found(), []);
+});
+
+test('each rule, broken once, is found where it was broken', async () => {
+  for (const [, file, broken] of BROKEN) {
+    const there = path.join(copy, file);
+    const text = existsSync(there) ? await readFile(there, 'utf8') : undefined;
+    const other = broken(text);
+    if (other === undefined) await rm(there);
+    else await write(file, other);
+  }
+  const expected = BROKEN.flatMap(([code, file, , found = file]) =>
+    code ? `${code} ${found}` : [],
+  );
+  assert.deepEqual(await found(), expected.sort());
+});

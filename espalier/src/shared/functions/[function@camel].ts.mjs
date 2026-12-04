@@ -1,0 +1,26 @@
+import {
+  requireImports,
+  requireOneExport,
+} from '../../../../analysis/checks.mjs';
+import { sourceOf } from '../../../../analysis/source.mjs';
+
+export const description = 'a function or a value, by its name';
+export const guidance = `
+One export, named as the file is: \`summaryOf\`, \`noSuchOrder\`. It reads no database: that is a query.
+
+It imports \`http/\`, \`shared/\`, the domains, and the types of \`database/\`.
+`;
+
+export async function lint(ctx) {
+  const file = await sourceOf(ctx);
+  requireOneExport(ctx, file, ctx.captures.function);
+  requireImports(
+    ctx,
+    file,
+    {
+      values: ['src/shared/**', 'src/http/*', 'src/database/domains.ts'],
+      types: ['src/database/*'],
+    },
+    'What is shared is of the library, the domains and what else is shared.',
+  );
+}

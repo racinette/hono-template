@@ -1,0 +1,5 @@
+# Git metadata; not a repository path.
+.git
+
+# What keeps a folder in git while it is empty.
+.gitkeep

@@ -1,0 +1,62 @@
+{
+  "name": "hono-template",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "scripts": {
+    "init": "node scripts/init.ts",
+    "hooks": "git config core.hooksPath .githooks",
+    "serve": "node --env-file-if-exists=.env src/bin/serve.ts",
+    "migrate": "node --env-file-if-exists=.env src/bin/migrate.ts",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:types": "node scripts/db-types.ts",
+    "db:types:check": "node scripts/db-types.ts --check",
+    "routes": "node scripts/routes.ts",
+    "routes:check": "node scripts/routes.ts --check",
+    "fmt": "prettier --write .",
+    "fmt:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "espalier lint --base HEAD",
+    "lint:code": "eslint . --max-warnings 0",
+    "guidance": "espalier build",
+    "guidance:check": "espalier build --check",
+    "test": "node --test test/unit/*.test.ts",
+    "test:rules": "node --test --test-isolation=none test/rules/*.test.mjs",
+    "test:db": "node --test --test-concurrency=1 test/db/*.test.ts",
+    "test:api": "node --test --test-concurrency=1 test/api/*.test.ts",
+    "test:init": "node --test test/init/init.test.ts",
+    "check": "npm run routes:check && npm run lint && npm run guidance:check && npm run fmt:check && npm run test:rules && npm run typecheck && npm run lint:code && npm run test",
+    "verify": "npm run check && npm run db:up && npm run db:types:check && npm run test:db && npm run test:api && npm run test:init"
+  },
+  "prettier": {
+    "singleQuote": true
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.9",
+    "@hono/swagger-ui": "0.6.2",
+    "@hono/zod-openapi": "1.6.3",
+    "hono": "4.13.19",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "25.9.9",
+    "@types/pg": "8.23.1",
+    "eslint": "10.12.0",
+    "espalier": "0.12.0",
+    "kysely-codegen": "0.20.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

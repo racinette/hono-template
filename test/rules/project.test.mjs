@@ -1,0 +1,105 @@
+/** The files around src/: the migrations' numbers, the commands, and where a test belongs. */
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import * as migration from '../../espalier/migrations/[number=0000]_[subject@snake].sql.mjs';
+import * as commands from '../../espalier/package.json.mjs';
+import * as unit from '../../espalier/test/unit/[subject@kebab].test.ts.mjs';
+import { saidOf, saidOfGroup, says } from './rules.mjs';
+
+test('the migrations are numbered from 0001, with none left out and none twice', async () => {
+  const numbered = (...numbers) =>
+    saidOfGroup(
+      migration,
+      'order',
+      numbers.map((number, place) => ({
+        path: `migrations/${number}_step_${place}.sql`,
+        captures: { number },
+      })),
+    );
+  assert.deepEqual(await numbered('0001', '0002', '0003'), []);
+  says(
+    await numbered('0001', '0003'),
+    /0003_step_1\.sql: This is the migration after 1 others: its number is 0002\.$/,
+  );
+  says(await numbered('0001', '0001'), /its number is 0002\.$/);
+  says(await numbered('0002'), /its number is 0001\.$/);
+  assert.equal(migration.frozen, true);
+});
+
+test('verify runs every check and test, what needs no database through check, and every version is exact', async () => {
+  const own = await readFile('package.json', 'utf8');
+  const said = (change) => {
+    const changed = JSON.parse(own);
+    change(changed);
+    return saidOf(commands, 'package.json', JSON.stringify(changed));
+  };
+  const without = (script, name) =>
+    script
+      .split(' && ')
+      .filter((each) => each !== `npm run ${name}`)
+      .join(' && ');
+  assert.deepEqual(await said(() => {}), []);
+  for (const name of [
+    'lint',
+    'lint:code',
+    'typecheck',
+    'routes:check',
+    'guidance:check',
+    'fmt:check',
+    'test',
+    'test:rules',
+  ]) {
+    says(
+      await said(({ scripts }) => {
+        scripts.check = without(scripts.check, name);
+      }),
+      new RegExp(`^verify does not run ${name}\\.$`),
+    );
+    says(
+      await said(({ scripts }) => {
+        scripts.check = without(scripts.check, name);
+        scripts.verify += ` && npm run ${name}`;
+      }),
+      new RegExp(
+        `^check does not run ${name}, so a commit that breaks it goes`,
+      ),
+    );
+  }
+  for (const name of ['db:types:check', 'test:db', 'test:api'])
+    says(
+      await said(({ scripts }) => {
+        scripts.verify = without(scripts.verify, name);
+      }),
+      new RegExp(`^verify does not run ${name}\\.$`),
+    );
+  says(
+    await said(({ scripts }) => {
+      scripts['words:check'] = 'node scripts/words.ts --check';
+    }),
+    /^verify does not run words:check\.$/,
+  );
+  says(
+    await said(({ dependencies }) => {
+      dependencies.zod = '^4.0.0';
+    }),
+    /^The version of zod is exact: npm install --save-exact\.$/,
+  );
+  says(
+    await said(({ devDependencies }) => {
+      devDependencies.espalier = '~0.12.0';
+    }),
+    /^The version of espalier is exact/,
+  );
+});
+
+test('a unit test needs no database', async () => {
+  const path = 'test/unit/orders.test.ts';
+  const from = (file) => `import { it } from '../support/${file}.ts';`;
+  assert.deepEqual(await saidOf(unit, path, from('proxy')), []);
+  for (const file of ['database', 'api'])
+    says(
+      await saidOf(unit, path, from(file)),
+      /^A unit test needs no database: put this one in test\/db\/\.$/,
+    );
+});
