@@ -118,8 +118,8 @@ In `[number=0000]`, the text after `=` is a mask: each character matches one cha
 
 ## `README.md` — what this is, and how it is started
 
-For a person who has just found the repository. What belongs where is the espalier's to say, so it is not
-said here again.
+Short, for a person who has just found the repository: how it is run, and where to look. The rules are the
+espalier's to say.
 
 ## `eslint.config.js` — ESLint's rules: types and the language
 

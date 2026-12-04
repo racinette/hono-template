@@ -1,7 +1,7 @@
 # Hono template
 
-HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs, an endpoint's schemas say
-once what it reads and answers, and every other answer than a 200 is a value it declares.
+HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs, and an endpoint
+declares once what it reads and every status it answers with, each with its schema.
 The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree; that guidance is the specification.
 
 The API answers GETs and nothing else: there is no pattern here for writes, authentication or background jobs, as none is proven yet.

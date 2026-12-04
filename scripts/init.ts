@@ -131,6 +131,11 @@ if (
     'Usage: npm run init -- --name my-project (lower case letters, digits and single dashes).',
   );
 
+try {
+  for (const used of ['espalier', 'prettier']) import.meta.resolve(used);
+} catch {
+  stop('Run npm ci --ignore-scripts first.');
+}
 const git = (...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 try {
