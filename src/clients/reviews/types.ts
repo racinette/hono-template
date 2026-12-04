@@ -12,4 +12,6 @@ export type Reviews = {
   }) => Promise<
     { readonly rating: Rating | null } | { readonly error: unknown }
   >;
+  /** Ends what it keeps open, as the program stops: it keeps nothing. */
+  readonly close: () => Promise<void>;
 };

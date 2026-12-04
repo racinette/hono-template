@@ -72,7 +72,8 @@ out.
 
 `Context` is what every handler is given first: `db`, `log` and a client of each service the API asks, by its
 name. `Dependencies` is what a program makes and gives the API, with both roles' pools. A new client is a line
-of `Shared`, and one of `src/bin/shared/dependencies.ts`, which makes it and closes what it keeps open.
+of `Clients`, and one of `src/bin/shared/dependencies.ts`, which makes it, and closes every one there is. A
+handler has each without its `close`.
 
 ## Constraints
 
@@ -83,7 +84,8 @@ Each path matching `{app,types}.ts` or `{http,routes,shared}/**/*.ts` under
 
 `bin/shared/dependencies.ts` makes what the API stands on, once, of its configuration: the two pools and a
 client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
-Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything.
+Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything, and each names the few
+packages it may import: one that connects is for `src/clients/`.
 
 ### errors — what is thrown is caught
 

@@ -201,7 +201,8 @@ What a write meets is what the write itself says, and no read before it: between
 write. `insertInto(...).onConflict((on) => on.doNothing()).returning(...)` gives back no row where there is
 one already, and an update or a delete none where there was none.
 
-They import `shared/`, the domains, and the types of the endpoint, `database/` and `http/`.
+They import Kysely and no other package, `shared/`, the domains, and the types of the endpoint, `database/` and
+`http/`.
 
 A query is private to its endpoint until a second one needs it; then it moves to `shared/queries/`.
 
@@ -259,7 +260,8 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, `http/`, `shared/` and the domains, and never Kysely: what it asks is in `queries.ts`.
+It imports its own files, `http/`, `shared/` and the domains, and no package: what it asks is in `queries.ts`,
+and what a service is asked with is its client's.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 `[order]`.

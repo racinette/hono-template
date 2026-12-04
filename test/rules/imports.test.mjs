@@ -37,9 +37,10 @@ const FOLDERS = [
       "import { GET } from '#src/shared/methods/GET.ts';",
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
       "import { orderNumber } from '#src/database/domains.ts';",
-      "import { parse } from 'a-package';",
     ],
     refuses: [
+      "import { createClient } from 'a-package';",
+      "import type { Client } from 'a-package';",
       "import { changeOrder } from '#src/routes/api/orders/[order]/PATCH/queries.ts';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
       "import { endpoint } from '#src/shared/methods/endpoint.ts';",
@@ -68,6 +69,7 @@ const FOLDERS = [
       "import type { Reviews } from '#src/clients/reviews/types.ts';",
       "import { reply } from '#src/http/reply.ts';",
       "import type { Context } from 'hono';",
+      "import { createClient } from 'a-package';",
       "import { cors } from 'hono/cors';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
     ],
@@ -113,6 +115,7 @@ const FOLDERS = [
     refuses: [
       "import { reviews } from './clients/reviews/client.ts';",
       "import type { Reply } from './http/types.ts';",
+      "import type { Client } from 'a-package';",
     ],
   },
   {
@@ -165,6 +168,7 @@ const FOLDERS = [
       "import { connect } from './database/connect.ts';",
       "import { reviews } from './clients/reviews/client.ts';",
       "import { route } from './routes/api/status/GET/route.ts';",
+      "import { createClient } from 'a-package';",
       "import { logger } from '#src/bin/shared/log.ts';",
     ],
   },
@@ -214,8 +218,10 @@ const FOLDERS = [
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
       "import type { Context } from '#src/types.ts';",
       "import type { Reviews } from '#src/clients/reviews/types.ts';",
+      "import { createHash } from 'node:crypto';",
     ],
     refuses: [
+      "import { createClient } from 'a-package';",
       "import { connect } from '#src/database/connect.ts';",
       "import { reviews } from '#src/clients/reviews/client.ts';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
@@ -235,6 +241,7 @@ const FOLDERS = [
       "import { reply } from '#src/http/reply.ts';",
       "import { connect } from '#src/database/connect.ts';",
       "import { cors } from 'hono/cors';",
+      "import { createClient } from 'a-package';",
     ],
   },
   {

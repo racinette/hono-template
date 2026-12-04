@@ -1,7 +1,8 @@
 import type { Logger } from 'pino';
 import { reviews } from '#src/clients/reviews/client.ts';
 import { connect } from '#src/database/connect.ts';
-import type { Dependencies } from '#src/types.ts';
+import type { Clients, Dependencies } from '#src/types.ts';
+import { closeAll } from './closeAll.ts';
 import type { ServeConfig } from './types.ts';
 
 /**
@@ -20,15 +21,15 @@ export function dependenciesOf(
     connect(url, { log, max, longestSilenceMs });
   const reader = connected(config.READER_DATABASE_URL, config.READER_POOL);
   const writer = connected(config.WRITER_DATABASE_URL, config.WRITER_POOL);
+  const clients: Clients = {
+    reviews: reviews({ url: config.REVIEWS_URL }),
+  };
+  const pools = {
+    reader: { close: () => reader.destroy() },
+    writer: { close: () => writer.destroy() },
+  };
   return {
-    dependencies: {
-      log,
-      reader,
-      writer,
-      reviews: reviews({ url: config.REVIEWS_URL }),
-    },
-    close: async () => {
-      await Promise.all([reader.destroy(), writer.destroy()]);
-    },
+    dependencies: { log, reader, writer, ...clients },
+    close: () => closeAll({ ...pools, ...clients }, log),
   };
 }

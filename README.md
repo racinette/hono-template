@@ -93,8 +93,8 @@ gets a 500 and the write may or may not have happened.
 
 `npx espalier create src/clients/price-list/` makes `client.ts`, the calls, each of which ends in a given time;
 `schema.ts`, what the service answers, through which it is read; and `types.ts`. A connection to a cache or to a
-store of files is one too. `src/clients/AGENTS.md` says where its settings go. The API starts without the
-service, and an endpoint that asks it declares what it answers while the service is away or wrong.
+store of files is one too. `src/clients/AGENTS.md` says where its settings go. Every client has a
+`close`, which the program calls as it stops. The API starts without the service, and an endpoint that asks it declares what it answers while the service is away or wrong.
 
 ## The example
 

@@ -18,7 +18,8 @@ What a write meets is what the write itself says, and no read before it: between
 write. \`insertInto(...).onConflict((on) => on.doNothing()).returning(...)\` gives back no row where there is
 one already, and an update or a delete none where there was none.
 
-They import \`shared/\`, the domains, and the types of the endpoint, \`database/\` and \`http/\`.
+They import Kysely and no other package, \`shared/\`, the domains, and the types of the endpoint, \`database/\` and
+\`http/\`.
 
 A query is private to its endpoint until a second one needs it; then it moves to \`shared/queries/\`.
 `;
@@ -30,7 +31,7 @@ export async function lint(ctx) {
     {
       values: ['src/shared/**', 'src/database/domains.ts'],
       types: ['./types.ts', 'src/database/types.ts', 'src/http/types.ts'],
-      without: ['hono', '@hono'],
+      packages: ['kysely'],
     },
     'A query is of the database, what is shared, and the types of its endpoint.',
   );

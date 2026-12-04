@@ -9,7 +9,7 @@ export const guidance = `
 One exported function, named as the file is, which is given the connection, a \`Reader\` unless it writes. It
 gives back the row or undefined, or a query for its callers to go on with.
 
-It imports \`shared/\`, the domains, and the types of \`database/\` and \`http/\`. It knows nothing of HTTP.
+It imports Kysely and no other package, \`shared/\`, the domains, and the types of \`database/\` and \`http/\`. It knows nothing of HTTP.
 `;
 
 export async function lint(ctx) {
@@ -21,7 +21,7 @@ export async function lint(ctx) {
     {
       values: ['src/shared/**', 'src/database/domains.ts'],
       types: ['src/database/types.ts', 'src/http/types.ts'],
-      without: ['hono', '@hono'],
+      packages: ['kysely'],
     },
     'A query is of the database and what is shared, and knows nothing of HTTP.',
   );

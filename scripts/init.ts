@@ -120,7 +120,7 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'src/bin/shared/dependencies.ts',
-      '      reviews: reviews({ url: config.REVIEWS_URL }),\n',
+      '    reviews: reviews({ url: config.REVIEWS_URL }),\n',
       '',
     ],
     [
@@ -128,7 +128,17 @@ export type Slug = Brand<string, 'slug'>;
       "import type { Reviews } from './clients/reviews/types.ts';\n",
       '',
     ],
-    ['src/types.ts', '  readonly reviews: Reviews;\n', ''],
+    [
+      'src/types.ts',
+      `/** A client of each service the API asks, by the name a handler has it by. */
+export type Clients = {
+  readonly reviews: Reviews;
+};
+`,
+      `/** A client of each service the API asks, by the name a handler has it by: none yet, \`{ readonly prices: Prices }\` with one. */
+export type Clients = object;
+`,
+    ],
   ];
 
 /** The modules of the files that hold the rules up, which are frozen with them. */

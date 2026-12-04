@@ -26,6 +26,8 @@ export type ${name.charAt(0).toUpperCase()}${name.slice(1)} = {
     | { readonly answer: z.infer<typeof answerSchema> }
     | { readonly error: unknown }
   >;
+  /** Ends what it keeps open, as the program stops. */
+  readonly close: () => Promise<void>;
 };
 `;
 });

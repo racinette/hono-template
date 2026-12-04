@@ -18,6 +18,7 @@ export async function lint(ctx) {
     {
       values: ['src/http/*', 'src/routes.gen.ts', 'src/shared/**'],
       types: ['src/database/types.ts', 'src/types.ts'],
+      packages: ['zod', '@hono'],
     },
     'The API is the routes, the library and the database.',
   );

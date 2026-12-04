@@ -28,4 +28,5 @@ export const reviews = ({
       return { error };
     }
   },
+  close: () => Promise.resolve(),
 });

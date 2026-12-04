@@ -61,7 +61,8 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, \`http/\`, \`shared/\` and the domains, and never Kysely: what it asks is in \`queries.ts\`.
+It imports its own files, \`http/\`, \`shared/\` and the domains, and no package: what it asks is in \`queries.ts\`,
+and what a service is asked with is its client's.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
 \`[order]\`.
@@ -93,7 +94,7 @@ export async function lint(ctx) {
         'src/shared/schemas/*',
         'src/database/domains.ts',
       ],
-      without: ['kysely'],
+      packages: [],
     },
     'A route is of its own files, the library and what is shared. What it asks is in its queries.ts.',
   );

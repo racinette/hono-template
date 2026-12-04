@@ -21,7 +21,7 @@ describe('the films', () => {
   /** What the critics say, and what they were asked. */
   let said: Awaited<ReturnType<Reviews['ratingOf']>> = { rating: null };
   const asked: object[] = [];
-  const reviews: Reviews = {
+  const reviews: Omit<Reviews, 'close'> = {
     ratingOf: (film) => {
       asked.push(film);
       return Promise.resolve(said);

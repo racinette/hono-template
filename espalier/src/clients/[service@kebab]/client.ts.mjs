@@ -14,7 +14,8 @@ whole answer, and one of a package that package's own limit. Nothing is asked ag
 through \`schema.ts\`, so what does not fit is an error and no data. A call gives its error back as a value, so
 a handler cannot forget it: \`Promise<{ readonly rating: Rating | null } | { readonly error: unknown }>\`.
 
-A client that keeps a connection has a \`close\`, which \`src/bin/shared/dependencies.ts\` calls.
+Every client has a \`close\`, which ends what it keeps open and is called once, as the program stops. One that
+keeps nothing open has an empty one: \`() => Promise.resolve()\`.
 
 It imports its own files and packages, and nothing else of \`src/\`.
 `;
@@ -76,6 +77,7 @@ export const ${name} = ({
       return { error };
     }
   },
+  close: () => Promise.resolve(),
 });
 `;
 });

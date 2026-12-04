@@ -72,7 +72,7 @@ belongs to that user, in the endpoint's own `queries.ts`, `schema.ts` or `route.
 
 One export, named as the file is: `summaryOf`, `noSuchOrder`. It reads no database: that is a query.
 
-It imports `http/`, `shared/`, the domains, and the types of `database/` and of the context.
+It imports Node, Zod and no other package, `http/`, `shared/`, the domains, and the types of `database/` and of the context.
 
 ## `methods/` — what an endpoint of each method is declared with
 
@@ -103,7 +103,7 @@ A file of `methods/` imports its neighbours, `http/`, and the types of the conte
 One exported function, named as the file is, which is given the connection, a `Reader` unless it writes. It
 gives back the row or undefined, or a query for its callers to go on with.
 
-It imports `shared/`, the domains, and the types of `database/` and `http/`. It knows nothing of HTTP.
+It imports Kysely and no other package, `shared/`, the domains, and the types of `database/` and `http/`. It knows nothing of HTTP.
 
 ## `schemas/` — the values stored, the errors, and what several endpoints read or answer
 

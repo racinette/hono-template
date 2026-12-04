@@ -18,22 +18,20 @@ import {
  *   (`src/database/domains.ts`) or as a glob (`src/http/*`)
  * - `types`: those it may import types of, beside them
  * - `packages`: the packages; any where it is left out
- * - `without`: the packages it may not, where it may import any other
  *
  * `why` is the rule in a sentence, for the message.
  */
 export function requireImports(
   ctx,
   file,
-  { values, types = [], packages, without = [] },
+  { values, types = [], packages },
   why,
 ) {
   for (const { node, from, path, typeOnly } of importsOf(file)) {
     const named = path ?? from;
     const allowed =
       path === undefined
-        ? (packages === undefined || isPackageOf(from, packages)) &&
-          !isPackageOf(from, without)
+        ? packages === undefined || isPackageOf(from, packages)
         : [from, path].some((each) =>
             isFileOf(each, typeOnly ? [...values, ...types] : values),
           );

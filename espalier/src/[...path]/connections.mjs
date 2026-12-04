@@ -6,7 +6,8 @@ export const description = 'a connection is made by a program, and given';
 export const guidance = `
 \`bin/shared/dependencies.ts\` makes what the API stands on, once, of its configuration: the two pools and a
 client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
-Nothing in \`routes/\`, \`shared/\` or \`http/\` calls \`fetch\` or connects to anything.
+Nothing in \`routes/\`, \`shared/\` or \`http/\` calls \`fetch\` or connects to anything, and each names the few
+packages it may import: one that connects is for \`src/clients/\`.
 `;
 
 const CONNECTS = /^(pg|undici|(node:)?(dgram|http2|https|net|tls))$/;
