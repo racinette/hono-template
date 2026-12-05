@@ -6,6 +6,7 @@ export const description = 'the environment variables of one program';
 export const guidance = `
 Named as the program of \`src/bin/\` that reads it, \`envs/serve.ts\` for \`bin/serve.ts\`, with one export, its
 schema: \`serveEnvSchema\`. It is a \`z.object\`, as a machine sets a great deal more, and has \`ENVIRONMENT\`.
+\`envs/serve.env.example\` has every variable of it, which the rules compare, and a test reads by the schema.
 `;
 
 export const nameOf = ({ program }) =>
@@ -20,6 +21,12 @@ export async function lint(ctx) {
     { values: ['src/env.ts'], packages: ['zod'] },
     'What the environment sets is said by zod alone.',
   );
+  const example = `envs/${ctx.captures.program}.env.example`;
+  if (!(await ctx.files('envs/*')).includes(example))
+    ctx.emit({
+      code: 'env',
+      message: `There is no ${example}: it has each variable of this, as a developer's machine has it.`,
+    });
   const program = `src/bin/${ctx.captures.program}.ts`;
   if (!(await ctx.files('src/bin/*.ts')).includes(program))
     ctx.emit({

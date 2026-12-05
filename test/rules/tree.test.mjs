@@ -288,14 +288,14 @@ const BROKEN = [
     putting('"lint": "espalier lint"', '"lint": "node scripts/lint.ts"'),
   ],
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
-  ['env', '.env.example', adding('HTTP_PORT=8797')],
+  ['env', 'envs/serve.env.example', adding('HTTP_PORT=8797')],
   [
     'env-program',
     'src/envs/report.ts',
     () =>
       "import { z } from 'zod';\nexport const reportEnvSchema = z.object({});",
   ],
-  ['env', 'src/envs/report.ts', (text) => text, '.env.example'],
+  ['env', 'src/envs/report.ts', (text) => text],
   ['env-program', 'src/bin/migrate.ts', importing('#src/envs/serve.ts')],
   ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
   ['unexpected_path', 'configs/notes.md', adding('')],

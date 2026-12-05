@@ -108,7 +108,7 @@ export type Slug = Brand<string, 'slug'>;
       '',
     ],
     [
-      '.env.example',
+      'envs/serve.env.example',
       'REVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
       '',
     ],
@@ -245,7 +245,8 @@ npm ci --ignore-scripts
 npm run hooks          # once in a clone: git runs npm run check before each commit
 npm run verify         # every check and test; it starts the database
 
-cp .env.example .env
+cp envs/serve.env.example envs/serve.env
+cp envs/migrate.env.example envs/migrate.env
 npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`

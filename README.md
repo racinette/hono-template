@@ -18,7 +18,8 @@ npm ci --ignore-scripts
 npm run hooks          # once in a clone: git runs npm run check before each commit
 npm run verify         # every check and test; it starts the database
 
-cp .env.example .env
+cp envs/serve.env.example envs/serve.env
+cp envs/migrate.env.example envs/migrate.env
 npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 ```
@@ -26,7 +27,7 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 `npm run check` is all of `verify` that needs no database. `npm run db:down` stops the database.
 
 The database listens on port 5462, the example's Redis on 6392 and the API on 8797. A second project on one machine needs others: the
-database's is in `compose.yaml`, `.env.example` and `test/support/database.ts`, and the API's is `http.port` of
+database's is in `compose.yaml`, the examples of `envs/` and `test/support/database.ts`, and the API's is `http.port` of
 `configs/local.json`.
 
 ## Settings
@@ -34,7 +35,7 @@ database's is in `compose.yaml`, `.env.example` and `test/support/database.ts`, 
 They are of two kinds, read apart, each by a schema as a program starts:
 
 - **The environment** is what the machine sets, and no repository holds: where each service is, and with which
-  password. `src/envs/` says the variables of each program, and `.env.example` has them as a developer's machine does.
+  password. `src/envs/` says the variables of each program, and `envs/` has an example of each as a developer's machine has them.
 - **The configuration** is everything else, none of it secret: ports, timeouts, the sizes of the pools.
   `src/config.ts` says the settings, and `configs/` has a file of them for each environment, `local.json` and
   `test.json`. `ENVIRONMENT` names the one a program runs by, and is `local` where it is not set. The rules read

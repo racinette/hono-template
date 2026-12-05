@@ -20,7 +20,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 - `npm run routes` and `npm run db:types` write the `.gen.ts` files, each after what it is generated from
   has changed. `npm run fmt` formats the rest.
 - `npm run db:up` starts the database, `npm run migrate` runs the migrations on it, and `npm run serve` the
-  API. The two read where their services are from `.env`, which begins as a copy of `.env.example`, and
+  API. Each reads where its services are from its file of `envs/`, `envs/serve.env`, which begins as a copy of
+  `envs/serve.env.example`, and
   everything else from `configs/local.json`, or the file `ENVIRONMENT` names.
 
 ## Project layout
@@ -48,6 +49,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │  │
     │  └─ init.sql ❗                    the database and its roles, made when
     │                                    its container first starts
+    │
+    ├─ envs/                             what each program reads of its
+    │                                    environment on a developer’s machine
     │
     ├─ migrations/                       the database's schema, a step at a time
     │  │
@@ -102,10 +106,6 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │     │
     │     └─ [subject@kebab].test.ts 0+  what is worked out without a database
     │
-    ├─ .env.example ❗                   where the services are on a developer’s
-    │                                    machine, and who the programs are to
-    │                                    them
-    │
     ├─ .prettierignore ❗                what Prettier leaves as it is
     │
     ├─ README.md ❗                      what this is, and how it is started
@@ -123,12 +123,6 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 ❄️ marks where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`). ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 In `[number=0000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
-
-## `.env.example` — where the services are on a developer’s machine, and who the programs are to them
-
-Every variable a program reads of its environment, as the services of `compose.yaml` have it, so that a copy
-of it, `.env`, runs each program. It is read by the schema of each program, of `src/envs/`: a variable is added to both,
-and one that no schema knows is refused here. It has no real secret, as git has it.
 
 ## `README.md` — what this is, and how it is started
 

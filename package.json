@@ -12,8 +12,8 @@
   "scripts": {
     "init": "node scripts/init.ts",
     "hooks": "git config core.hooksPath .githooks",
-    "serve": "node --env-file-if-exists=.env src/bin/serve.ts",
-    "migrate": "node --env-file-if-exists=.env src/bin/migrate.ts",
+    "serve": "node --env-file-if-exists=envs/serve.env src/bin/serve.ts",
+    "migrate": "node --env-file-if-exists=envs/migrate.env src/bin/migrate.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:types": "node scripts/db-types.ts",

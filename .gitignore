@@ -1,4 +1,4 @@
 node_modules/
 
-# The settings of the programs on this machine.
-.env
+# What the programs read of their environment on this machine.
+envs/*.env

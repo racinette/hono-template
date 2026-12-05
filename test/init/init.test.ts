@@ -56,7 +56,8 @@ function copied(t: TestContext): Copy {
   cpSync(here, root, {
     recursive: true,
     filter: (source) =>
-      !['.git', '.env', 'node_modules'].includes(path.relative(here, source)),
+      !['.git', 'node_modules'].includes(path.relative(here, source)) &&
+      !/^envs\/[^/]+\.env$/.test(path.relative(here, source)),
   });
   symlinkSync(path.join(here, 'node_modules'), path.join(root, 'node_modules'));
   passes('git', 'init');

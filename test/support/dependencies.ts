@@ -1,5 +1,5 @@
 /**
- * What the API stands on, as the program makes it of the addresses in .env.example and the settings of
+ * What the API stands on, as the program makes it of the addresses in envs/serve.env.example and the settings of
  * configs/test.json, but for those a test has its own of.
  */
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,10 @@ import { serveEnvSchema } from '../../src/envs/serve.ts';
 import type { Config } from '../../src/types.ts';
 
 export const example = parseEnv(
-  readFileSync(path.resolve(import.meta.dirname, '../../.env.example'), 'utf8'),
+  readFileSync(
+    path.resolve(import.meta.dirname, '../../envs/serve.env.example'),
+    'utf8',
+  ),
 );
 
 /** Nothing connects until it is asked, so without addresses of its own it asks nobody. */

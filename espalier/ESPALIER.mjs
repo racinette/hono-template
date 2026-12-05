@@ -17,6 +17,7 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
 - \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, each after what it is generated from
   has changed. \`npm run fmt\` formats the rest.
 - \`npm run db:up\` starts the database, \`npm run migrate\` runs the migrations on it, and \`npm run serve\` the
-  API. The two read where their services are from \`.env\`, which begins as a copy of \`.env.example\`, and
+  API. Each reads where its services are from its file of \`envs/\`, \`envs/serve.env\`, which begins as a copy of
+  \`envs/serve.env.example\`, and
   everything else from \`configs/local.json\`, or the file \`ENVIRONMENT\` names.
 `;

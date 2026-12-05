@@ -4,7 +4,7 @@
 
 A variable is here only where it is a secret or an address, which no repository holds: a URL of the database
 with its password, the origin of a service. Everything else that is set is in `configs/`, and read by
-`config.ts`. `.env.example` has every variable of every program, as a developer's machine has it.
+`config.ts`. `envs/` has an example of each program's, as a developer's machine has it.
 
 ## Project layout
 
@@ -19,6 +19,7 @@ A count after a pattern, such as `0+` or `1+`, is the fewest matching names that
 
 Named as the program of `src/bin/` that reads it, `envs/serve.ts` for `bin/serve.ts`, with one export, its
 schema: `serveEnvSchema`. It is a `z.object`, as a machine sets a great deal more, and has `ENVIRONMENT`.
+`envs/serve.env.example` has every variable of it, which the rules compare, and a test reads by the schema.
 
 ## Other repository paths
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import * as migration from '../../espalier/migrations/[number=0000]_[subject@snake].sql.mjs';
-import * as example from '../../espalier/.env.example.mjs';
+import * as example from '../../espalier/envs/[program@kebab].env.example.mjs';
 import * as config from '../../espalier/configs/[environment@kebab].json.mjs';
 import * as commands from '../../espalier/package.json.mjs';
 import * as unit from '../../espalier/test/unit/[subject@kebab].test.ts.mjs';
@@ -129,30 +129,22 @@ test("an environment's settings are those the schema says, each as it says", asy
   says(await saidOf(config, 'configs/staging.json', '{'), /^It is not JSON\.$/);
 });
 
-test('the example of the environment is read by every schema of it, and has nothing they do not know', async () => {
-  const own = await readFile('.env.example', 'utf8');
-  const said = (text) =>
-    saidOf(example, '.env.example', text, {
-      'src/envs/migrate.ts': '',
-      'src/envs/serve.ts': '',
+test("the example of a program's environment has the variables its schema says, and no other", async () => {
+  const schema = await readFile('src/envs/serve.ts', 'utf8');
+  const own = await readFile('envs/serve.env.example', 'utf8');
+  const said = (text, program = 'serve') =>
+    saidOf(example, `envs/${program}.env.example`, text, {
+      captures: { program },
+      'src/envs/serve.ts': schema,
     });
   assert.deepEqual(await said(own), []);
   says(
-    await said(own.replace(/^OWNER_DATABASE_URL=.*\n/m, '')),
-    /^OWNER_DATABASE_URL: .* The schema of src\/envs\/migrate\.ts reads it\.$/,
-  );
-  says(
-    await said(
-      own.replace(/^READER_DATABASE_URL=.*$/m, 'READER_DATABASE_URL=there'),
-    ),
-    /^READER_DATABASE_URL: .* The schema of src\/envs\/serve\.ts reads it\.$/,
+    await said(own.replace(/^READER_DATABASE_URL=.*\n/m, '')),
+    /^READER_DATABASE_URL is not here, and src\/envs\/serve\.ts reads it/,
   );
   says(
     await said(`${own}HTTP_PORT=8797\n`),
-    /^HTTP_PORT is read by no schema of src\/envs\//,
+    /^HTTP_PORT is not read by src\/envs\/serve\.ts/,
   );
-  says(
-    await saidOf(example, '.env.example', own, { 'src/envs/report.ts': '' }),
-    /^src\/envs\/report\.ts is not read here: add its schema to SCHEMAS/,
-  );
+  says(await said(own, 'report'), /^There is no src\/envs\/report\.ts/);
 });
