@@ -124,6 +124,12 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 
 In `[number=0000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
+## `.env.example` — where the services are on a developer’s machine, and who the programs are to them
+
+Every variable a program reads of its environment, as the services of `compose.yaml` have it, so that a copy
+of it, `.env`, runs each program. It is read by the schemas of `src/env.ts`: a variable is added to both, and
+one that no schema knows is refused here. It has no real secret, as git has it.
+
 ## `README.md` — what this is, and how it is started
 
 Short, for a person who has just found the repository: how it is run, and where to look. The rules are the

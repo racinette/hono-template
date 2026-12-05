@@ -288,6 +288,7 @@ const BROKEN = [
     putting('"lint": "espalier lint"', '"lint": "node scripts/lint.ts"'),
   ],
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
+  ['env', '.env.example', adding('HTTP_PORT=8797')],
   ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
   ['unexpected_path', 'configs/notes.md', adding('')],
   [
