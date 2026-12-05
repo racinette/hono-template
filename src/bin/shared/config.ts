@@ -30,6 +30,8 @@ export const serveConfigSchema = z.object({
   DATABASE_SILENCE_MS: z.coerce.number().int().positive().default(15_000),
   /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
+  /** The Redis that keeps for a while what the critics said. */
+  CACHE_URL: z.url(),
   HTTP_HOST: z.string().min(1).default('127.0.0.1'),
   HTTP_PORT: z.coerce.number().int().min(0).max(65535).default(8797),
   LOG_LEVEL: logLevel,

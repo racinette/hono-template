@@ -11,7 +11,7 @@ identifies anybody. Nor is there a pattern here for idempotency keys, file uploa
 
 ## Setup
 
-It needs the Node version `package.json` says, and Docker for the database.
+It needs the Node version `package.json` says, and Docker for the database and, for the example, Redis.
 
 ```sh
 npm ci --ignore-scripts
@@ -25,7 +25,7 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 
 `npm run check` is all of `verify` that needs no database. `npm run db:down` stops the database.
 
-The database listens on port 5462 and the API on 8797. A second project on one machine needs others: the
+The database listens on port 5462, the example's Redis on 6392 and the API on 8797. A second project on one machine needs others: the
 database's is in `compose.yaml`, `.env.example` and `test/support/database.ts`, and the API's is `HTTP_PORT`.
 
 ## Starting a project
@@ -91,8 +91,9 @@ gets a 500 and the write may or may not have happened.
 
 ## Adding a service
 
-`npx espalier create src/clients/price-list/` makes `client.ts`, the calls, each of which ends in a given time;
-`schema.ts`, what the service answers, through which it is read; and `types.ts`. A connection to a cache or to a
+`npx espalier create src/clients/price-list/` makes `client.ts`, the client's methods, each of which ends in a given
+time; `schema.ts`, what they give; and `types.ts`. A method is `method({ output, run })`: `run` asks the service
+however it must, and a handler has `{ output }`, as the schema reads it, or `{ error }`. A connection to a cache or to a
 store of files is one too. `src/clients/AGENTS.md` says where its settings go. Every client has a
 `close`, which the program calls as it stops. The API starts without the service, and an endpoint that asks it declares what it answers while the service is away or wrong.
 
@@ -109,6 +110,7 @@ A cinema, under `/api/films`. Each pattern is in it once:
 | A row taken out, or a 404                                                       | `routes/api/films/[film]/DELETE/`                                                     |
 | A path below another                                                            | `routes/api/films/[film]/screenings/GET/`                                             |
 | Another service asked, and a 502 while it is away or wrong                      | `clients/reviews/` and `routes/api/films/[film]/rating/GET/`                          |
+| A connection kept open, to a cache the endpoint answers without                 | `clients/cache/`, in Redis, and the same endpoint                                     |
 | A query, schemas and an answer several endpoints share                          | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`                           |
 | What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                               |
 | Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                            |

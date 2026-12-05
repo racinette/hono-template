@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import { cache } from '#src/clients/cache/client.ts';
 import { reviews } from '#src/clients/reviews/client.ts';
 import { connect } from '#src/database/connect.ts';
 import type { Clients, Dependencies } from '#src/types.ts';
@@ -22,6 +23,7 @@ export function dependenciesOf(
   const reader = connected(config.READER_DATABASE_URL, config.READER_POOL);
   const writer = connected(config.WRITER_DATABASE_URL, config.WRITER_POOL);
   const clients: Clients = {
+    cache: cache({ url: config.CACHE_URL }),
     reviews: reviews({ url: config.REVIEWS_URL }),
   };
   const pools = {

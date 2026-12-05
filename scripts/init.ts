@@ -21,6 +21,7 @@ const REMOVED = [
   'espalier/migrations/0001_films.sql.mjs',
   'espalier/src/routes/api/films',
   'migrations/0001_films.sql',
+  'src/clients/cache',
   'src/clients/reviews',
   'src/database/domains.ts',
   'src/routes/api/films',
@@ -29,6 +30,7 @@ const REMOVED = [
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
   'test/api/films.test.ts',
+  'test/db/cache.test.ts',
   'test/support/reviews.ts',
   'test/unit/reviews.test.ts',
   'test/unit/slug.test.ts',
@@ -105,33 +107,54 @@ export type Slug = Brand<string, 'slug'>;
 `,
       '',
     ],
-    ['.env.example', 'REVIEWS_URL=http://127.0.0.1:8798\n', ''],
+    [
+      '.env.example',
+      'REVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
+      '',
+    ],
+    [
+      'compose.yaml',
+      `  cache:
+    image: redis:8.12.1-alpine
+    ports:
+      - '127.0.0.1:6392:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+`,
+      '',
+    ],
     [
       'src/bin/shared/config.ts',
       `  /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
+  /** The Redis that keeps for a while what the critics said. */
+  CACHE_URL: z.url(),
 `,
       '',
     ],
     [
       'src/bin/shared/dependencies.ts',
-      "import { reviews } from '#src/clients/reviews/client.ts';\n",
+      "import { cache } from '#src/clients/cache/client.ts';\nimport { reviews } from '#src/clients/reviews/client.ts';\n",
       '',
     ],
     [
       'src/bin/shared/dependencies.ts',
-      '    reviews: reviews({ url: config.REVIEWS_URL }),\n',
+      '    cache: cache({ url: config.CACHE_URL }),\n    reviews: reviews({ url: config.REVIEWS_URL }),\n',
       '',
     ],
     [
       'src/types.ts',
-      "import type { Reviews } from './clients/reviews/types.ts';\n",
+      "import type { Cache } from './clients/cache/types.ts';\nimport type { Reviews } from './clients/reviews/types.ts';\n",
       '',
     ],
     [
       'src/types.ts',
       `/** A client of each service the API asks, by the name a handler has it by. */
 export type Clients = {
+  readonly cache: Cache;
   readonly reviews: Reviews;
 };
 `,

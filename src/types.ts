@@ -1,10 +1,12 @@
 /** The types of what the API stands on, which a program makes once, gives it, and closes. */
 import type { Logger } from 'pino';
+import type { Cache } from './clients/cache/types.ts';
 import type { Reviews } from './clients/reviews/types.ts';
 import type { Pool, Reader, Writer } from './database/types.ts';
 
 /** A client of each service the API asks, by the name a handler has it by. */
 export type Clients = {
+  readonly cache: Cache;
   readonly reviews: Reviews;
 };
 

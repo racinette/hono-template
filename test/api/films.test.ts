@@ -8,6 +8,7 @@ import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[fi
 import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.ts';
 import { apiDatabase } from '../support/api.ts';
 import type { ApiDatabase } from '../support/api.ts';
+import type { Cache, KeptRating } from '../../src/clients/cache/types.ts';
 import type { Reviews } from '../../src/clients/reviews/types.ts';
 
 const METROPOLIS = slug('metropolis');
@@ -27,10 +28,22 @@ describe('the films', () => {
       return Promise.resolve(said);
     },
   };
+  /** A cache of the test's own, which fails where it is told to. */
+  const kept = new Map<string, KeptRating>();
+  let cacheAway = false;
+  const away = { error: new Error('The cache is away.') };
+  const cache: Omit<Cache, 'close'> = {
+    ratingOf: (film) =>
+      Promise.resolve(cacheAway ? away : { output: kept.get(film) ?? null }),
+    keepRating: (film, rating) => {
+      if (!cacheAway) kept.set(film, rating);
+      return Promise.resolve(cacheAway ? away : { output: rating });
+    },
+  };
   const tonight = hence(5);
   const tomorrow = hence(29);
   before(async () => {
-    world = await apiDatabase({ reviews });
+    world = await apiDatabase({ cache, reviews });
     const { db } = world.database;
     await db
       .insertInto('films')
@@ -134,18 +147,42 @@ describe('the films', () => {
     assert.deepEqual(none, { screenings: [] });
   });
 
-  test('have what the critics say, or that it cannot be read now', async () => {
+  test('have what the critics say, kept for a while, or that it cannot be read now', async () => {
     const path = '/api/films/metropolis/rating';
-    for (const rating of [{ stars: 4.5, reviews: 12 }, null]) {
-      said = { output: rating };
+    const rating = { stars: 4.5, reviews: 12 };
+    const answer = async () => {
       const { status, body } = await world.ask('GET', path);
       assert.equal(status, 200);
-      assert.deepEqual(body, { rating });
-    }
-    assert.deepEqual(asked.at(-1), { title: 'Metropolis', year: 1927 });
+      return body;
+    };
+    said = { output: rating };
+    assert.deepEqual(await answer(), { rating });
+    assert.deepEqual(asked, [{ title: 'Metropolis', year: 1927 }]);
+    // What is kept is said again, whatever the critics say meanwhile.
+    said = { output: null };
+    assert.deepEqual(await answer(), { rating });
+    assert.equal(asked.length, 1);
+    // That nobody has reviewed it is kept too.
+    kept.clear();
+    assert.deepEqual(await answer(), { rating: null });
+    assert.deepEqual(await answer(), { rating: null });
+    assert.equal(asked.length, 2);
+
+    // Without the cache the critics are asked each time, and it is logged.
+    cacheAway = true;
+    said = { output: rating };
+    assert.deepEqual(await answer(), { rating });
+    assert.deepEqual(await answer(), { rating });
+    assert.equal(asked.length, 4);
+    assert.equal(world.logged.at(-1)?.err?.message, 'The cache is away.');
+    cacheAway = false;
+
+    // What the critics do not say is not kept.
+    kept.clear();
     said = { error: new Error('It is away.') };
     assert.deepEqual(await refused('/metropolis/rating'), [502, 'noReviews']);
     assert.equal(world.logged.at(-1)?.err?.message, 'It is away.');
+    assert.equal(kept.size, 0);
   });
 
   test('that there are none of are no film to any endpoint', async () => {

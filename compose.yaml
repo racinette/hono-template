@@ -15,5 +15,14 @@ services:
       interval: 1s
       timeout: 3s
       retries: 60
+  cache:
+    image: redis:8.12.1-alpine
+    ports:
+      - '127.0.0.1:6392:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 1s
+      timeout: 3s
+      retries: 60
 volumes:
   data:
