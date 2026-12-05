@@ -124,9 +124,10 @@ const FOLDERS = [
     rule: client,
     path: 'src/clients/price-list/client.ts',
     captures: { service: 'price-list' },
-    body: 'export const priceList = 1;',
+    body: 'export const priceList = () => ({});',
     accepts: [
       "import { answerSchema } from './schema.ts';",
+      "import { method } from '#src/clients/method.ts';",
       "import type { PriceList } from './types.ts';",
       "import { createClient } from 'a-package';",
     ],
@@ -153,7 +154,10 @@ const FOLDERS = [
     rule: clientTypes,
     path: 'src/clients/price-list/types.ts',
 
-    accepts: ["import type { answerSchema } from './schema.ts';"],
+    accepts: [
+      "import type { answerSchema } from './schema.ts';",
+      "import type { ClientMethod } from '#src/clients/types.ts';",
+    ],
     refuses: ["import type { Reviews } from '#src/clients/reviews/types.ts';"],
   },
   {

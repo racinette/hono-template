@@ -29,12 +29,12 @@ describe('the reviews', () => {
     standIn.answers((response) => {
       response.end(JSON.stringify({ ...rating, more: true }));
     });
-    assert.deepEqual(await ratingOf(), { rating });
+    assert.deepEqual(await ratingOf(), { output: rating });
     assert.equal(standIn.asked.at(-1), '/rating?title=Metropolis&year=1927');
     standIn.answers((response) => {
       response.writeHead(404).end('None.');
     });
-    assert.deepEqual(await ratingOf(), { rating: null });
+    assert.deepEqual(await ratingOf(), { output: null });
   });
 
   test('are an error where the answer is not what they give', async () => {

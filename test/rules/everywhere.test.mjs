@@ -97,9 +97,14 @@ test('a client ends each call in a given time', async () => {
   const path = 'src/clients/price-list/client.ts';
   const captures = { service: 'price-list' };
   const said = (call) =>
-    saidOf(client, path, `export const priceList = () => ${call};`, {
-      captures,
-    });
+    saidOf(
+      client,
+      path,
+      `export const priceList = () => ({ ask: method({ output: answerSchema, run: () => ${call} }) });\nimport { answerSchema } from './schema.ts';`,
+      {
+        captures,
+      },
+    );
   assert.deepEqual(await said('fetch(url, { signal })'), []);
   assert.deepEqual(
     await said(
@@ -109,6 +114,45 @@ test('a client ends each call in a given time', async () => {
   );
   for (const call of ['fetch(url)', "fetch(url, { method: 'POST' })"])
     says(await said(call), /^Give it a signal, AbortSignal\.timeout/);
+});
+
+test("a client's members are methods whose output its schemas read, and its close", async () => {
+  const path = 'src/clients/price-list/client.ts';
+  const said = (made) =>
+    saidOf(
+      client,
+      path,
+      `import { answerSchema } from './schema.ts';\nimport { otherSchema } from 'a-package';\nexport const priceList = ${made};`,
+      { captures: { service: 'price-list' } },
+    );
+  const ask = 'ask: method({ output: answerSchema.nullable(), run })';
+  for (const made of [
+    `() => ({ ${ask}, close })`,
+    `({ url }): PriceList => { const run = () => 1; return { ${ask}, close: () => Promise.resolve() }; }`,
+    `function () { return { ${ask} } satisfies PriceList; }`,
+  ])
+    assert.deepEqual(await said(made), [], made);
+  for (const made of [
+    '() => ({ ask: async () => 1, close })',
+    '() => ({ ask, close })',
+    '() => ({ async ask() {}, close })',
+    '() => ({ ask: other({ output: answerSchema, run }) })',
+    '() => made',
+    '1',
+  ])
+    says(
+      await said(made),
+      /^A client is an object of its methods, each written as/,
+    );
+  for (const output of ['otherSchema', 'z.unknown()', 'made(answerSchema)'])
+    says(
+      await said(`() => ({ ask: method({ output: ${output}, run }) })`),
+      /^Its output is read by a schema of its schema\.ts/,
+    );
+  says(
+    await said('() => ({ ask: method({ run }) })'),
+    /^Its output is read by a schema of its schema\.ts/,
+  );
 });
 
 test('a type another file needs is in a types.ts, which has types alone', async () => {

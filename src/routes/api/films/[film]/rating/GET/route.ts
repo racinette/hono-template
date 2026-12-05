@@ -14,7 +14,7 @@ export const route = GET({
     const film = await billedAs(db, params.film);
     if (film === undefined) return noSuchFilm;
     const found = await reviews.ratingOf(film);
-    if (!('error' in found)) return reply(200, found);
+    if (!('error' in found)) return reply(200, { rating: found.output });
     log.warn({ err: found.error }, 'The reviews did not say.');
     return reply(502, {
       error: 'noReviews',

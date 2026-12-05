@@ -19,7 +19,7 @@ const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 describe('the films', () => {
   let world: ApiDatabase;
   /** What the critics say, and what they were asked. */
-  let said: Awaited<ReturnType<Reviews['ratingOf']>> = { rating: null };
+  let said: Awaited<ReturnType<Reviews['ratingOf']>> = { output: null };
   const asked: object[] = [];
   const reviews: Omit<Reviews, 'close'> = {
     ratingOf: (film) => {
@@ -136,10 +136,11 @@ describe('the films', () => {
 
   test('have what the critics say, or that it cannot be read now', async () => {
     const path = '/api/films/metropolis/rating';
-    for (said of [{ rating: { stars: 4.5, reviews: 12 } }, { rating: null }]) {
+    for (const rating of [{ stars: 4.5, reviews: 12 }, null]) {
+      said = { output: rating };
       const { status, body } = await world.ask('GET', path);
       assert.equal(status, 200);
-      assert.deepEqual(body, said);
+      assert.deepEqual(body, { rating });
     }
     assert.deepEqual(asked.at(-1), { title: 'Metropolis', year: 1927 });
     said = { error: new Error('It is away.') };

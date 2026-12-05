@@ -1,3 +1,4 @@
+import { method } from '#src/clients/method.ts';
 import { ratingSchema } from './schema.ts';
 import type { Reviews } from './types.ts';
 
@@ -9,24 +10,23 @@ export const reviews = ({
   readonly url: string;
   readonly timeoutMs?: number;
 }): Reviews => ({
-  ratingOf: async ({ title, year }) => {
-    const asked = new URL('/rating', url);
-    asked.search = String(new URLSearchParams({ title, year: String(year) }));
-    try {
+  ratingOf: method({
+    output: ratingSchema.nullable(),
+    run: async ({ title, year }: { title: string; year: number }) => {
+      const asked = new URL('/rating', url);
+      asked.search = String(new URLSearchParams({ title, year: String(year) }));
       const signal = AbortSignal.timeout(timeoutMs);
       const response = await fetch(asked, { signal });
       if (response.status === 404) {
         await response.body?.cancel();
-        return { rating: null };
+        return null;
       }
       if (!response.ok) {
         await response.body?.cancel();
         throw new Error(`The reviews answered ${String(response.status)}.`);
       }
-      return { rating: ratingSchema.parse(await response.json()) };
-    } catch (error) {
-      return { error };
-    }
-  },
+      return response.json();
+    },
+  }),
   close: () => Promise.resolve(),
 });

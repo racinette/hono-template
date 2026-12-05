@@ -9,7 +9,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     await sourceOf(ctx),
-    { values: [], types: ['./schema.ts'] },
+    { values: [], types: ['./schema.ts', 'src/clients/types.ts'] },
     'A client is of its service alone.',
   );
 }
@@ -17,15 +17,13 @@ export async function lint(ctx) {
 export const template = createTemplate(({ captures }) => {
   const name = nameOf(captures);
   return `import type { z } from 'zod';
+import type { ClientMethod } from '#src/clients/types.ts';
 import type { answerSchema } from './schema.ts';
 
 /** TODO: what it knows or does. */
 export type ${name.charAt(0).toUpperCase()}${name.slice(1)} = {
-  /** TODO: what it is asked. Its answer, or why there is none. */
-  readonly ask: () => Promise<
-    | { readonly answer: z.infer<typeof answerSchema> }
-    | { readonly error: unknown }
-  >;
+  /** TODO: what it is asked, and what it gives. */
+  readonly ask: ClientMethod<[], z.infer<typeof answerSchema>>;
   /** Ends what it keeps open, as the program stops. */
   readonly close: () => Promise<void>;
 };

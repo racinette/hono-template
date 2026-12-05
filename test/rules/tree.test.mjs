@@ -204,6 +204,11 @@ const BROKEN = [
   // A client.
   ['import', `${CLIENT}/client.ts`, importing('#src/app.ts')],
   ['timeout', `${CLIENT}/client.ts`, putting('', ', { signal }')],
+  [
+    'client-method',
+    `${CLIENT}/client.ts`,
+    putting('output: z.unknown(),', 'output: answerSchema,'),
+  ],
   ['one-export', `${CLIENT}/client.ts`, adding('export const a = 1;')],
   ['import', `${CLIENT}/schema.ts`, importing('pg')],
   [
@@ -214,7 +219,7 @@ const BROKEN = [
   [
     'missing_required_file',
     'src/clients/rules-half/client.ts',
-    () => 'export const rulesHalf = 1;',
+    () => 'export const rulesHalf = () => ({});',
     'src/clients/rules-half/schema.ts',
   ],
   [
