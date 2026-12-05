@@ -4,7 +4,14 @@ import {
   requireImports,
   requireOneExport,
 } from '../../../../analysis/checks.mjs';
-import { sourceOf } from '../../../../analysis/source.mjs';
+import {
+  bare,
+  exportsOf,
+  importsOf,
+  report,
+  sourceOf,
+  ts,
+} from '../../../../analysis/source.mjs';
 import { methodOf, paramsOf } from './schema.ts.mjs';
 
 export const description = 'what it is, and how it is answered';
@@ -17,6 +24,9 @@ description, the schemas of its parameters, its query and its body, every status
 \`\`\`ts
 handle: async ({ db, log }, { params, body }) => { ... }
 \`\`\`
+
+What it reads a request by is its own \`schema.ts\`, under the names every endpoint has: \`params: paramsSchema\`,
+\`query: querySchema\` and \`body: bodySchema\`, each where the schema is there, and nothing else.
 
 It asks the database with \`queries.ts\`, and other services by their clients in the context. What is left to it is
 reshaping what was read, a few lines where they are used. An answer several endpoints give, such as no order of
@@ -71,9 +81,46 @@ Its path's folders are named as a URL is written, in lower case with dashes, and
 /** The methods, by the name of the folder and of the function alike. */
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
+/** That what a request is read by is the endpoint's own schema of that name, wherever it has one. */
+async function requireOwnSchemas(ctx, file, route) {
+  const [said] = (route.init && bare(route.init).arguments) ?? [];
+  if (!said || !ts.isObjectLiteralExpression(said)) return;
+  const beside = ctx.path.replace(/route\.ts$/, 'schema.ts');
+  const text = await ctx.read(beside).catch(() => undefined);
+  const exported =
+    text === undefined ? [] : exportsOf(await sourceOf(ctx, beside));
+  const own = importsOf(file)
+    .filter(({ path, node }) => path === beside && ts.isImportDeclaration(node))
+    .flatMap(({ node }) => [
+      ...(node.importClause?.namedBindings?.elements ?? []),
+    ])
+    .filter((each) => !each.propertyName)
+    .map((each) => each.name.text);
+  for (const part of ['params', 'query', 'body']) {
+    const name = `${part}Schema`;
+    const given = said.properties.find((each) => each.name?.getText() === part);
+    const value = given && ts.isPropertyAssignment(given) && given.initializer;
+    if (given && !(value && value.getText() === name && own.includes(name)))
+      report(
+        ctx,
+        given,
+        'own-schema',
+        `What it reads its ${part} by is ${name} of its schema.ts: write \`${part}: ${name}\`.`,
+      );
+    else if (!given && exported.some((each) => each.name === name))
+      report(
+        ctx,
+        said,
+        'own-schema',
+        `Its schema.ts has ${name}, and the route does not read by it: write \`${part}: ${name}\`.`,
+      );
+  }
+}
+
 export async function lint(ctx) {
   const file = await sourceOf(ctx);
   const route = requireOneExport(ctx, file, 'route');
+  if (route) await requireOwnSchemas(ctx, file, route);
   if (route && !METHODS.includes(declarationOf(route)?.by))
     ctx.emit({
       code: 'endpoint',

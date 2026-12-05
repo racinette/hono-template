@@ -130,6 +130,11 @@ const BROKEN = [
   ['coerce', `${LIST}/schema.ts`, adding('const limit = z.coerce.number();')],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
   ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'PATCH({')],
+  [
+    'own-schema',
+    `${LIST}/route.ts`,
+    putting('query: answerSchema,\n  answers:', 'answers:'),
+  ],
   ['import', `${CHANGE}/route.ts`, importing(`#${LIST}/queries.ts`)],
   ['import', `${CHANGE}/schema.ts`, importing('kysely')],
   [
@@ -167,7 +172,12 @@ const BROKEN = [
   [undefined, `${EXAMPLE}/badName/GET/queries.ts`, adding('')],
   [undefined, declaration(`${EXAMPLE}/badName/GET`), () => declared],
   // An endpoint in its path's own folder, beside its methods.
-  ['method', `${EXAMPLE}/[thing]/route.ts`, route],
+  [
+    'method',
+    `${EXAMPLE}/[thing]/route.ts`,
+    () =>
+      "import { paramsSchema } from './schema.ts';\nexport const route = GET({ params: paramsSchema });",
+  ],
   [
     undefined,
     `${EXAMPLE}/[thing]/schema.ts`,

@@ -217,6 +217,9 @@ description, the schemas of its parameters, its query and its body, every status
 handle: async ({ db, log }, { params, body }) => { ... }
 ```
 
+What it reads a request by is its own `schema.ts`, under the names every endpoint has: `params: paramsSchema`,
+`query: querySchema` and `body: bodySchema`, each where the schema is there, and nothing else.
+
 It asks the database with `queries.ts`, and other services by their clients in the context. What is left to it is
 reshaping what was read, a few lines where they are used. An answer several endpoints give, such as no order of
 a number, is one value of `shared/functions/`.

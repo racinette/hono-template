@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as described from '../../espalier/src/[...path]/described.mjs';
 import * as errors from '../../espalier/src/[...path]/errors.mjs';
 import * as schemas from '../../espalier/src/[...path]/schemas.mjs';
-import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
+import * as endpointRoute from '../../espalier/src/routes/[segment]+/route.ts.mjs';
 import * as endpointSchema from '../../espalier/src/routes/[segment]+/schema.ts.mjs';
 import * as endpointTypes from '../../espalier/src/routes/[segment]+/types.ts.mjs';
 import * as typesUsed from '../../espalier/src/routes/[...path]/types-used.mjs';
@@ -12,7 +12,7 @@ import { saidOf, saidOfAll, says } from './rules.mjs';
 
 const PATH = 'src/routes/api/orders/GET/route.ts';
 const ofRoute = (text, segment = ['api', 'orders', 'GET']) =>
-  saidOf(route, PATH, text, { captures: { segment } });
+  saidOf(endpointRoute, PATH, text, { captures: { segment } });
 
 test("a route is one call of a method's function", async () => {
   for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -247,6 +247,58 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
   says(
     await ofSchema("export const sentSchema = errorNamed('orderSent', '');"),
     /^sentSchema is the error orderSent: name it orderSentSchema\.$/,
+  );
+});
+
+test('a route reads a request by the schemas of its own schema.ts', async () => {
+  const said = (
+    route,
+    schema,
+    taken = 'paramsSchema, querySchema, bodySchema',
+  ) =>
+    saidOf(
+      endpointRoute,
+      'src/routes/api/orders/POST/route.ts',
+      `import { ${taken} } from './schema.ts';\nexport const route = POST({ ${route} });`,
+      {
+        captures: { segment: ['api', 'orders', 'POST'] },
+        'src/routes/api/orders/POST/schema.ts': schema,
+      },
+    );
+  const all = ['params', 'query', 'body']
+    .map((part) => `export const ${part}Schema = z.strictObject({});`)
+    .join('\n');
+  assert.deepEqual(
+    await said(
+      'params: paramsSchema, query: querySchema, body: bodySchema',
+      all,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await said('answers: {}', 'export const answerSchema = 1;'),
+    [],
+  );
+  says(
+    await said('params: paramsSchema, body: bodySchema', all),
+    /^Its schema\.ts has querySchema, and the route does not read by it: write `query: querySchema`\.$/,
+  );
+  for (const other of [
+    'body: paramsSchema',
+    'body: bodySchema.partial()',
+    'body',
+  ])
+    says(
+      await said(`params: paramsSchema, query: querySchema, ${other}`, all),
+      /^What it reads its body by is bodySchema of its schema\.ts: write `body: bodySchema`\.$/,
+    );
+  says(
+    await said(
+      'params: paramsSchema, query: querySchema, body: bodySchema',
+      all,
+      'paramsSchema, querySchema, answerSchema as bodySchema',
+    ),
+    /^What it reads its body by is bodySchema of its schema\.ts/,
   );
 });
 
