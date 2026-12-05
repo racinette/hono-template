@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { jsonOf, textOf } from '../../../../src/lib/http/json.ts';
+import { jsonOf, textOf } from '../../../../src/lib/http/json.js';
 
 test('JSON is read as it is, but for a text with a NUL, which no database holds', () => {
   assert.deepEqual(jsonOf('{"a":[1,"b",null]}'), { a: [1, 'b', null] });

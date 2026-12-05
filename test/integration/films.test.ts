@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { z } from 'zod';
-import { slug } from '../../src/database/domains.ts';
-import { answerSchema as filmSchema } from '../../src/routes/api/films/[film]/GET/schema.ts';
-import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.ts';
-import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.ts';
-import { apiDatabase } from '../support/api.ts';
-import type { ApiDatabase } from '../support/api.ts';
-import type { Cache, KeptRating } from '../../src/clients/cache/types.ts';
-import type { Reviews } from '../../src/clients/reviews/types.ts';
+import { slug } from '../../src/database/domains.js';
+import { answerSchema as filmSchema } from '../../src/routes/api/films/[film]/GET/schema.js';
+import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.js';
+import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.js';
+import { apiDatabase } from '../support/api.js';
+import type { ApiDatabase } from '../support/api.js';
+import type { Cache, KeptRating } from '../../src/clients/cache/types.js';
+import type { Reviews } from '../../src/clients/reviews/types.js';
 
 const METROPOLIS = slug('metropolis');
 const SOLARIS = slug('solaris');

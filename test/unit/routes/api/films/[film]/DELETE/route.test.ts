@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { route } from '../../../../../../../src/routes/api/films/[film]/DELETE/route.ts';
-import { asked, context } from '../../../../../../support/context.ts';
-import type { Given } from '../../../../../../support/context.ts';
+import { route } from '../../../../../../../src/routes/api/films/[film]/DELETE/route.js';
+import { asked, context } from '../../../../../../support/context.js';
+import type { Given } from '../../../../../../support/context.js';
 import {
   METROPOLIS,
   SOLARIS,
   putFilms,
-} from '../../../../../../support/films.ts';
+} from '../../../../../../support/films.js';
 
 describe('DELETE /api/films/{film}', () => {
   let given: Given;

@@ -213,7 +213,7 @@ not exported. What is generated has its types beside it.
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-A file imports another by its path from `src/`, `#src/shared/queries/orderOf.ts`, or by `./` where it
+A file imports another by its path from `src/`, `#src/shared/queries/orderOf.js`, or by `./` where it
 is in the same folder or below it, never by `../`.
 
 A file or a folder is named for what it holds. `utils`, `helpers` and `common` are names for anything: a

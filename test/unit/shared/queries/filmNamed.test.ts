@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { slug } from '../../../../src/database/domains.ts';
-import { filmNamed } from '../../../../src/shared/queries/filmNamed.ts';
-import { emptyDatabase } from '../../../support/pglite.ts';
-import { METROPOLIS, putFilms } from '../../../support/films.ts';
+import { slug } from '../../../../src/database/domains.js';
+import { filmNamed } from '../../../../src/shared/queries/filmNamed.js';
+import { emptyDatabase } from '../../../support/pglite.js';
+import { METROPOLIS, putFilms } from '../../../support/films.js';
 
 test('the film of a name is what is said of it, and of no film’s name nothing', async () => {
   const db = await emptyDatabase();

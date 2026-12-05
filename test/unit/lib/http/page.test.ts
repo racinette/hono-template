@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 import { sql } from 'kysely';
-import { page } from '../../../../src/lib/http/page.ts';
-import type { Database } from '../../../../src/database/types.ts';
-import { emptyDatabase } from '../../../support/pglite.ts';
+import { page } from '../../../../src/lib/http/page.js';
+import type { Database } from '../../../../src/database/types.js';
+import { emptyDatabase } from '../../../support/pglite.js';
 
 type Things = {
   readonly things: { readonly at: Date; readonly name: string };

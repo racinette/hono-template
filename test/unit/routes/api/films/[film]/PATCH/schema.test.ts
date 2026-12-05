@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { bodySchema } from '../../../../../../../src/routes/api/films/[film]/PATCH/schema.ts';
+import { bodySchema } from '../../../../../../../src/routes/api/films/[film]/PATCH/schema.js';
 
 describe('the body of PATCH /api/films/{film}', () => {
   test('names one thing that changes at least, and nothing a film does not have', () => {

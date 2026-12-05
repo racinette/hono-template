@@ -3,7 +3,7 @@ export const guidance = `
 Every script that checks or tests is part of \`verify\`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
 \`check\`, which \`verify\` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
-is in their own process, \`@electric-sql/pglite\`, whose version is the one that has the PostgreSQL of \`compose.yaml\`. A script that ends in \`:check\` is the one it is named for with \`--check\`, for \`--write\` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
+is in their own process, \`@electric-sql/pglite\`, whose version is the one that has the PostgreSQL of \`compose.yaml\`. A script that ends in \`:check\` is the one it is named for with \`--check\`, for \`--write\` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. \`build\` writes \`dist/\`, the JavaScript of \`src/\` that the image runs; everything else runs \`src/\` itself, by \`tsx\`. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated \`AGENTS.md\` files depend on that of \`espalier\`.
 `;
 
@@ -20,7 +20,9 @@ const CHECKS = /^(lint|typecheck|test)(:|$)|:check$/;
 const OF_THE_DATABASE = ['db:types:check', 'test:integration', 'test:init'];
 
 export async function lint({ read, emit }) {
-  const { scripts, dependencies, devDependencies } = JSON.parse(await read());
+  const { scripts, imports, dependencies, devDependencies } = JSON.parse(
+    await read(),
+  );
   const verified = runs(scripts, 'verify');
   const checked = runs(scripts, 'check');
   for (const name of Object.keys(scripts).filter((each) => CHECKS.test(each)))
@@ -43,11 +45,23 @@ export async function lint({ read, emit }) {
         message: `${name} is what ${writes} runs, with --check, so that it finds stale what ${writes} would write: "${checking}".`,
       });
   }
-  if (scripts.lint !== 'node scripts/lint.ts')
+  if (scripts.lint !== 'tsx scripts/lint.ts')
     emit({
       code: 'other-lint',
       message:
-        'lint is node scripts/lint.ts, which finds changes of what is locked or frozen.',
+        'lint is tsx scripts/lint.ts, which finds changes of what is locked or frozen.',
+    });
+  if (scripts.build !== 'tsc -p tsconfig.build.json')
+    emit({
+      code: 'build',
+      message:
+        'build is tsc -p tsconfig.build.json, which writes dist/, what the image runs.',
+    });
+  if (imports?.['#src/*'] !== './dist/*')
+    emit({
+      code: 'built-imports',
+      message:
+        'What is built imports by #src/ what is built: "imports": { "#src/*": "./dist/*" }. tsconfig.json says the same of src/, for what runs that.',
     });
   const versions = Object.entries({ ...dependencies, ...devDependencies });
   for (const [name, version] of versions)

@@ -37,7 +37,7 @@ export async function lint(ctx) {
 
 export const template = createTemplate(
   ({ captures }) => `import { z } from 'zod';
-import { environmentSchema } from '#src/lib/settings/env.ts';
+import { environmentSchema } from '#src/lib/settings/env.js';
 
 /** TODO: which program's, and how it is run. */
 export const ${nameOf(captures)} = z.object({

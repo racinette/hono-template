@@ -25,7 +25,7 @@ for (const [what, failing] of [
       setTimeout(() => {}, 10_000);`;
     const { status, stdout } = spawnSync(
       process.execPath,
-      ['--input-type=module', '--eval', program],
+      ['--import', 'tsx', '--input-type=module', '--eval', program],
       { encoding: 'utf8', timeout: 20_000 },
     );
     assert.equal(status, 1, stdout);

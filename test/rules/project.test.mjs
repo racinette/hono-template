@@ -9,6 +9,10 @@ import * as commands from '../../espalier/package.json.mjs';
 import * as compose from '../../espalier/compose.yaml.mjs';
 import * as image from '../../espalier/docker/Dockerfile.mjs';
 import * as context from '../../espalier/docker/Dockerfile.dockerignore.mjs';
+import * as node from '../../espalier/.nvmrc.mjs';
+import * as workflow from '../../espalier/.github/workflows/verify.yml.mjs';
+import * as commit from '../../espalier/.githooks/pre-commit.mjs';
+import * as build from '../../espalier/tsconfig.build.json.mjs';
 import { saidOf, saidOfGroup, says } from './rules.mjs';
 
 test('the migrations are numbered from 0001, with none left out and none twice', async () => {
@@ -99,15 +103,15 @@ test('verify runs every check and test, what needs no database through check, an
   );
   says(
     await said(({ scripts }) => {
-      scripts['routes:check'] = 'node scripts/routes.ts';
+      scripts['routes:check'] = 'tsx scripts/routes.ts';
     }),
-    /^routes:check is what routes runs, with --check.*"node scripts\/routes\.ts --check"\.$/,
+    /^routes:check is what routes runs, with --check.*"tsx scripts\/routes\.ts --check"\.$/,
   );
   says(
     await said(({ scripts }) => {
       scripts.lint = 'espalier lint';
     }),
-    /^lint is node scripts\/lint\.ts, which finds/,
+    /^lint is tsx scripts\/lint\.ts, which finds/,
   );
 });
 
@@ -149,27 +153,32 @@ test('the database is the PostgreSQL the unit tests run on, by the version of PG
   assert.equal(compose.POSTGRES_OF[installed], rows[0].server_version);
 });
 
-test('the image is of one Node, runs the API as another user than root, and is sent nothing else', async () => {
+test('the image is of one Node, runs what is built as another user than root, and is sent nothing else', async () => {
   const own = await readFile('docker/Dockerfile', 'utf8');
   const said = (text, others = {}) =>
     saidOf(image, 'docker/Dockerfile', text, {
       'configs/production.json': JSON.stringify({ http: { port: 8797 } }),
-      '.github/workflows/verify.yml':
-        'node-version: 24.23.0\nnode-version: 24.23.0\n',
-      'package.json': JSON.stringify({ engines: { node: '>=24' } }),
+      '.nvmrc': '24.23.0\n',
+      'package.json': JSON.stringify({ engines: { node: '>=24.11.1' } }),
       ...others,
     });
   assert.deepEqual(await said(own), []);
   for (const [from, to, what] of [
     [
-      /^FROM .*$/m,
-      'FROM node:24-alpine',
-      /^It is made FROM Node of an exact version.*node:24-alpine is none\.$/,
+      /^FROM .* AS build$/m,
+      'FROM node:24-alpine AS build',
+      /^Each stage is made FROM Node of an exact version/,
     ],
     [
-      /^FROM .*$/m,
-      'FROM node:latest',
-      /^It is made FROM Node of an exact version/,
+      /^FROM .* AS build$/m,
+      'FROM node:24.22.0-alpine AS build',
+      /^What builds it is what runs it/,
+    ],
+    ['RUN npm run build', '', /^It runs what is built/],
+    [
+      'COPY --from=build /api/dist ./dist',
+      'COPY src ./dist',
+      /^It runs what is built/,
     ],
     [/^USER node$/m, '', /^It runs as the user node/],
     [/^USER node$/m, 'USER root', /^It runs as the user node/],
@@ -179,13 +188,13 @@ test('the image is of one Node, runs the API as another user than root, and is s
       /^It has the packages of package-lock\.json that the API runs with/,
     ],
     [
-      '["src/bin/serve.ts"]',
-      '["src/bin/migrate.ts"]',
+      '["dist/bin/serve.js"]',
+      '["dist/bin/migrate.js"]',
       /^It runs a program with what traces it/,
     ],
     [
-      '"--import", "./src/bin/shared/tracing.ts"',
-      '"src/bin/serve.ts"',
+      '"--import", "./dist/bin/shared/tracing.js"',
+      '"dist/bin/serve.js"',
       /^It runs a program with what traces it/,
     ],
     [
@@ -198,15 +207,16 @@ test('the image is of one Node, runs the API as another user than root, and is s
     says(await said(own.replace(from, to)), what);
   }
   says(
-    await said(own, { '.github/workflows/verify.yml': 'node-version: 24\n' }),
-    /^It is Node 24\.23\.0, and \.github\/workflows\/verify\.yml verifies on 24: what is verified is what runs/,
+    await said(own, { '.nvmrc': '24.22.0\n' }),
+    /^It is Node 24\.23\.0, and \.nvmrc says 24\.22\.0: what is verified is what runs/,
   );
-  says(
-    await said(own, {
-      'package.json': JSON.stringify({ engines: { node: '>=26' } }),
-    }),
-    /^It is Node 24\.23\.0, which engines of package\.json does not allow: >=26\.$/,
-  );
+  for (const engines of ['>=26.0.0', '>=24.24.0', '>=24'])
+    says(
+      await said(own, {
+        'package.json': JSON.stringify({ engines: { node: engines } }),
+      }),
+      /^It is Node 24\.23\.0, which engines of package\.json does not allow: >=/,
+    );
   const sent = (text) =>
     saidOf(context, 'docker/Dockerfile.dockerignore', text);
   assert.deepEqual(await sent('# All of it.\n\n*\n!src\n'), []);
@@ -248,4 +258,60 @@ test("the example of a program's environment has the variables its schema says, 
     /^HTTP_PORT is not read by src\/envs\/serve\.ts/,
   );
   says(await said(own, 'report'), /^There is no src\/envs\/report\.ts/);
+});
+
+test('Node is one exact version, which the workflow runs on, and the hook checks', async () => {
+  assert.deepEqual(await saidOf(node, '.nvmrc', '24.23.0\n'), []);
+  for (const other of ['24\n', 'lts/*\n', 'v24.23.0\n', ''])
+    says(await saidOf(node, '.nvmrc', other), /^It says Node's exact version/);
+  const own = await readFile('.github/workflows/verify.yml', 'utf8');
+  const said = (text) => saidOf(workflow, '.github/workflows/verify.yml', text);
+  assert.deepEqual(await said(own), []);
+  says(
+    await said(own.replace('- run: npm run verify', '- run: npm test')),
+    /^A job runs all of it/,
+  );
+  says(
+    await said(
+      own.replace('node-version-file: .nvmrc', 'node-version: 24.23.0'),
+    ),
+    /^The job verify runs on the Node of \.nvmrc/,
+  );
+  says(
+    await said(own.replace(/- run: npm ci.*\n(?=.*npm run lint)/, '')),
+    /^The job locks installs the packages as package-lock\.json has them/,
+  );
+  const hook = await readFile('.githooks/pre-commit', 'utf8');
+  const hooked = (text) => saidOf(commit, '.githooks/pre-commit', text);
+  assert.deepEqual(await hooked(hook), []);
+  says(
+    await hooked(hook.replace('npm run check 2>&1', 'true')),
+    /^It runs `npm run check`/,
+  );
+  says(
+    await hooked('#!/bin/sh\n# npm run check\n'),
+    /^It runs `npm run check`/,
+  );
+});
+
+test('what is built is src/, by the settings the types are checked by', async () => {
+  const own = JSON.parse(await readFile('tsconfig.build.json', 'utf8'));
+  const said = (settings) =>
+    saidOf(build, 'tsconfig.build.json', JSON.stringify(settings));
+  assert.deepEqual(await said(own), []);
+  says(
+    await said({ ...own, extends: undefined }),
+    /^It extends \.\/tsconfig\.json/,
+  );
+  says(
+    await said({
+      ...own,
+      compilerOptions: { ...own.compilerOptions, strict: false },
+    }),
+    /^strict is a setting of tsconfig\.json/,
+  );
+  says(
+    await said({ ...own, include: ['src', 'scripts'] }),
+    /^It builds src\/ into dist\//,
+  );
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 import { test } from 'node:test';
-import { requestId, underId } from '../../../../src/lib/programs/requestId.ts';
+import { requestId, underId } from '../../../../src/lib/programs/requestId.js';
 
 test('what answers a request has its id, also after it waited, and nothing else has one', async () => {
   assert.equal(requestId(), undefined);

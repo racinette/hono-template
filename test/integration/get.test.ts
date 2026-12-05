@@ -1,9 +1,9 @@
 /** What every GET has. */
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { apiDatabase } from '../support/api.ts';
-import type { ApiDatabase } from '../support/api.ts';
-import { makeThings, thingRoutes } from '../support/things.ts';
+import { apiDatabase } from '../support/api.js';
+import type { ApiDatabase } from '../support/api.js';
+import { makeThings, thingRoutes } from '../support/things.js';
 
 describe('a GET', () => {
   let world: ApiDatabase;

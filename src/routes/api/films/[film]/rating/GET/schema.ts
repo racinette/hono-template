@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
-import { errorNamed } from '#src/shared/schemas/errors.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
+import { errorNamed } from '#src/shared/schemas/errors.js';
 
-export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.ts';
+export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.js';
 
 const ratingSchema = z
   .object({

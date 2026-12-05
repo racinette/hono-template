@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Answers, Reply } from './types.ts';
+import type { Answers, Reply } from './types.js';
 
 /**
  * JSON as a request gives it. Throws where the text is none, and where a text in it has a NUL: Postgres has

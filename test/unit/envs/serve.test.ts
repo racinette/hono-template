@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
 import { z } from 'zod';
-import { serveEnvSchema } from '../../../src/envs/serve.ts';
+import { serveEnvSchema } from '../../../src/envs/serve.js';
 
 test('envs/serve.env.example is read by the schema of src/envs/serve.ts', () => {
   const example = readFileSync(

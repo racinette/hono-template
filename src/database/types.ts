@@ -3,10 +3,10 @@
  * database's domains, each its own brand over the value `pg` returns, so that one cannot be given where
  * another belongs.
  */
-import type * as lib from '#src/lib/database/types.ts';
-import type { DB } from './types.gen.ts';
+import type * as lib from '#src/lib/database/types.js';
+import type { DB } from './types.gen.js';
 
-export type { Opening, Pool } from '#src/lib/database/types.ts';
+export type { Opening, Pool } from '#src/lib/database/types.js';
 
 /** A connection as a program has it, with all it can do. */
 export type Database = lib.Database<DB>;

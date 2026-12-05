@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arrayOf } from '../../../../src/shared/sql/arrayOf.ts';
-import { emptyDatabase } from '../../../support/pglite.ts';
-import { METROPOLIS, REMAKE, putFilms } from '../../../support/films.ts';
+import { arrayOf } from '../../../../src/shared/sql/arrayOf.js';
+import { emptyDatabase } from '../../../support/pglite.js';
+import { METROPOLIS, REMAKE, putFilms } from '../../../support/films.js';
 
 test('what a query of one column reads is an array in the query’s order, empty where it reads nothing', async () => {
   const db = await emptyDatabase();

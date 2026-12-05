@@ -9,9 +9,9 @@ import type { TestContext } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { createClient } from 'redis';
 import { z } from 'zod';
-import { cache } from '../../../src/clients/cache/client.ts';
-import { example } from '../../support/dependencies.ts';
-import { proxyTo } from '../../support/proxy.ts';
+import { cache } from '../../../src/clients/cache/client.js';
+import { example } from '../../support/dependencies.js';
+import { proxyTo } from '../../support/proxy.js';
 
 const URL_OF_REDIS = process.env.CACHE_URL ?? example.CACHE_URL ?? '';
 const RATING = { rating: { stars: 4.5, reviews: 12 } };

@@ -1,8 +1,8 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { page } from '#src/lib/http/page.ts';
-import { GET } from '#src/methods.ts';
-import { filmsWithActors } from './queries.ts';
-import { answerSchema, querySchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { page } from '#src/lib/http/page.js';
+import { GET } from '#src/methods.js';
+import { filmsWithActors } from './queries.js';
+import { answerSchema, querySchema } from './schema.js';
 
 export const route = GET({
   summary: 'The films, by title',

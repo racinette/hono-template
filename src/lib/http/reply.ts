@@ -1,4 +1,4 @@
-import type { Headers } from './types.ts';
+import type { Headers } from './types.js';
 
 /** An answer: a status, its body where it has one, and any headers. */
 export function reply<const Status extends number>(

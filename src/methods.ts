@@ -12,9 +12,9 @@
  *         (await mayAsk(db, headers)) ? undefined : reply(401, unauthorized),
  *     });
  */
-import type { Reader, Writer } from './database/types.ts';
-import { methods } from './lib/http/methods.ts';
-import type { Context } from './types.ts';
+import type { Reader, Writer } from './database/types.js';
+import { methods } from './lib/http/methods.js';
+import type { Context } from './types.js';
 
 export const { GET, POST, PUT, PATCH, DELETE } = methods<
   Context<Reader>,

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { ClientMethod } from '#src/lib/clients/types.ts';
-import type { ratingSchema } from './schema.ts';
+import type { ClientMethod } from '#src/lib/clients/types.js';
+import type { ratingSchema } from './schema.js';
 
 export type Rating = z.infer<typeof ratingSchema>;
 

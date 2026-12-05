@@ -1,6 +1,6 @@
-import { method } from '#src/lib/clients/method.ts';
-import { ratingSchema } from './schema.ts';
-import type { Reviews } from './types.ts';
+import { method } from '#src/lib/clients/method.js';
+import { ratingSchema } from './schema.js';
+import type { Reviews } from './types.js';
 
 /** The reviews at a URL. An answer is waited for so long, and nothing is asked again. */
 export const reviews = ({

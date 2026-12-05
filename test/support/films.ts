@@ -1,6 +1,6 @@
 /** A few films, with who is in them and when they are shown, for the tests of the films' endpoints. */
-import { slug } from '../../src/database/domains.ts';
-import type { Database } from '../../src/database/types.ts';
+import { slug } from '../../src/database/domains.js';
+import type { Database } from '../../src/database/types.js';
 
 export const METROPOLIS = slug('metropolis');
 export const SOLARIS = slug('solaris');

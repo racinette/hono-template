@@ -5,8 +5,8 @@
  */
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { generated } from './generated.ts';
-import { routeTable } from './route-table.ts';
+import { generated } from './generated.js';
+import { routeTable } from './route-table.js';
 
 const ROUTES = path.resolve(import.meta.dirname, '../src/routes');
 

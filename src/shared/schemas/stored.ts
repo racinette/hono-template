@@ -3,9 +3,9 @@
  * holds is what a row has, so a route gives an answer its rows as they were read.
  */
 import { z } from 'zod';
-import { slug } from '#src/database/domains.ts';
-import type { Slug } from '#src/database/types.ts';
-import type { JsonSchema } from '#src/lib/http/types.ts';
+import { slug } from '#src/database/domains.js';
+import type { Slug } from '#src/database/types.js';
+import type { JsonSchema } from '#src/lib/http/types.js';
 
 /** A moment: ISO 8601 text in UTC, to the millisecond. */
 export const momentSchema = z.codec(z.iso.datetime(), z.date(), {

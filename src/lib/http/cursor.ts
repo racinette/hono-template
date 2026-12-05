@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { jsonOf } from './json.ts';
-import type { JsonSchema } from './types.ts';
+import { jsonOf } from './json.js';
+import type { JsonSchema } from './types.js';
 
 /**
  * The schema of a list's cursor, which says where a page ended: opaque text to whoever reads the API,

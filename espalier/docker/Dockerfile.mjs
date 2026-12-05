@@ -1,9 +1,9 @@
 export const description = 'the image of the API and its migrations';
 export const guidance = `
-\`npm run image\` builds it: Node of one exact version, the packages the API runs with and no other, and
-\`configs/\`, \`migrations/\` and \`src/\` as they are, since Node runs the TypeScript itself. It runs as the user
-\`node\`, never as root, and by default it is the API; the migrations are the same image with
-\`src/bin/migrate.ts\`, run before it. Each is given its own \`DATABASE_URL\`, so a deployment may run the
+\`npm run image\` builds it, in two stages: the first builds \`src/\` into \`dist/\`, \`npm run build\`, and the
+second is Node of one exact version with the packages the API runs with and no other, \`configs/\`,
+\`migrations/\` and \`dist/\`. It runs as the user \`node\`, never as root, and by default it is the API; the
+migrations are the same image with \`dist/bin/migrate.js\`, run before it. Each is given its own \`DATABASE_URL\`, so a deployment may run the
 migrations as a user that may change the schema and the API as one that may not.
 
 It has no setting and no address: a deployment says \`ENVIRONMENT\`, the file of \`configs/\` it runs by, and
@@ -11,8 +11,8 @@ what \`src/envs/\` says of each program. With \`OTEL_EXPORTER_OTLP_ENDPOINT\` it
 collector that names. The port it exposes is that of \`configs/production.json\`.
 \`test/integration/image.test.ts\` builds it and asks what it serves.
 
-Its Node is the one the workflow verifies on, \`node-version\` of \`.github/workflows/verify.yml\`, and one
-\`engines\` of \`package.json\` allows: the three change together.
+Its Node, in both stages, is the one \`.nvmrc\` says, which the workflow verifies on and a developer runs,
+and one \`engines\` of \`package.json\` allows: they change together.
 `;
 
 export async function lint({ read, emit }) {
@@ -21,11 +21,26 @@ export async function lint({ read, emit }) {
     lines
       .filter((line) => line.startsWith(`${instruction} `))
       .map((line) => line.slice(instruction.length + 1).trim());
-  const [from] = said('FROM');
-  if (!/^node:\d+\.\d+\.\d+(-[\w.]+)?$/.test(from ?? ''))
+  const bases = said('FROM').map((base) => base.replace(/ AS \w+$/, ''));
+  const from = bases.at(-1);
+  if (bases.some((base) => !/^node:\d+\.\d+\.\d+(-[\w.]+)?$/.test(base)))
     emit({
       code: 'image-base',
-      message: `It is made FROM Node of an exact version, node:24.23.0-alpine, so what is tested is what runs; ${from ?? 'nothing'} is none.`,
+      message: `Each stage is made FROM Node of an exact version, node:24.23.0-alpine, so what is tested is what runs; ${bases.join(', ') || 'nothing'} is not.`,
+    });
+  else if (new Set(bases).size > 1)
+    emit({
+      code: 'image-base',
+      message: `What builds it is what runs it: every stage is FROM the same image, and these are ${bases.join(', ')}.`,
+    });
+  if (
+    !said('RUN').includes('npm run build') ||
+    !said('COPY').some((copy) => /^--from=\w+ \S*dist \.\/dist$/.test(copy))
+  )
+    emit({
+      code: 'image-built',
+      message:
+        'It runs what is built: a first stage has `RUN npm run build`, and the last takes its dist/, `COPY --from=build /api/dist ./dist`.',
     });
   const user = said('USER').at(-1);
   if (user === undefined || /^(root|0)(:|$)/.test(user))
@@ -41,26 +56,27 @@ export async function lint({ read, emit }) {
     });
   if (
     said('ENTRYPOINT').at(-1) !==
-      '["node", "--import", "./src/bin/shared/tracing.ts"]' ||
-    said('CMD').at(-1) !== '["src/bin/serve.ts"]'
+      '["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]' ||
+    said('CMD').at(-1) !== '["dist/bin/serve.js"]'
   )
     emit({
       code: 'image-program',
       message:
-        'It runs a program with what traces it, `ENTRYPOINT ["node", "--import", "./src/bin/shared/tracing.ts"]`, and by default the API, `CMD ["src/bin/serve.ts"]`. The migrations are run by naming their program.',
+        'It runs a program with what traces it, `ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]`, and by default the API, `CMD ["dist/bin/serve.js"]`. The migrations are run by naming their program.',
     });
-  const [, node, major] = /^node:((\d+)\.\d+\.\d+)/.exec(from ?? '') ?? [];
+  const [, node] = /^node:(\d+\.\d+\.\d+)/.exec(from ?? '') ?? [];
   if (node !== undefined) {
-    const workflow = await read('.github/workflows/verify.yml');
-    for (const [, verified] of workflow.matchAll(/node-version: (\S+)/g))
-      if (verified !== node)
-        emit({
-          code: 'image-node',
-          message: `It is Node ${node}, and .github/workflows/verify.yml verifies on ${verified}: what is verified is what runs, so both are one version.`,
-        });
+    const chosen = (await read('.nvmrc')).trim();
+    if (chosen !== node)
+      emit({
+        code: 'image-node',
+        message: `It is Node ${node}, and .nvmrc says ${chosen}: what is verified is what runs, so both are one version.`,
+      });
     const { engines } = JSON.parse(await read('package.json'));
-    const [, least] = /^>=(\d+)$/.exec(engines?.node ?? '') ?? [];
-    if (least === undefined || Number(major) < Number(least))
+    const least = /^>=(\d+)\.(\d+)\.(\d+)$/.exec(engines?.node ?? '');
+    const order = (version) =>
+      version.reduce((sum, part) => sum * 1000 + Number(part), 0);
+    if (!least || order(node.split('.')) < order(least.slice(1)))
       emit({
         code: 'image-node',
         message: `It is Node ${node}, which engines of package.json does not allow: ${engines?.node ?? 'it names none'}.`,

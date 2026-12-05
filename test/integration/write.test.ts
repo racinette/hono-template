@@ -1,9 +1,9 @@
 /** What every method that writes has. */
 import assert from 'node:assert/strict';
 import { afterEach, before, after, describe, test } from 'node:test';
-import { apiDatabase } from '../support/api.ts';
-import type { ApiDatabase } from '../support/api.ts';
-import { makeThings, thingRoutes, thingsIn } from '../support/things.ts';
+import { apiDatabase } from '../support/api.js';
+import type { ApiDatabase } from '../support/api.js';
+import { makeThings, thingRoutes, thingsIn } from '../support/things.js';
 
 describe('a write', () => {
   let world: ApiDatabase;

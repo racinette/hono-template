@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ClientMethod } from './types.ts';
+import type { ClientMethod } from './types.js';
 
 /**
  * A method of a client. What `run` gives, however it came by it, is read by `output`, so whoever calls has

@@ -3,13 +3,13 @@ import { beforeEach, describe, test } from 'node:test';
 import type {
   Cache,
   KeptRating,
-} from '../../../../../../../../src/clients/cache/types.ts';
-import type { Reviews } from '../../../../../../../../src/clients/reviews/types.ts';
-import { slug } from '../../../../../../../../src/database/domains.ts';
-import { route } from '../../../../../../../../src/routes/api/films/[film]/rating/GET/route.ts';
-import { asked, context } from '../../../../../../../support/context.ts';
-import type { Given } from '../../../../../../../support/context.ts';
-import { METROPOLIS, putFilms } from '../../../../../../../support/films.ts';
+} from '../../../../../../../../src/clients/cache/types.js';
+import type { Reviews } from '../../../../../../../../src/clients/reviews/types.js';
+import { slug } from '../../../../../../../../src/database/domains.js';
+import { route } from '../../../../../../../../src/routes/api/films/[film]/rating/GET/route.js';
+import { asked, context } from '../../../../../../../support/context.js';
+import type { Given } from '../../../../../../../support/context.js';
+import { METROPOLIS, putFilms } from '../../../../../../../support/films.js';
 
 const RATING = { stars: 4.5, reviews: 12 };
 const away = { error: new Error('It is away.') };

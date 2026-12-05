@@ -5,13 +5,13 @@
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
-import type { Database, Reader } from '../../src/database/types.ts';
-import { reply } from '../../src/lib/http/reply.ts';
-import { DELETE } from '../../src/methods.ts';
-import { GET } from '../../src/methods.ts';
-import { PATCH } from '../../src/methods.ts';
-import { POST } from '../../src/methods.ts';
-import { PUT } from '../../src/methods.ts';
+import type { Database, Reader } from '../../src/database/types.js';
+import { reply } from '../../src/lib/http/reply.js';
+import { DELETE } from '../../src/methods.js';
+import { GET } from '../../src/methods.js';
+import { PATCH } from '../../src/methods.js';
+import { POST } from '../../src/methods.js';
+import { PUT } from '../../src/methods.js';
 
 /** Makes the table. */
 export const makeThings = (db: Database) =>

@@ -9,7 +9,7 @@ column would. It is there once there is a domain.
 export const optional = true;
 
 export const template = createTemplate(
-  () => `import type { TODO } from './types.ts';
+  () => `import type { TODO } from './types.js';
 
 // TODO: a function for each domain.
 export const TODO = (text: string): TODO => {

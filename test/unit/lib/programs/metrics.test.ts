@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { metrics } from '../../../../src/lib/programs/metrics.ts';
+import { metrics } from '../../../../src/lib/programs/metrics.js';
 
 test('what is measured is read as Prometheus reads it: each request by its route, a number as it is now, and the process', async () => {
   const measured = metrics();

@@ -10,14 +10,14 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { pino } from 'pino';
-import { api } from '../../src/app.ts';
-import { connect } from '../../src/lib/database/connect.ts';
-import { testDatabase } from '../support/database.ts';
-import type { TestDatabase } from '../support/database.ts';
-import { example, made } from '../support/dependencies.ts';
-import { proxyTo } from '../support/proxy.ts';
-import type { Proxy } from '../support/proxy.ts';
-import { makeThings, thingRoutes, thingsIn } from '../support/things.ts';
+import { api } from '../../src/app.js';
+import { connect } from '../../src/lib/database/connect.js';
+import { testDatabase } from '../support/database.js';
+import type { TestDatabase } from '../support/database.js';
+import { example, made } from '../support/dependencies.js';
+import { proxyTo } from '../support/proxy.js';
+import type { Proxy } from '../support/proxy.js';
+import { makeThings, thingRoutes, thingsIn } from '../support/things.js';
 
 /** A database of the test's own, and the URL of it the API has, through a proxy. */
 async function away(t: TestContext): Promise<{
@@ -173,7 +173,7 @@ describe('while the database is away', { timeout: 60_000 }, () => {
   /** The program itself, once it listens: its status, and how long it takes to end when told to. */
   async function program(t: TestContext, url: string) {
     const serve = path.resolve(import.meta.dirname, '../../src/bin/serve.ts');
-    const running = spawn(process.execPath, [serve], {
+    const running = spawn(process.execPath, ['--import', 'tsx', serve], {
       env: {
         ...example,
         DATABASE_URL: url,

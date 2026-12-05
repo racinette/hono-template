@@ -98,11 +98,11 @@ test("Kysely's sql is imported in shared/sql/ and by the migrator", async () => 
 });
 
 test('a file is imported by its path from src/, and named for what it holds', async () => {
-  const ways = "import '#src/lib/http/page.ts';\nimport './summaryOf.ts';";
+  const ways = "import '#src/lib/http/page.js';\nimport './summaryOf.js';";
   assert.deepEqual(await saidOf(written, FILE, ways), []);
   says(
-    await saidOf(written, FILE, "import '../queries/orderOf.ts';"),
-    /^Import \.\.\/queries\/orderOf\.ts by its path from src\/: #src\/\.\.\.$/,
+    await saidOf(written, FILE, "import '../queries/orderOf.js';"),
+    /^Import \.\.\/queries\/orderOf\.js by its path from src\/: #src\/\.\.\.$/,
   );
   for (const name of ['utils.ts', 'helpers.ts', 'common/key.ts'])
     says(
@@ -147,7 +147,7 @@ test('a client ends each call in a given time', async () => {
     saidOf(
       client,
       path,
-      `export const priceList = () => ({ ask: method({ output: answerSchema, run: () => ${call} }) });\nimport { answerSchema } from './schema.ts';`,
+      `export const priceList = () => ({ ask: method({ output: answerSchema, run: () => ${call} }) });\nimport { answerSchema } from './schema.js';`,
       {
         captures,
       },
@@ -169,7 +169,7 @@ test("a client's members are methods whose output its schemas read, and its clos
     saidOf(
       client,
       path,
-      `import { answerSchema } from './schema.ts';\nimport { otherSchema } from 'a-package';\nexport const priceList = ${made};`,
+      `import { answerSchema } from './schema.js';\nimport { otherSchema } from 'a-package';\nexport const priceList = ${made};`,
       { captures: { service: 'price-list' } },
     );
   const ask = 'ask: method({ output: answerSchema.nullable(), run })';
@@ -207,28 +207,28 @@ test('a type another file needs is in a types.ts, which has types alone', async 
   for (const text of [
     "import type { z } from 'zod';\nexport type Order = z.infer<typeof orderSchema>;",
     'declare const brand: unique symbol;\nexport interface Order { [brand]: 1 }',
-    "export type { Order } from './orders.ts';",
+    "export type { Order } from './orders.js';",
   ])
     assert.deepEqual(await saidOf(types, path, text), [], text);
   for (const text of [
     'export const order = 1;',
-    "import { orderSchema } from './schema.ts';",
-    "import './orders.ts';",
-    "export { order } from './orders.ts';",
+    "import { orderSchema } from './schema.js';",
+    "import './orders.js';",
+    "export { order } from './orders.js';",
     'const order = 1;',
     'export enum Order { One }',
   ])
     says(await saidOf(types, path, text), /^A types\.ts has types alone/);
   for (const text of [
     'type Own = string;\nexport const order = 1;',
-    "import type { Order } from './types.ts';",
+    "import type { Order } from './types.js';",
   ])
     assert.deepEqual(await saidOf(types, FILE, text), [], text);
   for (const text of [
     'export type Order = string;',
     'export interface Order {}',
-    "export type { Order } from './types.ts';",
-    "export { type Order } from './types.ts';",
+    "export type { Order } from './types.js';",
+    "export { type Order } from './types.js';",
   ])
     says(
       await saidOf(types, FILE, text),
@@ -247,7 +247,7 @@ test('a transaction uses nothing from outside of it', async () => {
     saidOf(
       transactions,
       path,
-      `import { addOrder } from './queries.ts';\nexport const route = POST({ handle: ${handle} });`,
+      `import { addOrder } from './queries.js';\nexport const route = POST({ handle: ${handle} });`,
     );
   for (const handle of [
     'async ({ db }, { body }) => db.transaction().execute((tx) => addOrder(tx, body))',

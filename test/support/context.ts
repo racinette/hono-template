@@ -4,9 +4,9 @@
  * asks a service its test does not know of.
  */
 import { pino } from 'pino';
-import type { Database, Reader, Writer } from '../../src/database/types.ts';
-import type { Context, Dependencies } from '../../src/types.ts';
-import { emptyDatabase } from './pglite.ts';
+import type { Database, Reader, Writer } from '../../src/database/types.js';
+import type { Context, Dependencies } from '../../src/types.js';
+import { emptyDatabase } from './pglite.js';
 
 type Line = {
   readonly level: number;

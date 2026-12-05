@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { configOf } from '../../../../src/lib/settings/config.ts';
+import { configOf } from '../../../../src/lib/settings/config.js';
 
 test('the settings of an environment are its file of configs/, as the schema reads it', () => {
   const some = z.looseObject({ logLevel: z.string() });

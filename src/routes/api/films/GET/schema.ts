@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { cursorOf } from '#src/lib/http/cursor.ts';
-import type { JsonSchema, UrlSchema } from '#src/lib/http/types.ts';
-import { wholeNumber } from '#src/lib/http/wholeNumber.ts';
-import { facts, filmNameSchema } from '#src/shared/schemas/films.ts';
+import { cursorOf } from '#src/lib/http/cursor.js';
+import type { JsonSchema, UrlSchema } from '#src/lib/http/types.js';
+import { wholeNumber } from '#src/lib/http/wholeNumber.js';
+import { facts, filmNameSchema } from '#src/shared/schemas/films.js';
 
 /** A film's place in the list, which is by title, and by name among films of one title. */
 const placeSchema = z.object({ title: z.string(), film: filmNameSchema });

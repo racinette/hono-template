@@ -1,12 +1,12 @@
 /** Runs the migrations not yet run, as a user that may change the database's schema: `npm run migrate`. */
-import { connect } from '#src/lib/database/connect.ts';
-import { migrate } from '#src/lib/database/migrate.ts';
-import { configSchema } from '#src/config.ts';
-import { configOf } from '#src/lib/settings/config.ts';
-import { envOf } from '#src/lib/settings/env.ts';
-import { migrateEnvSchema } from '#src/envs/migrate.ts';
-import { crashing } from '#src/lib/programs/crashing.ts';
-import { logger } from '#src/lib/programs/log.ts';
+import { connect } from '#src/lib/database/connect.js';
+import { migrate } from '#src/lib/database/migrate.js';
+import { configSchema } from '#src/config.js';
+import { configOf } from '#src/lib/settings/config.js';
+import { envOf } from '#src/lib/settings/env.js';
+import { migrateEnvSchema } from '#src/envs/migrate.js';
+import { crashing } from '#src/lib/programs/crashing.js';
+import { logger } from '#src/lib/programs/log.js';
 
 const env = envOf(migrateEnvSchema, process.env);
 const log = logger(configOf(configSchema, env.ENVIRONMENT).logLevel);

@@ -4,9 +4,9 @@
  * writes nothing and fails when the committed file differs from what it would write.
  */
 import { pino } from 'pino';
-import { api } from '../src/app.ts';
-import type { Dependencies } from '../src/types.ts';
-import { generated } from './generated.ts';
+import { api } from '../src/app.js';
+import type { Dependencies } from '../src/types.js';
+import { generated } from './generated.js';
 
 // Nothing is handled, so nothing is asked of what a handler is given.
 const described = { log: pino({ level: 'silent' }) } as unknown as Dependencies;

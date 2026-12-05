@@ -1,5 +1,5 @@
-import type { Reader } from '#src/database/types.ts';
-import type { Slug } from '#src/database/types.ts';
+import type { Reader } from '#src/database/types.js';
+import type { Slug } from '#src/database/types.js';
 
 /** The next screenings of a film, so many at most. */
 export const screeningsOf = (db: Reader, film: Slug, most: number) =>

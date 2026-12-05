@@ -86,16 +86,16 @@ test('a unit test reaches no service, by itself or by what it stands on', async 
       ...others,
     });
   const support = {
-    'test/support/context.ts': "import { emptyDatabase } from './pglite.ts';",
+    'test/support/context.ts': "import { emptyDatabase } from './pglite.js';",
     'test/support/pglite.ts': "import { PGlite } from '@electric-sql/pglite';",
-    'test/support/api.ts': "import { testDatabase } from './database.ts';",
+    'test/support/api.ts': "import { testDatabase } from './database.js';",
     'test/support/database.ts': "import pg from 'pg';",
   };
   for (const imports of [
-    "import { total } from '../../../../src/shared/functions/total.ts';",
-    "import type { Prices } from '../../../../src/clients/prices/types.ts';",
-    "import type { connect } from '../../../../src/lib/database/connect.ts';",
-    "import { context } from '../../../support/context.ts';",
+    "import { total } from '../../../../src/shared/functions/total.js';",
+    "import type { Prices } from '../../../../src/clients/prices/types.js';",
+    "import type { connect } from '../../../../src/lib/database/connect.js';",
+    "import { context } from '../../../support/context.js';",
     "import { readFileSync } from 'node:fs';\nimport { z } from 'zod';",
   ])
     assert.deepEqual(await said(imports, support), [], imports);
@@ -107,19 +107,19 @@ test('a unit test reaches no service, by itself or by what it stands on', async 
       /^node:child_process is of/,
     ],
     [
-      "import { prices } from '../../../../src/clients/prices/client.ts';",
+      "import { prices } from '../../../../src/clients/prices/client.js';",
       /^src\/clients\/prices\/client\.ts is of a service/,
     ],
     [
-      "import { connect } from '../../../../src/lib/database/connect.ts';",
+      "import { connect } from '../../../../src/lib/database/connect.js';",
       /^src\/lib\/database\/connect\.ts is of a service/,
     ],
     [
-      "import { dependenciesOf } from '../../../../src/bin/shared/dependencies.ts';",
+      "import { dependenciesOf } from '../../../../src/bin/shared/dependencies.js';",
       /^src\/bin\/shared\/dependencies\.ts is of a service/,
     ],
     [
-      "import { apiDatabase } from '../../../support/api.ts';",
+      "import { apiDatabase } from '../../../support/api.js';",
       /^test\/support\/api\.ts reaches pg, which is of a service.*or put this in test\/integration\/\.$/,
     ],
   ])
@@ -183,7 +183,7 @@ test("an endpoint's test is named as it is asked, asserts each status it declare
   );
   says(
     await said(
-      `import { route as other } from '../../../../../../../src/routes/api/orders/POST/route.ts';\nimport { answerSchema } from '../../../../../../../src/routes/api/orders/[order]/GET/schema.ts';\n${grouped(one(200), one(404))}`,
+      `import { route as other } from '../../../../../../../src/routes/api/orders/POST/route.js';\nimport { answerSchema } from '../../../../../../../src/routes/api/orders/[order]/GET/schema.js';\n${grouped(one(200), one(404))}`,
     ),
     /^src\/routes\/api\/orders\/POST\/route\.ts is another endpoint's: a test is of its own/,
   );

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
-import { momentSchema } from '#src/shared/schemas/stored.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
+import { momentSchema } from '#src/shared/schemas/stored.js';
 
-export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.ts';
+export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.js';
 
 const screeningSchema = z
   .object({

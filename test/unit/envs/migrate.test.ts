@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
 import { z } from 'zod';
-import { migrateEnvSchema } from '../../../src/envs/migrate.ts';
+import { migrateEnvSchema } from '../../../src/envs/migrate.js';
 
 test('envs/migrate.env.example is read by the schema of src/envs/migrate.ts', () => {
   const example = readFileSync(

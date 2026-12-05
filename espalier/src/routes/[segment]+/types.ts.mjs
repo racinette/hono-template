@@ -16,7 +16,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     file,
-    { values: [], types: ['./schema.ts'], packages: ['zod'] },
+    { values: [], types: ['./schema.js'], packages: ['zod'] },
     'The types of an endpoint are those of its schemas.',
   );
   for (const { name, node } of exportsOf(file))
@@ -31,7 +31,7 @@ export async function lint(ctx) {
 
 export const template = createTemplate(
   () => `import type { z } from 'zod';
-import type { bodySchema } from './schema.ts';
+import type { bodySchema } from './schema.js';
 
 export type Body = z.infer<typeof bodySchema>;
 `,

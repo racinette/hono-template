@@ -8,7 +8,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     await sourceOf(ctx),
-    { values: [], types: ['./types.ts'], packages: ['zod'] },
+    { values: [], types: ['./types.js'], packages: ['zod'] },
     'It is of zod alone, and knows no service.',
   );
 }

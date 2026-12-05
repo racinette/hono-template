@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { route } from '../../../../../../src/routes/api/alive/GET/route.ts';
-import { asked } from '../../../../../support/context.ts';
+import { route } from '../../../../../../src/routes/api/alive/GET/route.js';
+import { asked } from '../../../../../support/context.js';
 
 describe('GET /api/alive', () => {
   test('200: that the program answers, asking nothing of the database or of any service, and no cache keeps it', async () => {

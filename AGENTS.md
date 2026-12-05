@@ -23,6 +23,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
   API. Each reads where its services are from its file of `envs/`, `envs/serve.env`, which begins as a copy of
   `envs/serve.env.example`, and
   everything else from `configs/local.json`, or the file `ENVIRONMENT` names.
+- `npm run build` writes `dist/`, the JavaScript of `src/`, and `npm run image` the image that runs it.
+  Everything else runs the TypeScript itself, by `tsx`. A file imports another by the name it has once
+  built: `./schema.js` for `schema.ts`.
 
 ## Project layout
 
@@ -127,7 +130,11 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │        └─ [module].test.ts 0+         the unit test of the file of src/ at
     │                                       its path
     │
+    ├─ .nvmrc ❗                            the Node everything runs on
+    │
     ├─ .prettierignore ❗                   what Prettier leaves as it is
+    │
+    ├─ LICENSE ❗                           what anyone may do with this
     │
     ├─ README.md ❗                         what this is, and how it is started
     │
@@ -144,6 +151,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │
     ├─ package.json ❗                      the commands and the dependencies
     │
+    ├─ tsconfig.build.json ❗               what `npm run build` makes of src/
+    │
     └─ tsconfig.json ❗                     TypeScript's settings
 
 - ❄️ where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`).
@@ -152,6 +161,11 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 - A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 In `[number=0000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+
+## `.nvmrc` — the Node everything runs on
+
+One exact version. A developer's Node is this one, `nvm use`, the workflow verifies on it and the image is
+made of it, so what is checked is what runs. It is one `engines` of `package.json` allows.
 
 ## `README.md` — what this is, and how it is started
 
@@ -182,8 +196,14 @@ longer given, breaks whoever relied on it.
 Every script that checks or tests is part of `verify`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
 `check`, which `verify` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
-is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
+is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. `build` writes `dist/`, the JavaScript of `src/` that the image runs; everything else runs `src/` itself, by `tsx`. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated `AGENTS.md` files depend on that of `espalier`.
+
+## `tsconfig.build.json` — what `npm run build` makes of src/
+
+`npm run build` writes `dist/`, the JavaScript of `src/` file for file, which is what the image runs.
+It is `tsconfig.json` with nothing changed but that: every other setting is said there, once, so what is
+built is what was checked. Development and the tests run `src/` itself, by `tsx`.
 
 ## Constraints
 
@@ -212,6 +232,8 @@ Git runs it once `npm run hooks` has been run in the clone.
 a pull request is compared with its target's by a job of its own, `locks`: what is locked or frozen there may
 not change. It knows no unlock, so it fails on a change a person allowed, and whoever merges decides.
 
+Each job runs on the Node of `.nvmrc`, with the packages of `package-lock.json` as they are, `npm ci`.
+
 ## `analysis/` — what the rules of the espalier share
 
 `source.mjs` reads a TypeScript file: its syntax, what it imports and what it exports. `checks.mjs` has
@@ -223,10 +245,10 @@ a rule says what is allowed, in its own module.
 
 ### `Dockerfile` — the image of the API and its migrations
 
-`npm run image` builds it: Node of one exact version, the packages the API runs with and no other, and
-`configs/`, `migrations/` and `src/` as they are, since Node runs the TypeScript itself. It runs as the user
-`node`, never as root, and by default it is the API; the migrations are the same image with
-`src/bin/migrate.ts`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
+`npm run image` builds it, in two stages: the first builds `src/` into `dist/`, `npm run build`, and the
+second is Node of one exact version with the packages the API runs with and no other, `configs/`,
+`migrations/` and `dist/`. It runs as the user `node`, never as root, and by default it is the API; the
+migrations are the same image with `dist/bin/migrate.js`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
 migrations as a user that may change the schema and the API as one that may not.
 
 It has no setting and no address: a deployment says `ENVIRONMENT`, the file of `configs/` it runs by, and
@@ -234,8 +256,8 @@ what `src/envs/` says of each program. With `OTEL_EXPORTER_OTLP_ENDPOINT` it tra
 collector that names. The port it exposes is that of `configs/production.json`.
 `test/integration/image.test.ts` builds it and asks what it serves.
 
-Its Node is the one the workflow verifies on, `node-version` of `.github/workflows/verify.yml`, and one
-`engines` of `package.json` allows: the three change together.
+Its Node, in both stages, is the one `.nvmrc` says, which the workflow verifies on and a developer runs,
+and one `engines` of `package.json` allows: they change together.
 
 ### `Dockerfile.dockerignore` — what is sent to the build of the image
 

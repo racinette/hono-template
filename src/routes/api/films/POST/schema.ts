@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
-import { errorNamed } from '#src/shared/schemas/errors.ts';
-import { facts, filmNameSchema } from '#src/shared/schemas/films.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
+import { errorNamed } from '#src/shared/schemas/errors.js';
+import { facts, filmNameSchema } from '#src/shared/schemas/films.js';
 
 export const bodySchema = z
   .strictObject({
@@ -14,7 +14,7 @@ export const bodySchema = z
   })
   .describe('The film to add.') satisfies JsonSchema;
 
-export { filmSchema as answerSchema } from '#src/shared/schemas/films.ts';
+export { filmSchema as answerSchema } from '#src/shared/schemas/films.js';
 
 export const filmTakenSchema = errorNamed(
   'filmTaken',

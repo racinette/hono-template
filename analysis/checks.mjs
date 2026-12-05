@@ -14,7 +14,7 @@ import {
 /**
  * A file imports only what it may.
  *
- * - `values`: the files it may import anything of, each as it is written (`./schema.ts`), by its path
+ * - `values`: the files it may import anything of, each as it is written (`./schema.js`), by its path
  *   (`src/database/domains.ts`) or as a glob (`src/lib/http/*`)
  * - `types`: those it may import types of, beside them
  * - `packages`: the packages; any where it is left out

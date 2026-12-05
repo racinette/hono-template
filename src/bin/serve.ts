@@ -4,16 +4,16 @@
  * on a port of their own.
  */
 import { serve } from '@hono/node-server';
-import { api } from '#src/app.ts';
-import { configSchema } from '#src/config.ts';
-import { configOf } from '#src/lib/settings/config.ts';
-import { envOf } from '#src/lib/settings/env.ts';
-import { serveEnvSchema } from '#src/envs/serve.ts';
-import { dependenciesOf } from './shared/dependencies.ts';
-import { crashing } from '#src/lib/programs/crashing.ts';
-import { logger } from '#src/lib/programs/log.ts';
-import { metrics } from '#src/lib/programs/metrics.ts';
-import { stopping } from '#src/lib/programs/stopping.ts';
+import { api } from '#src/app.js';
+import { configSchema } from '#src/config.js';
+import { configOf } from '#src/lib/settings/config.js';
+import { envOf } from '#src/lib/settings/env.js';
+import { serveEnvSchema } from '#src/envs/serve.js';
+import { dependenciesOf } from './shared/dependencies.js';
+import { crashing } from '#src/lib/programs/crashing.js';
+import { logger } from '#src/lib/programs/log.js';
+import { metrics } from '#src/lib/programs/metrics.js';
+import { stopping } from '#src/lib/programs/stopping.js';
 
 const env = envOf(serveEnvSchema, process.env);
 const config = configOf(configSchema, env.ENVIRONMENT);

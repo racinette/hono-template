@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { slug } from '../../../../../../../src/database/domains.ts';
-import { route } from '../../../../../../../src/routes/api/films/[film]/PATCH/route.ts';
-import { asked, context } from '../../../../../../support/context.ts';
-import type { Given } from '../../../../../../support/context.ts';
-import { METROPOLIS, putFilms } from '../../../../../../support/films.ts';
+import { slug } from '../../../../../../../src/database/domains.js';
+import { route } from '../../../../../../../src/routes/api/films/[film]/PATCH/route.js';
+import { asked, context } from '../../../../../../support/context.js';
+import type { Given } from '../../../../../../support/context.js';
+import { METROPOLIS, putFilms } from '../../../../../../support/films.js';
 
 describe('PATCH /api/films/{film}', () => {
   let given: Given;

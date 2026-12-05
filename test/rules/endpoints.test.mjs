@@ -60,7 +60,7 @@ test('an exported schema says what it is written as', async () => {
     'const part = z.string();',
     'export const narrowing = { kind: z.string() };',
     'export const errorNamed = (code) => z.literal(code);',
-    "export { ordersSchema } from '#src/shared/schemas/orders.ts';",
+    "export { ordersSchema } from '#src/shared/schemas/orders.js';",
     'export type Status = z.infer<typeof statusSchema>;',
   ])
     assert.deepEqual(await ofSchema(text), [], text);
@@ -137,7 +137,7 @@ test('an object says what it does with unknown fields as it is made, and is not 
     saidOf(
       schemas,
       'src/routes/api/orders/GET/schema.ts',
-      `import { orderSchema, plainSchema } from '#src/shared/schemas/orders.ts';\nconst refinedSchema = z.strictObject(facts).refine(isOne);\n${text}`,
+      `import { orderSchema, plainSchema } from '#src/shared/schemas/orders.js';\nconst refinedSchema = z.strictObject(facts).refine(isOne);\n${text}`,
       shared,
     );
   for (const text of [
@@ -184,8 +184,8 @@ test('each schema, object and field the API shows has a description, its own or 
     saidOf(
       described,
       path,
-      `import { momentSchema } from '#src/shared/schemas/stored.ts';
-      import { facts, numberSchema as number } from '#src/shared/schemas/orders.ts';
+      `import { momentSchema } from '#src/shared/schemas/stored.js';
+      import { facts, numberSchema as number } from '#src/shared/schemas/orders.js';
       ${text}`,
       shared,
     );
@@ -199,7 +199,7 @@ test('each schema, object and field the API shows has a description, its own or 
     `const itemSchema = z.object({}).describe('An item.'); ${object('item: itemSchema.nullable()')}`,
     "export const answerSchema = orderSchema.unwrap().extend({ at: momentSchema.describe('When.') }).describe('It.') satisfies JsonSchema;",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
-    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
+    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js';",
     `const placeSchema = z.object({ at: momentSchema });
      const cursorSchema = cursorOf(placeSchema);
      ${object("next: cursorSchema.nullable().describe('The next.')")}`,
@@ -291,7 +291,7 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
     ...['params', 'query', 'body', 'answer'].map(
       (name) => `export const ${name}Schema = z.strictObject({});`,
     ),
-    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
+    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js';",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.').unwrap().extend({}) satisfies JsonSchema;",
     'const cursorSchema = cursorOf(placeSchema);',
@@ -299,8 +299,8 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
     assert.deepEqual(await ofSchema(text), [], text);
   for (const text of [
     'export const ordersSchema = z.object({});',
-    "export { orderSchema } from '#src/shared/schemas/orders.ts';",
-    "export * from '#src/shared/schemas/orders.ts';",
+    "export { orderSchema } from '#src/shared/schemas/orders.js';",
+    "export * from '#src/shared/schemas/orders.js';",
   ])
     says(await ofSchema(text), /^An endpoint's schemas are paramsSchema, /);
   says(
@@ -318,7 +318,7 @@ test('a route reads a request by the schemas of its own schema.ts', async () => 
     saidOf(
       endpointRoute,
       'src/routes/api/orders/POST/route.ts',
-      `import { ${taken} } from './schema.ts';\nexport const route = POST({ ${route} });`,
+      `import { ${taken} } from './schema.js';\nexport const route = POST({ ${route} });`,
       {
         captures: { segment: ['api', 'orders', 'POST'] },
         'src/routes/api/orders/POST/schema.ts': schema,
@@ -372,7 +372,7 @@ test("an endpoint's parameters are those of its path", async () => {
       ...shared,
     });
   const given =
-    "export { orderParamsSchema as paramsSchema } from '#src/shared/schemas/orders.ts';";
+    "export { orderParamsSchema as paramsSchema } from '#src/shared/schemas/orders.js';";
   const own = (fields) =>
     `export const paramsSchema = z.object({ ${fields} }).describe('One.') satisfies UrlSchema;`;
   assert.deepEqual(await said('', 'orders'), []);
@@ -397,7 +397,7 @@ test("an endpoint's parameters are those of its path", async () => {
   for (const unread of [
     'export const paramsSchema = made();',
     'export const paramsSchema = z.object({ ...fields });',
-    "export { otherSchema as paramsSchema } from '#src/shared/schemas/orders.ts';",
+    "export { otherSchema as paramsSchema } from '#src/shared/schemas/orders.js';",
   ])
     says(
       await said(unread, 'orders', '[order]'),
@@ -416,7 +416,7 @@ test('a query or a body drops nothing it does not know', async () => {
     saidOf(
       endpointSchema,
       'src/routes/api/orders/POST/schema.ts',
-      `import { facts, lineSchema, strictLineSchema } from '#src/shared/schemas/orders.ts';\n${text}`,
+      `import { facts, lineSchema, strictLineSchema } from '#src/shared/schemas/orders.js';\n${text}`,
       { captures: { segment: ['api', 'orders', 'POST'] }, ...shared },
     );
   for (const text of [
@@ -457,7 +457,7 @@ test('a query or a body drops nothing it does not know', async () => {
 test("an endpoint's types are those of its schemas, and each is used", async () => {
   const path = 'src/routes/api/orders/POST/types.ts';
   const body =
-    "import type { bodySchema } from './schema.ts';\nexport type Body = z.infer<typeof bodySchema>;";
+    "import type { bodySchema } from './schema.js';\nexport type Body = z.infer<typeof bodySchema>;";
   assert.deepEqual(await saidOf(endpointTypes, path, body), []);
   says(
     await saidOf(endpointTypes, path, `${body}\nexport type NewOrder = Body;`),
@@ -466,7 +466,7 @@ test("an endpoint's types are those of its schemas, and each is used", async () 
   const tree = {
     [path]: body,
     'src/routes/api/orders/POST/queries.ts':
-      "import type { Body } from './types.ts';",
+      "import type { Body } from './types.js';",
   };
   assert.deepEqual(await saidOfAll(typesUsed, tree, [path]), []);
   tree['src/routes/api/orders/POST/queries.ts'] = '';

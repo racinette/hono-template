@@ -1,9 +1,9 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { GET } from '#src/methods.ts';
-import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
-import { billedAs } from './queries.ts';
-import { answerSchema, noReviewsSchema, paramsSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { noSuchFilm } from '#src/shared/functions/noSuchFilm.js';
+import { GET } from '#src/methods.js';
+import { noSuchFilmSchema } from '#src/shared/schemas/films.js';
+import { billedAs } from './queries.js';
+import { answerSchema, noReviewsSchema, paramsSchema } from './schema.js';
 
 export const route = GET({
   summary: 'What the critics say of a film',

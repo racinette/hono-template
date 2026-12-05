@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
-import { facts } from '#src/shared/schemas/films.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
+import { facts } from '#src/shared/schemas/films.js';
 
 export {
   filmParamsSchema as paramsSchema,
   filmSchema as answerSchema,
-} from '#src/shared/schemas/films.ts';
+} from '#src/shared/schemas/films.js';
 
 export const bodySchema = z
   .strictObject(facts)

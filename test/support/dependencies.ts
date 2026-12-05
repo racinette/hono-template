@@ -6,12 +6,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Logger } from 'pino';
-import { dependenciesOf } from '../../src/bin/shared/dependencies.ts';
-import { configSchema } from '../../src/config.ts';
-import { configOf } from '../../src/lib/settings/config.ts';
-import { envOf } from '../../src/lib/settings/env.ts';
-import { serveEnvSchema } from '../../src/envs/serve.ts';
-import type { Config } from '../../src/types.ts';
+import { dependenciesOf } from '../../src/bin/shared/dependencies.js';
+import { configSchema } from '../../src/config.js';
+import { configOf } from '../../src/lib/settings/config.js';
+import { envOf } from '../../src/lib/settings/env.js';
+import { serveEnvSchema } from '../../src/envs/serve.js';
+import type { Config } from '../../src/types.js';
 
 export const example = parseEnv(
   readFileSync(

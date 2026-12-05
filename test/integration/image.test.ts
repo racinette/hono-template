@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import { testDatabase } from '../support/database.ts';
-import type { TestDatabase } from '../support/database.ts';
-import { example } from '../support/dependencies.ts';
+import { testDatabase } from '../support/database.js';
+import type { TestDatabase } from '../support/database.js';
+import { example } from '../support/dependencies.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** The project as compose.yaml names it, which the image here is named for. */
@@ -102,7 +102,7 @@ describe('the image', { timeout: 300_000 }, () => {
   test('runs the migrations, which the database has already', () => {
     const said = done(
       ...run({ DATABASE_URL: database.url }, '--rm', IMAGE),
-      'src/bin/migrate.ts',
+      'dist/bin/migrate.js',
     );
     assert.match(said, /The database is at the latest migration\./);
   });

@@ -1,7 +1,7 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { POST } from '#src/methods.ts';
-import { addFilm } from './queries.ts';
-import { answerSchema, bodySchema, filmTakenSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { POST } from '#src/methods.js';
+import { addFilm } from './queries.js';
+import { answerSchema, bodySchema, filmTakenSchema } from './schema.js';
 
 export const route = POST({
   summary: 'Add a film',

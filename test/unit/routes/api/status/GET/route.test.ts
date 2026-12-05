@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { route } from '../../../../../../src/routes/api/status/GET/route.ts';
-import { asked, context } from '../../../../../support/context.ts';
-import type { Given } from '../../../../../support/context.ts';
+import { route } from '../../../../../../src/routes/api/status/GET/route.js';
+import { asked, context } from '../../../../../support/context.js';
+import type { Given } from '../../../../../support/context.js';
 
 describe('GET /api/status', () => {
   let given: Given;

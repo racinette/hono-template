@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { api } from '../../src/app.ts';
-import { routes } from '../../src/routes.gen.ts';
-import { context } from '../support/context.ts';
+import { api } from '../../src/app.js';
+import { routes } from '../../src/routes.gen.js';
+import { context } from '../support/context.js';
 
 describe('the API', () => {
   let app: OpenAPIHono;

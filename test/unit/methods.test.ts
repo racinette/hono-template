@@ -2,15 +2,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import type { Pool, Reader, Writer } from '../../src/database/types.ts';
-import { methods } from '../../src/lib/http/methods.ts';
-import { reply } from '../../src/lib/http/reply.ts';
-import type { Routes } from '../../src/lib/http/types.ts';
-import { DELETE } from '../../src/methods.ts';
-import { GET } from '../../src/methods.ts';
-import { PATCH } from '../../src/methods.ts';
-import { POST } from '../../src/methods.ts';
-import { PUT } from '../../src/methods.ts';
+import type { Pool, Reader, Writer } from '../../src/database/types.js';
+import { methods } from '../../src/lib/http/methods.js';
+import { reply } from '../../src/lib/http/reply.js';
+import type { Routes } from '../../src/lib/http/types.js';
+import { DELETE } from '../../src/methods.js';
+import { GET } from '../../src/methods.js';
+import { PATCH } from '../../src/methods.js';
+import { POST } from '../../src/methods.js';
+import { PUT } from '../../src/methods.js';
 
 const said = { summary: 'Any', description: 'At all', answers: { 204: null } };
 const body = z.strictObject({ a: z.string() });

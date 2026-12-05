@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { wholeNumber } from '../../../../src/lib/http/wholeNumber.ts';
+import { wholeNumber } from '../../../../src/lib/http/wholeNumber.js';
 
 const limit = wholeNumber({ min: 1, max: 100 });
 

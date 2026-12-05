@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { slug } from '../../../src/database/domains.ts';
-import { slugSchema } from '../../../src/shared/schemas/stored.ts';
+import { slug } from '../../../src/database/domains.js';
+import { slugSchema } from '../../../src/shared/schemas/stored.js';
 
 describe('a slug', () => {
   test('outside its bound is refused before the database sees it', () => {

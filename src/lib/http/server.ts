@@ -11,10 +11,10 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
-import { underId } from '#src/lib/programs/requestId.ts';
-import { bodyOf } from './body.ts';
-import { describe } from './describe.ts';
-import { textOf } from './json.ts';
+import { underId } from '#src/lib/programs/requestId.js';
+import { bodyOf } from './body.js';
+import { describe } from './describe.js';
+import { textOf } from './json.js';
 import type {
   Answers,
   AnyEndpoint,
@@ -23,7 +23,7 @@ import type {
   OwnAnswer,
   Reply,
   Routes,
-} from './types.ts';
+} from './types.js';
 
 /** Declares an answer the server makes by itself: one of the statuses named, with its schema's body. */
 export const answering = <const Declared extends Answers, Cause = void>(

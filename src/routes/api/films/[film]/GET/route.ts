@@ -1,10 +1,10 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { GET } from '#src/methods.ts';
-import { filmNamed } from '#src/shared/queries/filmNamed.ts';
-import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
-import { nextScreeningOf } from './queries.ts';
-import { answerSchema, paramsSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { noSuchFilm } from '#src/shared/functions/noSuchFilm.js';
+import { GET } from '#src/methods.js';
+import { filmNamed } from '#src/shared/queries/filmNamed.js';
+import { noSuchFilmSchema } from '#src/shared/schemas/films.js';
+import { nextScreeningOf } from './queries.js';
+import { answerSchema, paramsSchema } from './schema.js';
 
 export const route = GET({
   summary: 'A film',

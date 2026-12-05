@@ -1,11 +1,11 @@
 /** The API over a database of its own. */
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { pino } from 'pino';
-import { api } from '../../src/app.ts';
-import type { Dependencies } from '../../src/types.ts';
-import { testDatabase } from './database.ts';
-import type { TestDatabase } from './database.ts';
-import { made } from './dependencies.ts';
+import { api } from '../../src/app.js';
+import type { Dependencies } from '../../src/types.js';
+import { testDatabase } from './database.js';
+import type { TestDatabase } from './database.js';
+import { made } from './dependencies.js';
 
 type Line = {
   readonly level: number;

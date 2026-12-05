@@ -1,5 +1,5 @@
-import type { Reader } from '#src/database/types.ts';
-import type { Slug } from '#src/database/types.ts';
+import type { Reader } from '#src/database/types.js';
+import type { Slug } from '#src/database/types.js';
 
 /** When a film is shown next, if a screening of it is to come. */
 export async function nextScreeningOf(

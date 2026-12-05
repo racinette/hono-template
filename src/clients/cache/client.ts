@@ -1,7 +1,7 @@
 import { createClient } from 'redis';
-import { method } from '#src/lib/clients/method.ts';
-import { keptRatingSchema } from './schema.ts';
-import type { Cache } from './types.ts';
+import { method } from '#src/lib/clients/method.js';
+import { keptRatingSchema } from './schema.js';
+import type { Cache } from './types.js';
 
 /**
  * The cache in the Redis at a URL, over one connection, which the first call opens. A call waits so long for

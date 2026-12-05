@@ -12,9 +12,9 @@ import path from 'node:path';
 import { after } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { Kysely, PGliteDialect } from 'kysely';
-import type { DB } from '../../src/database/types.gen.ts';
-import type { Database } from '../../src/database/types.ts';
-import { MIGRATIONS } from '../../src/lib/database/migrate.ts';
+import type { DB } from '../../src/database/types.gen.js';
+import type { Database } from '../../src/database/types.js';
+import { MIGRATIONS } from '../../src/lib/database/migrate.js';
 
 const INT8 = 20;
 

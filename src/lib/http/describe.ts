@@ -1,7 +1,7 @@
 import { STATUS_CODES } from 'node:http';
 import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
-import type { Answers, AnyEndpoint, Method } from './types.ts';
+import type { Answers, AnyEndpoint, Method } from './types.js';
 
 /** An answer as the description has it: what its schema says of itself, or the status's own name. */
 function response(status: string, schemas: readonly Answers[number][]) {

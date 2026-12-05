@@ -58,10 +58,10 @@ const NAMED = [
 /** What other files have of the example and of this script: a text each has once, and what is there instead. */
 const CUT: readonly (readonly [file: string, text: string, instead: string])[] =
   [
-    ['package.json', '    "init": "node scripts/init.ts",\n', ''],
+    ['package.json', '    "init": "tsx scripts/init.ts",\n', ''],
     [
       'package.json',
-      '    "test:init": "node --test test/init/init.test.ts",\n',
+      '    "test:init": "node --import tsx --test test/init/init.test.ts",\n',
       '',
     ],
     ['package.json', ' && npm run test:init', ''],
@@ -78,8 +78,8 @@ const CUT: readonly (readonly [file: string, text: string, instead: string])[] =
     ],
     [
       'src/shared/schemas/stored.ts',
-      `import { slug } from '#src/database/domains.ts';
-import type { Slug } from '#src/database/types.ts';
+      `import { slug } from '#src/database/domains.js';
+import type { Slug } from '#src/database/types.js';
 `,
       '',
     ],
@@ -189,7 +189,7 @@ const cacheSchema = z
     ],
     [
       'src/bin/shared/dependencies.ts',
-      "import { cache } from '#src/clients/cache/client.ts';\nimport { reviews } from '#src/clients/reviews/client.ts';\n",
+      "import { cache } from '#src/clients/cache/client.js';\nimport { reviews } from '#src/clients/reviews/client.js';\n",
       '',
     ],
     [
@@ -199,7 +199,7 @@ const cacheSchema = z
     ],
     [
       'src/types.ts',
-      "import type { Cache } from './clients/cache/types.ts';\nimport type { Reviews } from './clients/reviews/types.ts';\n",
+      "import type { Cache } from './clients/cache/types.js';\nimport type { Reviews } from './clients/reviews/types.js';\n",
       '',
     ],
     [
@@ -245,7 +245,7 @@ generated from \`espalier/\` and checked.
 **Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a \`before\` in
 \`src/methods.ts\` checks who may. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
 
-It needs the Node version \`package.json\` says, and Docker for the database.
+It needs the Node \`.nvmrc\` says, and Docker for the database.
 
 \`\`\`sh
 npm ci --ignore-scripts
@@ -258,7 +258,8 @@ npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
 
-\`npm run image\` builds the image of the API and its migrations, \`docker/Dockerfile\`, which a deployment runs
+\`npm run build\` writes \`dist/\`, the JavaScript of \`src/\`; everything above runs the TypeScript itself, by
+\`tsx\`. \`npm run image\` builds the image of the API and its migrations, \`docker/Dockerfile\`, which a deployment runs
 with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`.
 
 The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are

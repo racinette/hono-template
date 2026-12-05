@@ -1,12 +1,12 @@
 import type { Logger } from 'pino';
-import type { DB } from '#src/database/types.gen.ts';
-import { cache } from '#src/clients/cache/client.ts';
-import { reviews } from '#src/clients/reviews/client.ts';
-import { connect } from '#src/lib/database/connect.ts';
-import { routed } from '#src/lib/programs/traced.ts';
-import type { Metrics } from '#src/lib/programs/types.ts';
-import type { Clients, Config, Dependencies, ServeEnv } from '#src/types.ts';
-import { closeAll } from '#src/lib/programs/closeAll.ts';
+import type { DB } from '#src/database/types.gen.js';
+import { cache } from '#src/clients/cache/client.js';
+import { reviews } from '#src/clients/reviews/client.js';
+import { connect } from '#src/lib/database/connect.js';
+import { routed } from '#src/lib/programs/traced.js';
+import type { Metrics } from '#src/lib/programs/types.js';
+import type { Clients, Config, Dependencies, ServeEnv } from '#src/types.js';
+import { closeAll } from '#src/lib/programs/closeAll.js';
 
 /**
  * What the API stands on, made of what the machine sets and of the environment's settings, and what closes all of it;

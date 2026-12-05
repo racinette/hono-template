@@ -1,4 +1,4 @@
-import type { Reader } from '#src/database/types.ts';
+import type { Reader } from '#src/database/types.js';
 
 /** The time by the database's clock. */
 export const clock = (db: Reader) =>

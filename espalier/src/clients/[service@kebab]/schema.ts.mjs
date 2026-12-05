@@ -19,7 +19,7 @@ export async function lint(ctx) {
 
 export const template = createTemplate(
   () => `import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
 
 /** TODO: what it answers. */
 export const answerSchema = z

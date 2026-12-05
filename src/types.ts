@@ -1,12 +1,12 @@
 /** The types of what the API stands on, which a program makes once, gives it, and closes. */
 import type { Logger } from 'pino';
-import type { Answered } from './lib/programs/types.ts';
+import type { Answered } from './lib/programs/types.js';
 import type { z } from 'zod';
-import type { Cache } from './clients/cache/types.ts';
-import type { Reviews } from './clients/reviews/types.ts';
-import type { configSchema } from './config.ts';
-import type { Pool, Reader, Writer } from './database/types.ts';
-import type { serveEnvSchema } from './envs/serve.ts';
+import type { Cache } from './clients/cache/types.js';
+import type { Reviews } from './clients/reviews/types.js';
+import type { configSchema } from './config.js';
+import type { Pool, Reader, Writer } from './database/types.js';
+import type { serveEnvSchema } from './envs/serve.js';
 
 /** The settings of an environment, of its file in `configs/`. */
 export type Config = z.infer<typeof configSchema>;

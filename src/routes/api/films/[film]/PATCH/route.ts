@@ -1,9 +1,9 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { PATCH } from '#src/methods.ts';
-import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
-import { changeFilm } from './queries.ts';
-import { answerSchema, bodySchema, paramsSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { noSuchFilm } from '#src/shared/functions/noSuchFilm.js';
+import { PATCH } from '#src/methods.js';
+import { noSuchFilmSchema } from '#src/shared/schemas/films.js';
+import { changeFilm } from './queries.js';
+import { answerSchema, bodySchema, paramsSchema } from './schema.js';
 
 export const route = PATCH({
   summary: 'Change a film',

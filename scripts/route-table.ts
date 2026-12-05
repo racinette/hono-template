@@ -22,8 +22,8 @@ export function routeTable(folders: readonly string[]): string {
     under
       .map((folder) => `${folder.replace(/^.*\//, '')}: ${nameOf(folder)},`)
       .join('\n');
-  return `import type { Routes } from '#src/lib/http/types.ts';
-${sorted.map((folder) => `import { route as ${nameOf(folder)} } from '#src/routes/${folder}/route.ts';`).join('\n')}
+  return `import type { Routes } from '#src/lib/http/types.js';
+${sorted.map((folder) => `import { route as ${nameOf(folder)} } from '#src/routes/${folder}/route.js';`).join('\n')}
 
 export const routes = {
 ${[...paths].map(([path, under]) => `'/${path}': {\n${methods(under)}\n},`).join('\n')}

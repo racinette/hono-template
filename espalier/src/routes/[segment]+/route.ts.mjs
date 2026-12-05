@@ -132,8 +132,8 @@ export async function lint(ctx) {
     file,
     {
       values: [
-        './schema.ts',
-        './queries.ts',
+        './schema.js',
+        './queries.js',
         'src/lib/http/*',
         'src/shared/functions/*',
         'src/methods.ts',
@@ -169,10 +169,10 @@ export const template = createTemplate(({ captures }) => {
     body && 'bodySchema',
     params && 'paramsSchema',
   ].filter(Boolean);
-  return `import { reply } from '#src/lib/http/reply.ts';
-import { ${method} } from '#src/methods.ts';
-import { TODO } from './queries.ts';
-import { ${schemas.join(', ')} } from './schema.ts';
+  return `import { reply } from '#src/lib/http/reply.js';
+import { ${method} } from '#src/methods.js';
+import { TODO } from './queries.js';
+import { ${schemas.join(', ')} } from './schema.js';
 
 export const route = ${method}({
   summary: 'TODO: what it is for, in a line',

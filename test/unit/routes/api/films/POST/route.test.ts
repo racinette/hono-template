@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { slug } from '../../../../../../src/database/domains.ts';
-import { route } from '../../../../../../src/routes/api/films/POST/route.ts';
-import { asked, context } from '../../../../../support/context.ts';
-import type { Given } from '../../../../../support/context.ts';
+import { slug } from '../../../../../../src/database/domains.js';
+import { route } from '../../../../../../src/routes/api/films/POST/route.js';
+import { asked, context } from '../../../../../support/context.js';
+import type { Given } from '../../../../../support/context.js';
 
 const NOSFERATU = {
   film: slug('nosferatu'),

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import type { z } from 'zod';
-import { route } from '../../../../../../src/routes/api/films/GET/route.ts';
-import type { answerSchema } from '../../../../../../src/routes/api/films/GET/schema.ts';
-import { asked, context } from '../../../../../support/context.ts';
-import type { Given } from '../../../../../support/context.ts';
+import { route } from '../../../../../../src/routes/api/films/GET/route.js';
+import type { answerSchema } from '../../../../../../src/routes/api/films/GET/schema.js';
+import { asked, context } from '../../../../../support/context.js';
+import type { Given } from '../../../../../support/context.js';
 import {
   METROPOLIS,
   REMAKE,
   SOLARIS,
   putFilms,
-} from '../../../../../support/films.ts';
+} from '../../../../../support/films.js';
 
 describe('GET /api/films', () => {
   let given: Given;

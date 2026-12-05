@@ -1,7 +1,7 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { GET } from '#src/methods.ts';
-import { clock } from './queries.ts';
-import { answerSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { GET } from '#src/methods.js';
+import { clock } from './queries.js';
+import { answerSchema } from './schema.js';
 
 export const route = GET({
   summary: 'Whether the API answers',

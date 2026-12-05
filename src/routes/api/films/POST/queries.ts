@@ -1,5 +1,5 @@
-import type { Writer } from '#src/database/types.ts';
-import type { Body } from './types.ts';
+import type { Writer } from '#src/database/types.js';
+import type { Body } from './types.js';
 
 /**
  * Adds a film with its actors, in a transaction, and gives it back; undefined where its name is taken, and

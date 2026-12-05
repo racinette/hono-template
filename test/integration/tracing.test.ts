@@ -12,9 +12,9 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import { testDatabase } from '../support/database.ts';
-import type { TestDatabase } from '../support/database.ts';
-import { example } from '../support/dependencies.ts';
+import { testDatabase } from '../support/database.js';
+import type { TestDatabase } from '../support/database.js';
+import { example } from '../support/dependencies.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const TRACE = '0af7651916cd43dd8448eb211c80319c';
@@ -57,7 +57,13 @@ describe('the program', { timeout: 60_000 }, () => {
   ): Promise<readonly { readonly msg: string; readonly trace?: string }[]> {
     const running = spawn(
       process.execPath,
-      ['--import', './src/bin/shared/tracing.ts', 'src/bin/serve.ts'],
+      [
+        '--import',
+        'tsx',
+        '--import',
+        './src/bin/shared/tracing.ts',
+        'src/bin/serve.ts',
+      ],
       {
         cwd: root,
         env: {

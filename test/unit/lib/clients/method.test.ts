@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { method } from '../../../../src/lib/clients/method.ts';
+import { method } from '../../../../src/lib/clients/method.js';
 
 const sizeSchema = z.object({ size: z.number() });
 

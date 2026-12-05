@@ -49,9 +49,12 @@ export const importsOf = (file) =>
 /** An `import()` of what is no text: of a file nobody can name. */
 const WORKED_OUT = './a path worked out';
 
+/** A file is imported by the name it has once it is built, `.js` for `.ts`. */
+const built = (file) => file.replace(/\.js$/, '.ts');
+
 function pathOf(from, importer) {
-  if (from.startsWith('#src/')) return join(from.slice(1));
-  if (from.startsWith('.')) return join(dirname(importer), from);
+  if (from.startsWith('#src/')) return built(join(from.slice(1)));
+  if (from.startsWith('.')) return built(join(dirname(importer), from));
   return undefined;
 }
 

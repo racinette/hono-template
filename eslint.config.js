@@ -5,7 +5,12 @@ import tseslint from 'typescript-eslint';
 // Types and the language. What belongs where, and what may import what, is the espalier's (espalier/).
 export default tseslint.config(
   {
-    ignores: ['src/database/types.gen.ts', 'src/routes.gen.ts', 'node_modules'],
+    ignores: [
+      'src/database/types.gen.ts',
+      'src/routes.gen.ts',
+      'node_modules',
+      'dist',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

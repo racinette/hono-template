@@ -86,11 +86,11 @@ before(async () => {
   }
   await write(
     `${ENDPOINTS[1]}/types.ts`,
-    "import type { bodySchema } from './schema.ts';\nexport type Body = typeof bodySchema;\n",
+    "import type { bodySchema } from './schema.js';\nexport type Body = typeof bodySchema;\n",
   );
   await appendFile(
     path.join(copy, ENDPOINTS[1], 'queries.ts'),
-    "import type { Body } from './types.ts';\n",
+    "import type { Body } from './types.js';\n",
   );
   run('node_modules/.bin/espalier', 'create', `${CLIENT}/`);
   for (const shared of [...SHARED, SQL])
@@ -200,7 +200,7 @@ const BROKEN = [
     'method',
     `${EXAMPLE}/[thing]/route.ts`,
     () =>
-      "import { paramsSchema } from './schema.ts';\nexport const route = GET({ params: paramsSchema });",
+      "import { paramsSchema } from './schema.js';\nexport const route = GET({ params: paramsSchema });",
   ],
   [
     undefined,
@@ -213,13 +213,13 @@ const BROKEN = [
   [undefined, declaration(`${EXAMPLE}/[thing]`), () => declared],
   // What is shared.
   ['one-export', FUNCTION, adding('export const a = 1;')],
-  ['import', FUNCTION, importing('#src/app.ts')],
+  ['import', FUNCTION, importing('#src/app.js')],
   ['import', QUERY, importing('hono')],
   ['import', SCHEMA, importing('node:zlib')],
-  ['import', SQL, importing('#src/lib/database/connect.ts')],
-  ['import', 'src/methods.ts', importing('#src/app.ts')],
+  ['import', SQL, importing('#src/lib/database/connect.js')],
+  ['import', 'src/methods.ts', importing('#src/app.js')],
   // A client.
-  ['import', `${CLIENT}/client.ts`, importing('#src/app.ts')],
+  ['import', `${CLIENT}/client.ts`, importing('#src/app.js')],
   ['timeout', `${CLIENT}/client.ts`, putting('', ', { signal }')],
   [
     'client-method',
@@ -231,7 +231,7 @@ const BROKEN = [
   [
     'import',
     `${CLIENT}/types.ts`,
-    adding("import type * as a from '#src/types.ts';"),
+    adding("import type * as a from '#src/types.js';"),
   ],
   [
     'missing_required_file',
@@ -248,7 +248,7 @@ const BROKEN = [
   [
     'import',
     'src/shared/schemas/stored.ts',
-    importing('#src/lib/database/connect.ts'),
+    importing('#src/lib/database/connect.js'),
   ],
   [
     'shared-use',
@@ -261,10 +261,10 @@ const BROKEN = [
   [
     'import',
     'src/lib/database/connect.ts',
-    importing('#src/database/domains.ts'),
+    importing('#src/database/domains.js'),
   ],
-  ['import', 'src/database/domains.ts', importing('#src/lib/http/page.ts')],
-  ['import', 'src/app.ts', importing('#src/lib/database/migrate.ts')],
+  ['import', 'src/database/domains.ts', importing('#src/lib/http/page.js')],
+  ['import', 'src/app.ts', importing('#src/lib/database/migrate.js')],
   ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
   // Every file.
   [
@@ -278,7 +278,7 @@ const BROKEN = [
   [
     'import',
     'src/types.ts',
-    adding("import type * as a from './http/types.ts';"),
+    adding("import type * as a from './http/types.js';"),
   ],
   ['environment', 'src/lib/database/migrate.ts', adding('process.env.URL;')],
   ['environment', 'src/bin/migrate.ts', adding('process.env.URL;')],
@@ -288,14 +288,14 @@ const BROKEN = [
     'src/lib/database/connect.ts',
     adding("import { sql } from 'kysely';"),
   ],
-  ['import-path', 'src/lib/http/server.ts', importing('../http/page.ts')],
+  ['import-path', 'src/lib/http/server.ts', importing('../http/page.js')],
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
   ['migration-number', 'migrations/9999_late.sql', adding('SELECT 1;')],
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
-  ['image-program', 'docker/Dockerfile', putting('serve.js"]', 'serve.ts"]')],
+  ['image-program', 'docker/Dockerfile', putting('migrate.js"]', 'serve.js"]')],
   ['image-port', 'docker/Dockerfile', putting('EXPOSE 80', 'EXPOSE 8797')],
   ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   [
@@ -332,7 +332,7 @@ const BROKEN = [
   [
     'needs-service',
     'test/unit/app.test.ts',
-    importing('../support/database.ts'),
+    importing('../support/database.js'),
   ],
   ['mirror', 'test/unit/orders.test.ts', () => TEST],
   ['mirror', 'test/integration/clients/rules-other.test.ts', () => TEST],
@@ -363,8 +363,8 @@ const BROKEN = [
     'check-of',
     'package.json',
     putting(
-      '"routes:check": "node scripts/routes.ts"',
-      '"routes:check": "node scripts/routes.ts --check"',
+      '"routes:check": "tsx scripts/routes.ts"',
+      '"routes:check": "tsx scripts/routes.ts --check"',
     ),
   ],
   [
@@ -379,7 +379,7 @@ const BROKEN = [
   [
     'other-lint',
     'package.json',
-    putting('"lint": "espalier lint"', '"lint": "node scripts/lint.ts"'),
+    putting('"lint": "espalier lint"', '"lint": "tsx scripts/lint.ts"'),
   ],
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
   ['env', 'envs/serve.env.example', adding('HTTP_PORT=8797')],
@@ -390,7 +390,7 @@ const BROKEN = [
       "import { z } from 'zod';\nexport const reportEnvSchema = z.object({});",
   ],
   ['env', 'src/envs/report.ts', (text) => text],
-  ['env-program', 'src/bin/migrate.ts', importing('#src/envs/serve.ts')],
+  ['env-program', 'src/bin/migrate.ts', importing('#src/envs/serve.js')],
   ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
   ['unexpected_path', 'configs/notes.md', adding('')],
   [

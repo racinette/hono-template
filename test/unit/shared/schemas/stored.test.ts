@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { momentSchema } from '../../../../src/shared/schemas/stored.ts';
+import { momentSchema } from '../../../../src/shared/schemas/stored.js';
 
 describe('stored values', () => {
   test('a moment is written in UTC, and read back as it was held', () => {

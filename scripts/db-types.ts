@@ -9,8 +9,8 @@
  */
 import { sql } from 'kysely';
 import { generate, getDialect } from 'kysely-codegen';
-import { testDatabase } from '../test/support/database.ts';
-import { generated } from './generated.ts';
+import { testDatabase } from '../test/support/database.js';
+import { generated } from './generated.js';
 
 const database = await testDatabase();
 try {

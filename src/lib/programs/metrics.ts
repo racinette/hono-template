@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
-import type { Answered } from './types.ts';
+import type { Answered } from './types.js';
 
 /**
  * What a program measures of itself, in the format Prometheus reads: how long each request took, by its

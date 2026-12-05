@@ -4,7 +4,7 @@
  * where it names none, nothing is loaded and nothing traced.
  */
 import { z } from 'zod';
-import { envOf } from '#src/lib/settings/env.ts';
+import { envOf } from '#src/lib/settings/env.js';
 
 const { OTEL_EXPORTER_OTLP_ENDPOINT: collector } = envOf(
   z.object({
@@ -14,7 +14,7 @@ const { OTEL_EXPORTER_OTLP_ENDPOINT: collector } = envOf(
   process.env,
 );
 if (collector !== undefined) {
-  const { tracing } = await import('#src/lib/programs/tracing.ts');
+  const { tracing } = await import('#src/lib/programs/tracing.js');
   const sent = tracing('hono-template');
   // Before the program's own, which ends it: what is still held is sent first.
   for (const signal of ['SIGINT', 'SIGTERM'] as const)

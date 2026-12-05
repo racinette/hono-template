@@ -1,11 +1,11 @@
 /** The HTTP API: the routes over the database, as the library serves them, with what is this API's alone. */
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from 'zod';
-import type { Reader, Writer } from './database/types.ts';
-import { reply } from './lib/http/reply.ts';
-import { answering, server } from './lib/http/server.ts';
-import type { Routes } from './lib/http/types.ts';
-import { routes as own } from './routes.gen.ts';
+import type { Reader, Writer } from './database/types.js';
+import { reply } from './lib/http/reply.js';
+import { answering, server } from './lib/http/server.js';
+import type { Routes } from './lib/http/types.js';
+import { routes as own } from './routes.gen.js';
 import {
   badRequestSchema,
   internalSchema,
@@ -13,8 +13,8 @@ import {
   otherMethodSchema,
   otherTypeSchema,
   tooLargeSchema,
-} from './shared/schemas/errors.ts';
-import type { Context, Dependencies } from './types.ts';
+} from './shared/schemas/errors.js';
+import type { Context, Dependencies } from './types.js';
 
 const uncached = { 'Cache-Control': 'no-store' };
 

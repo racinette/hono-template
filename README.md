@@ -11,7 +11,7 @@ identifies anybody. Nor is there a pattern here for idempotency keys, file uploa
 
 ## Setup
 
-It needs the Node version `package.json` says, and Docker for the database and, for the example, Redis.
+It needs the Node `.nvmrc` says, and Docker for the database and, for the example, Redis.
 
 ```sh
 npm ci --ignore-scripts
@@ -51,12 +51,13 @@ what is asked over HTTP, what happens at once, and what becomes of the API while
 
 ## Deploying
 
-`npm run image` builds one image, of `docker/Dockerfile`, for the API and for its migrations. A deployment sets
+Development and the tests run the TypeScript of `src/` itself, by `tsx`; what is deployed is built,
+`npm run build`, which writes its JavaScript to `dist/`. `npm run image` builds one image, of `docker/Dockerfile`, for the API and for its migrations. A deployment sets
 `ENVIRONMENT=production`, which is `configs/production.json`, and `DATABASE_URL`, and runs the migrations before
 the API:
 
 ```sh
-docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template src/bin/migrate.ts
+docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template dist/bin/migrate.js
 docker run --env ENVIRONMENT=production --env DATABASE_URL=... --publish 8797:8797 hono-template
 ```
 

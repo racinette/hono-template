@@ -30,7 +30,7 @@ export async function lint(ctx) {
     await sourceOf(ctx),
     {
       values: ['src/shared/**', 'src/database/domains.ts'],
-      types: ['./types.ts', 'src/database/types.ts', 'src/lib/http/types.ts'],
+      types: ['./types.js', 'src/database/types.ts', 'src/lib/http/types.ts'],
       packages: ['kysely'],
     },
     'A query is of the database, what is shared, and the types of its endpoint.',
@@ -39,7 +39,7 @@ export async function lint(ctx) {
 
 export const template = createTemplate(({ captures }) => {
   const given = methodOf(captures) === 'GET' ? 'Reader' : 'Writer';
-  return `import type { ${given} } from '#src/database/types.ts';
+  return `import type { ${given} } from '#src/database/types.js';
 
 // TODO: what it asks. A name that says what comes back, such as itemsOf(db, order), or what is done.
 export const TODO = (db: ${given}) => db.selectFrom('TODO');

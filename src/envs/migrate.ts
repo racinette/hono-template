@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { environmentSchema } from '#src/lib/settings/env.ts';
+import { environmentSchema } from '#src/lib/settings/env.js';
 
 /** The migrations': `npm run migrate`. */
 export const migrateEnvSchema = z.object({

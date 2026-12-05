@@ -6,7 +6,7 @@ import { Socket } from 'node:net';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import type { Logger } from 'pino';
-import type { Database } from './types.ts';
+import type { Database } from './types.js';
 
 const INT8_ARRAY = 1016;
 const types = new pg.TypeOverrides();

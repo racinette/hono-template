@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { envOf, environmentSchema } from '../../../../src/lib/settings/env.ts';
+import { envOf, environmentSchema } from '../../../../src/lib/settings/env.js';
 
 const schema = z.object({ ENVIRONMENT: environmentSchema, A_URL: z.url() });
 

@@ -1,4 +1,4 @@
-import { jsonOf } from './json.ts';
+import { jsonOf } from './json.js';
 
 /**
  * The JSON a request has for its body; or why it has none: it is of another type, it is longer than so many

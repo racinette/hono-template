@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { cursorOf } from '../../../../src/lib/http/cursor.ts';
-import { momentSchema } from '../../../../src/shared/schemas/stored.ts';
+import { cursorOf } from '../../../../src/lib/http/cursor.js';
+import { momentSchema } from '../../../../src/shared/schemas/stored.js';
 
 const cursorSchema = cursorOf(z.object({ at: momentSchema, name: z.string() }));
 const textOf = (json: string) => Buffer.from(json).toString('base64url');

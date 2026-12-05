@@ -1,8 +1,8 @@
 /** What the endpoints of the films have alike. */
 import { z } from 'zod';
-import type { JsonSchema, UrlSchema } from '#src/lib/http/types.ts';
-import { errorNamed } from '#src/shared/schemas/errors.ts';
-import { slugSchema } from '#src/shared/schemas/stored.ts';
+import type { JsonSchema, UrlSchema } from '#src/lib/http/types.js';
+import { errorNamed } from '#src/shared/schemas/errors.js';
+import { slugSchema } from '#src/shared/schemas/stored.js';
 
 export const filmNameSchema = slugSchema.describe(
   'The name the film has in URLs. It never changes.',

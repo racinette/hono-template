@@ -1,9 +1,9 @@
-import { reply } from '#src/lib/http/reply.ts';
-import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { DELETE } from '#src/methods.ts';
-import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
-import { removeFilm } from './queries.ts';
-import { paramsSchema } from './schema.ts';
+import { reply } from '#src/lib/http/reply.js';
+import { noSuchFilm } from '#src/shared/functions/noSuchFilm.js';
+import { DELETE } from '#src/methods.js';
+import { noSuchFilmSchema } from '#src/shared/schemas/films.js';
+import { removeFilm } from './queries.js';
+import { paramsSchema } from './schema.js';
 
 export const route = DELETE({
   summary: 'Take a film out',

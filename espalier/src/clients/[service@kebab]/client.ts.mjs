@@ -79,7 +79,7 @@ function requireMethods(ctx, file, client) {
   if (given.length === 0 || !given.every(ts.isObjectLiteralExpression))
     return report(ctx, client.node, 'client-method', how);
   const schemas = importsOf(file)
-    .filter(({ from }) => from === './schema.ts')
+    .filter(({ from }) => from === './schema.js')
     .flatMap(({ node }) => [
       ...(node.importClause?.namedBindings?.elements ?? []),
     ])
@@ -116,8 +116,8 @@ export async function lint(ctx) {
     ctx,
     file,
     {
-      values: ['./schema.ts', 'src/lib/clients/method.ts'],
-      types: ['./types.ts'],
+      values: ['./schema.js', 'src/lib/clients/method.ts'],
+      types: ['./types.js'],
     },
     'A client is of its service alone.',
   );
@@ -134,9 +134,9 @@ export async function lint(ctx) {
 export const template = createTemplate(({ captures }) => {
   const name = nameOf(captures);
   const type = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  return `import { method } from '#src/lib/clients/method.ts';
-import { answerSchema } from './schema.ts';
-import type { ${type} } from './types.ts';
+  return `import { method } from '#src/lib/clients/method.js';
+import { answerSchema } from './schema.js';
+import type { ${type} } from './types.js';
 
 /** TODO: what it is, and how long an answer is waited for. */
 export const ${name} = ({

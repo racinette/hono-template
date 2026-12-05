@@ -1,4 +1,4 @@
-import type { metrics } from './metrics.ts';
+import type { metrics } from './metrics.js';
 
 /** What a request was answered with, and how soon: its route is its path as the folders write it, not as it was asked. */
 export type Answered = {

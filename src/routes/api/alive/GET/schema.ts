@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/lib/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
 
 export const answerSchema = z
   .object({

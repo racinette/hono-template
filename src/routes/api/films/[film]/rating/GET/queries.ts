@@ -1,4 +1,4 @@
-import type { Reader, Slug } from '#src/database/types.ts';
+import type { Reader, Slug } from '#src/database/types.js';
 
 /** What the critics know a film by, if there is one of the name. */
 export const billedAs = (db: Reader, film: Slug) =>

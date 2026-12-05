@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { sql } from 'kysely';
-import { migrate } from '../../src/lib/database/migrate.ts';
-import { testDatabase } from '../support/database.ts';
-import type { TestDatabase } from '../support/database.ts';
+import { migrate } from '../../src/lib/database/migrate.js';
+import { testDatabase } from '../support/database.js';
+import type { TestDatabase } from '../support/database.js';
 
 describe('the schema', () => {
   let database: TestDatabase;

@@ -1,8 +1,8 @@
-import type { JsonSchema } from '#src/lib/http/types.ts';
-import { filmSchema } from '#src/shared/schemas/films.ts';
-import { momentSchema } from '#src/shared/schemas/stored.ts';
+import type { JsonSchema } from '#src/lib/http/types.js';
+import { filmSchema } from '#src/shared/schemas/films.js';
+import { momentSchema } from '#src/shared/schemas/stored.js';
 
-export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.ts';
+export { filmParamsSchema as paramsSchema } from '#src/shared/schemas/films.js';
 
 export const answerSchema = filmSchema
   .unwrap()

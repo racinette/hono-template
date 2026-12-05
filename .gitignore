@@ -1,4 +1,7 @@
 node_modules/
 
+# Written by `npm run build`.
+dist/
+
 # What the programs read of their environment on this machine.
 envs/*.env

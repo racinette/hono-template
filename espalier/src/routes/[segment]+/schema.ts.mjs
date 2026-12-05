@@ -20,7 +20,7 @@ answer where it went well. An error only this endpoint has is here too, named by
 
 A value the database holds is a codec of \`shared/schemas/stored.ts\`, so the route gives the rows as they were
 read. What another endpoint has too is in \`shared/schemas/\`, and given on under the name it has here:
-\`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts'\`.
+\`export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js'\`.
 
 A query is of \`z.strictObject\` too, and what a parameter is where it is left out is said here, by
 \`.default(...)\`, so the handler always has it and the API's description says it. A number is a
@@ -205,7 +205,7 @@ export const template = createTemplate(({ captures }) => {
   const forms = [answers && 'JsonSchema', ofUrl && 'UrlSchema'].filter(Boolean);
   const parts = [
     `import { z } from 'zod';
-import type { ${forms.join(', ')} } from '#src/lib/http/types.ts';
+import type { ${forms.join(', ')} } from '#src/lib/http/types.js';
 `,
   ];
   if (ofUrl)

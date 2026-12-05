@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { z } from 'zod';
-import { reviews } from '../../../src/clients/reviews/client.ts';
-import { reviewsStandIn } from '../../support/reviews.ts';
-import type { StandIn } from '../../support/reviews.ts';
+import { reviews } from '../../../src/clients/reviews/client.js';
+import { reviewsStandIn } from '../../support/reviews.js';
+import type { StandIn } from '../../support/reviews.js';
 
 const METROPOLIS = { title: 'Metropolis', year: 1927 };
 

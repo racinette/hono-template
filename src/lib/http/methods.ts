@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { canonicalUrl } from './canonical.ts';
-import { reply } from './reply.ts';
+import { canonicalUrl } from './canonical.js';
+import { reply } from './reply.js';
 import type {
   Answers,
   Before,
@@ -11,7 +11,7 @@ import type {
   Method,
   Reply,
   UrlSchema,
-} from './types.ts';
+} from './types.js';
 
 /** What any GET may be answered with instead of being handled. */
 const moves = { 301: null };

@@ -1,4 +1,4 @@
-import { reply } from '#src/lib/http/reply.ts';
+import { reply } from '#src/lib/http/reply.js';
 
 /** The answer where no film has the name a path gives. */
 export const noSuchFilm = reply(404, {
