@@ -22,9 +22,10 @@ export async function lint(ctx) {
         'src/config.ts',
         'src/database/types.ts',
         'src/envs/*.ts',
+        'src/lib/programs/types.ts',
       ],
       packages: ['pino', 'zod'],
     },
-    'It is of the connection, the log, the clients and the settings, each by its type.',
+    'It is of the connection, the log, the clients, the settings and what a program measures, each by its type.',
   );
 }

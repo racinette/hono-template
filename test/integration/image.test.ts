@@ -102,7 +102,6 @@ describe('the image', { timeout: 300_000 }, () => {
   test('runs the migrations, which the database has already', () => {
     const said = done(
       ...run({ DATABASE_URL: database.url }, '--rm', IMAGE),
-      'node',
       'src/bin/migrate.ts',
     );
     assert.match(said, /The database is at the latest migration\./);

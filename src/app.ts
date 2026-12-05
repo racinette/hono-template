@@ -23,7 +23,7 @@ export function api(
   /** The project's own, where this is left out: a test may have others. */
   routes: Routes<Context<Reader>, Context<Writer>> = own,
 ): OpenAPIHono {
-  const { mostBodyBytes, ...given } = dependencies;
+  const { mostBodyBytes, answered, ...given } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -82,5 +82,6 @@ export function api(
     ),
     headers: [],
     log: given.log,
+    ...(answered && { answered }),
   });
 }

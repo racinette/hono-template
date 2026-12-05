@@ -3,17 +3,21 @@ import type { DB } from '#src/database/types.gen.ts';
 import { cache } from '#src/clients/cache/client.ts';
 import { reviews } from '#src/clients/reviews/client.ts';
 import { connect } from '#src/lib/database/connect.ts';
+import { routed } from '#src/lib/programs/traced.ts';
+import type { Metrics } from '#src/lib/programs/types.ts';
 import type { Clients, Config, Dependencies, ServeEnv } from '#src/types.ts';
 import { closeAll } from '#src/lib/programs/closeAll.ts';
 
 /**
- * What the API stands on, made of what the machine sets and of the environment's settings, and what closes all of it. Nothing connects until it is
+ * What the API stands on, made of what the machine sets and of the environment's settings, and what closes all of it;
+ * measured where it is given what measures. Nothing connects until it is
  * first asked, so the API starts without any of them.
  */
 export function dependenciesOf(
   env: ServeEnv,
   config: Config,
   log: Logger,
+  measured?: Metrics,
 ): {
   readonly dependencies: Dependencies;
   readonly close: () => Promise<void>;
@@ -23,6 +27,25 @@ export function dependenciesOf(
     log,
     max: database.pool,
     longestSilenceMs: database.silenceMs,
+    ...(measured && {
+      counted: ({ open, idle, waiting }) => {
+        measured.counted(
+          'db_pool_connections',
+          'Connections to the database that are open.',
+          open,
+        );
+        measured.counted(
+          'db_pool_idle_connections',
+          'Connections to the database that are open and not in use.',
+          idle,
+        );
+        measured.counted(
+          'db_pool_waiting',
+          'Queries waiting for a connection to the database to be free.',
+          waiting,
+        );
+      },
+    }),
   });
   const clients: Clients = {
     cache: cache({ url: env.CACHE_URL, ...config.cache }),
@@ -32,6 +55,10 @@ export function dependenciesOf(
     dependencies: {
       log,
       db,
+      answered: (request) => {
+        routed(request);
+        measured?.answered(request);
+      },
       mostBodyBytes: http.mostBodyBytes,
       ...clients,
     },

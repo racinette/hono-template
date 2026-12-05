@@ -56,13 +56,24 @@ what is asked over HTTP, what happens at once, and what becomes of the API while
 the API:
 
 ```sh
-docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template node src/bin/migrate.ts
+docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template src/bin/migrate.ts
 docker run --env ENVIRONMENT=production --env DATABASE_URL=... --publish 8797:8797 hono-template
 ```
 
 Which users the database has is the deployment's to say: the migrations need one that may change the schema,
 and the API one that reads and writes rows. `/api/alive` says that the program answers and `/api/status` that
-its database does. Every answer has the id of its request in `X-Request-Id`, which each line of the log has too.
+its database does.
+
+What it says of itself is of three kinds, none of which names who reads it:
+
+- **The log** is JSON lines on stdout: one for each request once it is answered, with its route, its status and how
+  long it took, and each line with the id of its request, which the answer has in `X-Request-Id`.
+- **The metrics** are served in the format Prometheus reads, at `/metrics` on the port `metrics.port` of the
+  configuration, which is another than the API's: how long requests take, by route and status, the connections
+  to the database, and the process.
+- **The traces** are sent where `OTEL_EXPORTER_OTLP_ENDPOINT` names an OpenTelemetry collector, over HTTP: a span
+  for each request, each query and each request of another service. Without it nothing is traced, and nothing of
+  it is loaded. Each line of the log then has the id of its trace too.
 
 ## Settings
 

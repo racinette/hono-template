@@ -72,6 +72,8 @@ const odd = declared(
 );
 
 const errors: { readonly err?: unknown }[] = [];
+const answered: object[] = [];
+const measured: object[] = [];
 const serving = (routes: Routes<object, object>) =>
   server({
     info: { title: 'Odd', version: '1', description: '' },
@@ -90,8 +92,13 @@ const serving = (routes: Routes<object, object>) =>
     unknownPath: answering({ 421: null }, () => reply(421, null)),
     thrown: answering({ 500: z.literal('sorry') }, () => reply(500, 'sorry')),
     headers: ['X-Own'],
+    answered: (request) => {
+      measured.push(request);
+    },
     log: {
-      debug: () => undefined,
+      info: (details) => {
+        answered.push(details);
+      },
       error: (details) => {
         errors.push(details);
       },
@@ -129,6 +136,26 @@ const ask = async (
 };
 
 describe('the library', () => {
+  test('a request is logged once it is answered, and measured, by its route and no parameter of it', async () => {
+    answered.length = 0;
+    measured.length = 0;
+    await ask('/api/odd/1');
+    await ask('/api/odd/1', { method: 'POST' });
+    await ask('/api/nowhere');
+    const expected = [
+      { method: 'GET', route: '/api/odd/{way}', status: 204 },
+      { method: 'POST', route: '/api/odd/{way}', status: 405 },
+      { method: 'GET', route: 'none', status: 421 },
+    ];
+    assert.partialDeepStrictEqual(measured, expected);
+    assert.partialDeepStrictEqual(answered, [
+      { ...expected[0], path: '/api/odd/1' },
+      { ...expected[1], path: '/api/odd/1' },
+      { ...expected[2], path: '/api/nowhere' },
+    ]);
+    assert.ok(measured.every((each) => 'ms' in each));
+  });
+
   test('a request is answered under an id, its own or a new one, which its handler has, and an answer of the server’s own too', async () => {
     const withId = (path: string, id?: string) =>
       app.request(

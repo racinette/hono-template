@@ -226,11 +226,12 @@ a rule says what is allowed, in its own module.
 `npm run image` builds it: Node of one exact version, the packages the API runs with and no other, and
 `configs/`, `migrations/` and `src/` as they are, since Node runs the TypeScript itself. It runs as the user
 `node`, never as root, and by default it is the API; the migrations are the same image with
-`node src/bin/migrate.ts`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
+`src/bin/migrate.ts`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
 migrations as a user that may change the schema and the API as one that may not.
 
 It has no setting and no address: a deployment says `ENVIRONMENT`, the file of `configs/` it runs by, and
-what `src/envs/` says of each program. The port it exposes is that of `configs/production.json`.
+what `src/envs/` says of each program. With `OTEL_EXPORTER_OTLP_ENDPOINT` it traces what it does, to the
+collector that names. The port it exposes is that of `configs/production.json`.
 `test/integration/image.test.ts` builds it and asks what it serves.
 
 Its Node is the one the workflow verifies on, `node-version` of `.github/workflows/verify.yml`, and one

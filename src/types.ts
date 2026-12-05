@@ -1,5 +1,6 @@
 /** The types of what the API stands on, which a program makes once, gives it, and closes. */
 import type { Logger } from 'pino';
+import type { Answered } from './lib/programs/types.ts';
 import type { z } from 'zod';
 import type { Cache } from './clients/cache/types.ts';
 import type { Reviews } from './clients/reviews/types.ts';
@@ -30,6 +31,8 @@ export type Context<Db extends Reader> = Shared & { readonly db: Pool<Db> };
 /** What the API is given, to give each handler its own of it. */
 export type Dependencies = Shared & {
   readonly db: Pool<Writer>;
+  /** Told of each request once it is answered, where the program measures them. */
+  readonly answered?: (request: Answered) => void;
   /** The most bytes a body has. */
   readonly mostBodyBytes: number;
 };

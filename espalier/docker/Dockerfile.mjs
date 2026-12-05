@@ -3,11 +3,12 @@ export const guidance = `
 \`npm run image\` builds it: Node of one exact version, the packages the API runs with and no other, and
 \`configs/\`, \`migrations/\` and \`src/\` as they are, since Node runs the TypeScript itself. It runs as the user
 \`node\`, never as root, and by default it is the API; the migrations are the same image with
-\`node src/bin/migrate.ts\`, run before it. Each is given its own \`DATABASE_URL\`, so a deployment may run the
+\`src/bin/migrate.ts\`, run before it. Each is given its own \`DATABASE_URL\`, so a deployment may run the
 migrations as a user that may change the schema and the API as one that may not.
 
 It has no setting and no address: a deployment says \`ENVIRONMENT\`, the file of \`configs/\` it runs by, and
-what \`src/envs/\` says of each program. The port it exposes is that of \`configs/production.json\`.
+what \`src/envs/\` says of each program. With \`OTEL_EXPORTER_OTLP_ENDPOINT\` it traces what it does, to the
+collector that names. The port it exposes is that of \`configs/production.json\`.
 \`test/integration/image.test.ts\` builds it and asks what it serves.
 
 Its Node is the one the workflow verifies on, \`node-version\` of \`.github/workflows/verify.yml\`, and one
@@ -38,11 +39,15 @@ export async function lint({ read, emit }) {
       message:
         'It has the packages of package-lock.json that the API runs with, and no other: `npm ci --omit=dev --ignore-scripts`.',
     });
-  if (said('CMD').at(-1) !== '["node", "src/bin/serve.ts"]')
+  if (
+    said('ENTRYPOINT').at(-1) !==
+      '["node", "--import", "./src/bin/shared/tracing.ts"]' ||
+    said('CMD').at(-1) !== '["src/bin/serve.ts"]'
+  )
     emit({
       code: 'image-program',
       message:
-        'By default it is the API: `CMD ["node", "src/bin/serve.ts"]`. The migrations are run by naming their program.',
+        'It runs a program with what traces it, `ENTRYPOINT ["node", "--import", "./src/bin/shared/tracing.ts"]`, and by default the API, `CMD ["src/bin/serve.ts"]`. The migrations are run by naming their program.',
     });
   const [, node, major] = /^node:((\d+)\.\d+\.\d+)/.exec(from ?? '') ?? [];
   if (node !== undefined) {

@@ -51,6 +51,7 @@ const NAMED = [
   'package-lock.json',
   'package.json',
   'src/app.ts',
+  'src/bin/shared/tracing.ts',
   'src/lib/programs/log.ts',
 ];
 

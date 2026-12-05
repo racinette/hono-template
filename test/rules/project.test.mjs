@@ -178,7 +178,16 @@ test('the image is of one Node, runs the API as another user than root, and is s
       '',
       /^It has the packages of package-lock\.json that the API runs with/,
     ],
-    ['src/bin/serve.ts', 'src/bin/migrate.ts', /^By default it is the API/],
+    [
+      '["src/bin/serve.ts"]',
+      '["src/bin/migrate.ts"]',
+      /^It runs a program with what traces it/,
+    ],
+    [
+      '"--import", "./src/bin/shared/tracing.ts"',
+      '"src/bin/serve.ts"',
+      /^It runs a program with what traces it/,
+    ],
     [
       'EXPOSE 8797',
       'EXPOSE 80',

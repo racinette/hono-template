@@ -1,6 +1,7 @@
 {
   "logLevel": "info",
   "http": { "host": "127.0.0.1", "port": 8797, "mostBodyBytes": 100000 },
+  "metrics": { "host": "127.0.0.1", "port": 9464 },
   "database": { "pool": 20, "silenceMs": 15000 },
   "reviews": { "timeoutMs": 2000 },
   "cache": { "timeoutMs": 500, "keptSeconds": 300 }

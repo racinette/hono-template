@@ -2,7 +2,8 @@
  * The server of an API's endpoints under /api/: each request's parameters and body read by their schemas,
  * its answer written by the schema of its status, a GET's with an ETag, all of it described at
  * /api/openapi.json, which Swagger UI shows at /api/docs. Each request is answered under an id, its own
- * `X-Request-Id` or a new one, which the answer has in that header and the log in every line of it. What it must answer by itself it answers as
+ * `X-Request-Id` or a new one, which the answer has in that header and the log in every line of it, and
+ * is logged once it is answered, with its route and how long it took. What it must answer by itself it answers as
  * the API says.
  */
 import { OpenAPIHono } from '@hono/zod-openapi';
@@ -59,8 +60,16 @@ export function server<
   readonly thrown: OwnAnswer<void>;
   /** The API's own headers, which a page of another origin may read and a 304 keeps. */
   readonly headers: readonly string[];
+  /** Told of each request once it is answered, as a program that measures them would be. */
+  readonly answered?: (request: {
+    readonly method: string;
+    /** The path as its folders write it, `{name}` a parameter; `none` where it is no endpoint's. */
+    readonly route: string;
+    readonly status: number;
+    readonly ms: number;
+  }) => void;
   readonly log: {
-    readonly debug: (details: object, message: string) => void;
+    readonly info: (details: object, message: string) => void;
     readonly error: (details: object, message: string) => void;
   };
 }): OpenAPIHono {
@@ -84,7 +93,10 @@ export function server<
     await next();
     const ms = Math.round(performance.now() - started);
     const { method, path } = c.req;
-    log.debug({ method, path, status: c.res.status, ms }, 'answered');
+    const { status } = c.res;
+    const route = routeOf.get(c.req.raw) ?? 'none';
+    log.info({ method, route, path, status, ms }, 'answered');
+    options.answered?.({ method, route, status, ms });
   });
   // Any origin may ask, which is right only while no cookie says who does: then a page of any site could
   // ask in the name of whoever looks at it.
@@ -129,6 +141,7 @@ export function server<
     const { params, query } = endpoint;
     const read = { ...described, hide: true, request: { params, query } };
     app.openapi(read, async (c) => {
+      routeOf.set(c.req.raw, path);
       let body: unknown = null;
       if (endpoint.body !== null) {
         const found = await bodyOf(c.req.raw, mostBytes);
@@ -163,9 +176,10 @@ export function server<
     if (GET !== undefined) serve(path, GET, given.reading);
     for (const each of Object.values(writes)) serve(path, each, given.writing);
     const methods = [...(GET ? ['GET', 'HEAD'] : []), ...Object.keys(writes)];
-    app.all(path.replaceAll(/\{(\w+)\}/g, ':$1'), () =>
-      send(otherMethod.answers, otherMethod.read(methods)),
-    );
+    app.all(path.replaceAll(/\{(\w+)\}/g, ':$1'), (c) => {
+      routeOf.set(c.req.raw, path);
+      return send(otherMethod.answers, otherMethod.read(methods));
+    });
   }
   app.doc31('/api/openapi.json', { openapi: '3.1.0', info: options.info });
   app.get('/api/docs', swaggerUI({ url: '/api/openapi.json' }));
@@ -179,6 +193,9 @@ export function server<
 }
 
 const REQUEST_ID = 'X-Request-Id';
+
+/** The route each request was an endpoint's, by the request. */
+const routeOf = new WeakMap<Request, string>();
 
 const notJson = new z.ZodError([
   {

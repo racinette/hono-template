@@ -1,8 +1,9 @@
 import { pino } from 'pino';
 import type { Logger } from 'pino';
 import { requestId } from './requestId.ts';
+import { traceId } from './traced.ts';
 
-/** JSON lines to stdout, each with the id of the request it was logged for, where it was for one. */
+/** JSON lines to stdout, each with the id of the request it was logged for, where it was for one, and of its trace, where it is traced. */
 export const logger = (level: string): Logger =>
   pino({
     level,
@@ -10,6 +11,10 @@ export const logger = (level: string): Logger =>
     formatters: { level: (label) => ({ level: label }) },
     mixin: () => {
       const request = requestId();
-      return request === undefined ? {} : { request };
+      const trace = traceId();
+      return {
+        ...(request !== undefined && { request }),
+        ...(trace !== undefined && { trace }),
+      };
     },
   });

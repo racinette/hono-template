@@ -109,7 +109,7 @@ handler has each without its `close`. `Config` and `ServeEnv` are what the schem
 Each path matching `{app,methods,types}.ts` or
 `{lib/http,routes,shared}/**/*.ts` under `src/` must follow this rule.
 
-`bin/shared/dependencies.ts` makes what the API stands on, once, of its configuration: the two pools and a
+`bin/shared/dependencies.ts` makes what the API stands on, once, of its configuration: the pool and a
 client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
 Nothing in `routes/`, `shared/` or `lib/http/` calls `fetch` or connects to anything, and each names the few
 packages it may import: one that connects is for `src/clients/`.

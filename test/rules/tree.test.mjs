@@ -295,7 +295,7 @@ const BROKEN = [
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
-  ['image-program', 'docker/Dockerfile', putting('serve.js', 'serve.ts')],
+  ['image-program', 'docker/Dockerfile', putting('serve.js"]', 'serve.ts"]')],
   ['image-port', 'docker/Dockerfile', putting('EXPOSE 80', 'EXPOSE 8797')],
   ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   [

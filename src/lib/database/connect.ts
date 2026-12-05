@@ -57,6 +57,7 @@ export const connect = <Tables>(
     log,
     max = 4,
     longestSilenceMs,
+    counted,
   }: {
     readonly log: Pick<Logger, 'warn'>;
     readonly max?: number;
@@ -65,6 +66,15 @@ export const connect = <Tables>(
      * this is left out. Longer than the pool keeps an idle connection, ten seconds.
      */
     readonly longestSilenceMs?: number;
+    /** Given what counts the pool's connections, for a program that measures them. */
+    readonly counted?: (counts: {
+      /** Those open, in use or not. */
+      readonly open: () => number;
+      /** Those open that nothing uses. */
+      readonly idle: () => number;
+      /** What waits for one to be free. */
+      readonly waiting: () => number;
+    }) => void;
   },
 ): Database<Tables> => {
   const pool = new pg.Pool({
@@ -88,5 +98,10 @@ export const connect = <Tables>(
   });
   // The pool repeats those of its idle connections, which are logged by now.
   pool.on('error', () => undefined);
+  counted?.({
+    open: () => pool.totalCount,
+    idle: () => pool.idleCount,
+    waiting: () => pool.waitingCount,
+  });
   return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }) });
 };

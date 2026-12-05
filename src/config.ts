@@ -22,6 +22,23 @@ const httpSchema = z
   .readonly()
   .describe('How the API is served.');
 
+const metricsSchema = z
+  .strictObject({
+    host: z.string().min(1).describe('The address the metrics are served on.'),
+    port: z
+      .number()
+      .int()
+      .min(0)
+      .max(65535)
+      .describe(
+        'The port they are served on, at /metrics: another than the API’s, so that who may ask the API need not be who may read them. 0 is any that is free.',
+      ),
+  })
+  .readonly()
+  .describe(
+    'How the program’s metrics are served, for Prometheus or what reads as it does.',
+  );
+
 const databaseSchema = z
   .strictObject({
     pool: z.number().int().positive().describe('Connections held at most.'),
@@ -69,6 +86,7 @@ export const configSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .describe('The least of what is logged.'),
     http: httpSchema,
+    metrics: metricsSchema,
     database: databaseSchema,
     reviews: reviewsSchema,
     cache: cacheSchema,
