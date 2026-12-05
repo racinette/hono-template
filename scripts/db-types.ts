@@ -35,7 +35,7 @@ try {
 
   const dialect = getDialect('postgres');
   const db = await dialect.introspector.connect({
-    connectionString: database.adminUrl,
+    connectionString: database.url,
     dialect,
   });
   let code: string;
@@ -60,7 +60,7 @@ try {
   } finally {
     await db.destroy();
   }
-  await generated('database/types', 'db:types', code);
+  await generated('src/database/types.gen.ts', 'db:types', code);
 } finally {
   await database.drop();
 }

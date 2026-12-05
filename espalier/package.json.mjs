@@ -2,7 +2,8 @@ export const description = 'the commands and the dependencies';
 export const guidance = `
 Every script that checks or tests is part of \`verify\`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
-\`check\`, which \`verify\` begins with and the commit hook runs. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
+\`check\`, which \`verify\` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
+is in their own process, \`@electric-sql/pglite\`, whose version is the one that has the PostgreSQL of \`compose.yaml\`. A script that ends in \`:check\` is the one it is named for with \`--check\`, for \`--write\` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated \`AGENTS.md\` files depend on that of \`espalier\`.
 `;
 
@@ -16,7 +17,7 @@ const runs = (scripts, name) =>
 
 const CHECKS = /^(lint|typecheck|test)(:|$)|:check$/;
 // These ask the database.
-const OF_THE_DATABASE = ['db:types:check', 'test:api', 'test:db', 'test:init'];
+const OF_THE_DATABASE = ['db:types:check', 'test:integration', 'test:init'];
 
 export async function lint({ read, emit }) {
   const { scripts, dependencies, devDependencies } = JSON.parse(await read());
@@ -30,6 +31,18 @@ export async function lint({ read, emit }) {
         code: 'unchecked',
         message: `check does not run ${name}, so a commit that breaks it goes through.`,
       });
+  for (const [name, command] of Object.entries(scripts)) {
+    const [, writes] = /^(.+):check$/.exec(name) ?? [];
+    const written = scripts[writes] ?? '';
+    const checking = written.includes(' --write')
+      ? written.replace(' --write', ' --check')
+      : `${written} --check`;
+    if (writes !== undefined && command !== checking)
+      emit({
+        code: 'check-of',
+        message: `${name} is what ${writes} runs, with --check, so that it finds stale what ${writes} would write: "${checking}".`,
+      });
+  }
   if (scripts.lint !== 'node scripts/lint.ts')
     emit({
       code: 'other-lint',

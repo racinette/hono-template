@@ -16,10 +16,13 @@
     "migrate": "node --env-file-if-exists=envs/migrate.env src/bin/migrate.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
+    "image": "docker build --file docker/Dockerfile --tag hono-template .",
     "db:types": "node scripts/db-types.ts",
     "db:types:check": "node scripts/db-types.ts --check",
     "routes": "node scripts/routes.ts",
     "routes:check": "node scripts/routes.ts --check",
+    "openapi": "node scripts/openapi.ts",
+    "openapi:check": "node scripts/openapi.ts --check",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json",
@@ -28,13 +31,13 @@
     "lint:code": "eslint . --max-warnings 0",
     "guidance": "espalier build",
     "guidance:check": "espalier build --check",
-    "test": "node --test test/unit/*.test.ts",
+    "test": "node --test --test-isolation=none --test-timeout=60000 \"test/unit/**/*.test.ts\" \"test/scripts/*.test.ts\"",
     "test:rules": "node --test --test-isolation=none test/rules/*.test.mjs",
-    "test:db": "node --test --test-concurrency=1 test/db/*.test.ts",
-    "test:api": "node --test --test-concurrency=1 test/api/*.test.ts",
+    "test:integration": "node --test --test-concurrency=1 \"test/integration/**/*.test.ts\"",
+    "untested": "node scripts/untested.ts",
     "test:init": "node --test test/init/init.test.ts",
-    "check": "npm run routes:check && npm run lint && npm run guidance:check && npm run fmt:check && npm run test:rules && npm run typecheck && npm run lint:code && npm run test",
-    "verify": "npm run check && npm run db:up && npm run db:types:check && npm run test:db && npm run test:api && npm run test:init"
+    "check": "npm run routes:check && npm run openapi:check && npm run lint && npm run guidance:check && npm run fmt:check && npm run test:rules && npm run typecheck && npm run lint:code && npm run test",
+    "verify": "npm run check && npm run db:up && npm run db:types:check && npm run test:integration && npm run test:init"
   },
   "prettier": {
     "singleQuote": true
@@ -51,6 +54,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.17",
     "@eslint/js": "10.0.1",
     "@types/node": "25.9.9",
     "@types/pg": "8.23.1",

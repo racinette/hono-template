@@ -39,6 +39,8 @@ const ENDPOINTS = [
   `${EXAMPLE}/[thing]/PATCH`,
   `${EXAMPLE}/[thing]/DELETE`,
 ];
+const testOf = (endpoint) =>
+  `test/unit/${endpoint.slice('src/'.length)}/route.test.ts`;
 const SHARED = ['functions', 'queries', 'schemas'].map(
   (kind) => `src/shared/${kind}/rulesExample.ts`,
 );
@@ -80,6 +82,7 @@ before(async () => {
         path.join(copy, endpoint, 'route.ts'),
         `import '#${shared}';\n`,
       );
+    run('node_modules/.bin/espalier', 'create', testOf(endpoint));
   }
   await write(
     `${ENDPOINTS[1]}/types.ts`,
@@ -118,6 +121,9 @@ const putting = (to, from) => (text) => {
   return text.replace(from, to);
 };
 const gone = () => undefined;
+const same = (text) => text;
+const TEST =
+  "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('is one', () => { assert.ok(1); });\n";
 
 const [LIST, CHANGE, REMOVE] = ENDPOINTS;
 const [FUNCTION, QUERY, SCHEMA] = SHARED;
@@ -129,12 +135,22 @@ const BROKEN = [
   ['one-export', `${LIST}/route.ts`, adding('export const a = 1;')],
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
+  [
+    'write-in-with',
+    `${LIST}/queries.ts`,
+    adding("const moved = (db) => db.with('a', (qb) => qb.deleteFrom('b'));"),
+  ],
   ['coerce', `${LIST}/schema.ts`, adding('const limit = z.coerce.number();')],
   ['object-kind', `${LIST}/schema.ts`, adding('const e = itemSchema.strip();')],
   [
     'refined',
     `${LIST}/schema.ts`,
     adding('const f = itemSchema.refine(isOne).partial();'),
+  ],
+  [
+    'one-way',
+    `${LIST}/schema.ts`,
+    adding('const g = z.string().transform(isOne);'),
   ],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
   ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'PATCH({')],
@@ -276,13 +292,81 @@ const BROKEN = [
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
   ['migration-number', 'migrations/9999_late.sql', adding('SELECT 1;')],
-  ['frozen_file_changed', MIGRATION, adding('SELECT 1;')],
+  ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
+  ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
+  ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
+  ['image-program', 'docker/Dockerfile', putting('serve.js', 'serve.ts')],
+  ['image-port', 'docker/Dockerfile', putting('EXPOSE 80', 'EXPOSE 8797')],
+  ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   [
-    'needs-database',
-    'test/unit/server.test.ts',
+    'postgres-version',
+    'compose.yaml',
+    putting('postgres:18.6-alpine', 'postgres:18.7-alpine'),
+  ],
+  ['frozen_file_changed', MIGRATION, adding('SELECT 1;')],
+  // The tests.
+  ['untested-schema', `${LIST}/schema.ts`, same],
+  ['untested-endpoint', `${EXAMPLE}/PUT/route.ts`, same],
+  ['untested-endpoint', `${EXAMPLE}/badName/GET/route.ts`, same],
+  ['untested-endpoint', `${EXAMPLE}/[thing]/route.ts`, same],
+  [
+    'endpoint-title',
+    testOf(LIST),
+    putting("describe('the list'", "describe('GET /api/rules-example'"),
+  ],
+  [
+    'answer-untested',
+    testOf(CHANGE),
+    putting("test('so'", "test('200: TODO what is answered, and of what'"),
+  ],
+  [
+    'answer-undeclared',
+    testOf(REMOVE),
+    adding("test('404: so', () => { assert.equal(1, 404); });"),
+  ],
+  [
+    'other-endpoint',
+    testOf(REMOVE),
+    importing(`${'../'.repeat(7)}${LIST}/route.ts`),
+  ],
+  [
+    'needs-service',
+    'test/unit/app.test.ts',
     importing('../support/database.ts'),
   ],
+  ['mirror', 'test/unit/orders.test.ts', () => TEST],
+  ['mirror', 'test/integration/clients/rules-other.test.ts', () => TEST],
+  ['mirror', 'test/scripts/rules-other.test.ts', () => TEST],
+  ['no-test', 'test/integration/nothing.test.ts', adding('')],
+  [
+    'asserts-nothing',
+    'test/integration/idle.test.ts',
+    () => "test('is idle', () => {});",
+  ],
+  [
+    'left-out',
+    'test/integration/some.test.ts',
+    () => "test.only('is one', () => { assert.ok(1); });",
+  ],
+  [
+    'support-asserts',
+    'test/support/context.ts',
+    importing('node:assert/strict'),
+  ],
+  [
+    'support-tests',
+    'test/support/things.ts',
+    adding("import { test } from 'node:test';"),
+  ],
   ['unverified', 'package.json', putting('', 'npm run guidance:check && ')],
+  [
+    'check-of',
+    'package.json',
+    putting(
+      '"routes:check": "node scripts/routes.ts"',
+      '"routes:check": "node scripts/routes.ts --check"',
+    ),
+  ],
   [
     'unchecked',
     'package.json',

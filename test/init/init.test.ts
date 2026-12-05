@@ -137,11 +137,17 @@ describe('npm run init', () => {
       "export const instanceOf = '[segment]+';\nexport const description = 'an order';\n",
     );
     passes('npx', 'espalier', 'create', `${endpoint}/`, '--with', 'queries.ts');
+    passes(
+      'npx',
+      'espalier',
+      'create',
+      `test/unit/${endpoint.slice('src/'.length)}/route.test.ts`,
+    );
     passes('npm', 'run', 'routes');
     passes('npm', 'run', 'guidance');
     passes('npx', 'espalier', 'create', 'src/clients/price-list/');
     passes('npm', 'run', 'lint');
-    passes('git', 'clean', '-fdq', 'src', 'espalier');
+    passes('git', 'clean', '-fdq', 'src', 'espalier', 'test');
     passes('git', 'checkout', '--', '.');
     passes('npm', 'run', 'lint');
 
@@ -161,6 +167,11 @@ describe('npm run init', () => {
       ['analysis/checks.mjs', '// Another.\n', /locked_module_changed/],
       ['src/lib/http/reply.ts', '// Another.\n', /frozen_file_changed/],
       ['src/lib/programs/log.ts', '// Another.\n', /frozen_file_changed/],
+      [
+        'test/unit/lib/http/server.test.ts',
+        '// Another.\n',
+        /frozen_file_changed/,
+      ],
       ['.githooks/pre-commit', '# Another.\n', /frozen_file_changed/],
       ['scripts/lint.ts', '// Another.\n', /frozen_file_changed/],
       ['eslint.config.js', '// Another.\n', /frozen_file_changed/],

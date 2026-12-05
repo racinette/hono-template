@@ -10,18 +10,14 @@ import { migrate } from '../../src/lib/database/migrate.ts';
 import type { DB } from '../../src/database/types.gen.ts';
 import type { Database } from '../../src/database/types.ts';
 
-/** A superuser's connection to the server, which has the roles of docker/init.sql. */
+/** A connection to the server as a user that may make databases, as that of compose.yaml is. */
 const ADMIN_URL =
-  process.env.ADMIN_DATABASE_URL ??
-  'postgres://postgres:postgres@127.0.0.1:5462/postgres';
+  process.env.ADMIN_DATABASE_URL ?? 'postgres://api:api@127.0.0.1:5462/api';
 
 export type TestDatabase = {
-  readonly adminUrl: string;
-  readonly writerUrl: string;
-  readonly readerUrl: string;
-  /** Connected as the role that owns it. */
+  readonly url: string;
   readonly db: Database;
-  /** Runs SQL as the superuser. */
+  /** Runs SQL on a connection of its own. */
   readonly admin: (text: string) => Promise<pg.QueryResult>;
   readonly drop: () => Promise<void>;
 };
@@ -38,18 +34,11 @@ async function asAdmin(url: string, text: string): Promise<pg.QueryResult> {
 
 export async function testDatabase(): Promise<TestDatabase> {
   const name = `test_${randomBytes(6).toString('hex')}`;
-  await asAdmin(ADMIN_URL, `CREATE DATABASE ${name} OWNER api_owner`);
-  const urlAs = (user?: string, password?: string): string => {
-    const url = new URL(ADMIN_URL);
-    url.pathname = `/${name}`;
-    if (user !== undefined) url.username = user;
-    if (password !== undefined) url.password = password;
-    return url.toString();
-  };
-  const adminUrl = urlAs();
-  const db = connect<DB>(urlAs('api_owner', 'owner'), {
-    log: logger('silent'),
-  });
+  await asAdmin(ADMIN_URL, `CREATE DATABASE ${name}`);
+  const there = new URL(ADMIN_URL);
+  there.pathname = `/${name}`;
+  const url = there.toString();
+  const db = connect<DB>(url, { log: logger('silent') });
   const drop = async () => {
     await db.destroy();
     await asAdmin(ADMIN_URL, `DROP DATABASE ${name} WITH (FORCE)`);
@@ -61,11 +50,9 @@ export async function testDatabase(): Promise<TestDatabase> {
     throw error;
   }
   return {
-    adminUrl,
-    writerUrl: urlAs('api_writer', 'writer'),
-    readerUrl: urlAs('api_reader', 'reader'),
+    url,
     db,
-    admin: (text) => asAdmin(adminUrl, text),
+    admin: (text) => asAdmin(url, text),
     drop,
   };
 }

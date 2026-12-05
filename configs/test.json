@@ -1,7 +1,7 @@
 {
   "logLevel": "info",
   "http": { "host": "127.0.0.1", "port": 0, "mostBodyBytes": 100000 },
-  "database": { "readerPool": 10, "writerPool": 10, "silenceMs": 15000 },
+  "database": { "pool": 20, "silenceMs": 15000 },
   "reviews": { "timeoutMs": 2000 },
   "cache": { "timeoutMs": 500, "keptSeconds": 300 }
 }

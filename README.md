@@ -24,7 +24,8 @@ npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 ```
 
-`npm run check` is all of `verify` that needs no database. `npm run db:down` stops the database.
+`npm run check` is all of `verify` that needs no database: the unit tests are in it, on a PostgreSQL in their own
+process. `npm run untested` lists the files of `src/` that have no unit test. `npm run db:down` stops the database.
 
 The database listens on port 5462, the example's Redis on 6392 and the API on 8797. A second project on one machine needs others: the
 database's is in `compose.yaml`, the examples of `envs/` and `test/support/database.ts`, and the API's is `http.port` of
@@ -40,6 +41,28 @@ context, the schema of its settings.
 Everything else in `src/` is the project's, to change: `routes/`, `clients/`, `database/`, `envs/`, `config.ts`,
 `methods.ts`, `app.ts` and the programs in `bin/`. `src/shared/` is the project's too: what two or more of
 its endpoints need.
+
+## Tests
+
+A unit test is of one file of `src/`, at that file's path under `test/unit/`, and needs no service: an endpoint's
+calls its handler with a database in the test's own process and clients of the test's own. Every endpoint has
+one, which asserts each status it declares. `test/integration/` has what needs the services of `compose.yaml`:
+what is asked over HTTP, what happens at once, and what becomes of the API while a service is away.
+
+## Deploying
+
+`npm run image` builds one image, of `docker/Dockerfile`, for the API and for its migrations. A deployment sets
+`ENVIRONMENT=production`, which is `configs/production.json`, and `DATABASE_URL`, and runs the migrations before
+the API:
+
+```sh
+docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template node src/bin/migrate.ts
+docker run --env ENVIRONMENT=production --env DATABASE_URL=... --publish 8797:8797 hono-template
+```
+
+Which users the database has is the deployment's to say: the migrations need one that may change the schema,
+and the API one that reads and writes rows. `/api/alive` says that the program answers and `/api/status` that
+its database does. Every answer has the id of its request in `X-Request-Id`, which each line of the log has too.
 
 ## Settings
 
@@ -62,7 +85,7 @@ npm run init -- --name my-project
 ```
 
 It takes the example out, names the project, locks its rules, and takes itself out. What is left passes `npm run verify`,
-and serves `/api/status`, which says that the API and its database answer.
+and serves `/api/alive`, which says that the program answers, and `/api/status`, which says that its database does too.
 
 A locked rule does not change without a person's word. Everything in `espalier/` is locked but the declarations
 of endpoints, so adding one needs nobody. Frozen with the rules are `src/lib/`, the commit hook, the workflow, the lint and
@@ -79,7 +102,7 @@ export const description = 'changes an order';
 
 ```sh
 npx espalier create 'src/routes/api/orders/[order]/PATCH/' --with queries.ts   # with schema.ts and route.ts, to fill in
-npm run routes && npm run guidance
+npm run routes && npm run openapi && npm run guidance
 ```
 
 | File         | Holds                                                                                                                                                                                                                                |
@@ -102,14 +125,14 @@ makes them once, in `src/bin/shared/dependencies.ts`, and closes them when it st
 second is what was read of the request. A parameter that is left out has the default of its schema. A body
 is JSON of `http.mostBodyBytes` at most, of the configuration. A parameter or a field the schemas do not know is refused with a 400.
 
-The `db` of a GET is connected as a role that only reads, and that of any other method as one that may write
-rows and not change the schema. No handler is in a transaction. It opens one around the statements that belong
+The `db` of a GET only reads, by its type, and that of any other method writes rows too. The API connects as the
+one user its `DATABASE_URL` names, and the migrations as theirs; what a user may is the deployment's to say. No handler is in a transaction. It opens one around the statements that belong
 together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
 but `tx` in it. One that may be refused after it has
 written throws an error of its own, which the handler catches around the transaction and answers.
 
 While the database is away, whether its connections are refused, ended or silent, the API goes on and answers
-500, and as before once it is back. `test/db/outage.test.ts` puts it through each. A transaction that fails so
+500, and as before once it is back. `test/integration/outage.test.ts` puts it through each. A transaction that fails so
 leaves nothing half done. **Nothing is tried again:** where the database is lost as a write commits, the caller
 gets a 500 and the write may or may not have happened.
 

@@ -24,13 +24,12 @@ type Shared = {
   readonly log: Logger;
 } & { readonly [Name in keyof Clients]: Omit<Clients[Name], 'close'> };
 
-/** What a handler is given: a GET the database as the role that only reads, and the others as the one that writes rows. */
+/** What a handler is given: a GET the database as what only reads, by its type, and the others as what writes rows too. */
 export type Context<Db extends Reader> = Shared & { readonly db: Pool<Db> };
 
 /** What the API is given, to give each handler its own of it. */
 export type Dependencies = Shared & {
-  readonly reader: Pool<Reader>;
-  readonly writer: Pool<Writer>;
+  readonly db: Pool<Writer>;
   /** The most bytes a body has. */
   readonly mostBodyBytes: number;
 };

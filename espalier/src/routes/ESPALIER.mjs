@@ -21,5 +21,7 @@ To add one:
 
 2. \`npx espalier create src/routes/<its folders>/ --with queries.ts\`, with the folders' own names, makes its
    files for you to fill in; one that asks no database is made without \`--with\`.
-3. \`npm run routes && npm run guidance\`.
+3. \`npx espalier create test/unit/routes/<its folders>/route.test.ts\` makes its test, with a test to write for
+   each status it answers.
+4. \`npm run routes && npm run openapi && npm run guidance\`.
 `;

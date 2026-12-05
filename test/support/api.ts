@@ -1,4 +1,4 @@
-/** The API over a database of its own, which it reads and writes as the roles it has. */
+/** The API over a database of its own. */
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { pino } from 'pino';
 import { api } from '../../src/app.ts';
@@ -48,10 +48,7 @@ export async function apiDatabase({
       },
     },
   );
-  const { dependencies, close } = made(log, {
-    READER_DATABASE_URL: database.readerUrl,
-    WRITER_DATABASE_URL: database.writerUrl,
-  });
+  const { dependencies, close } = made(log, { DATABASE_URL: database.url });
   const app = api({ ...dependencies, ...own }, routes);
   return {
     database,

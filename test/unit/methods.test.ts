@@ -1,9 +1,7 @@
 /** What the types hold of an endpoint's declaration, so that the mistake is named where it is made. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { pino } from 'pino';
 import { z } from 'zod';
-import { api } from '../../src/app.ts';
 import type { Pool, Reader, Writer } from '../../src/database/types.ts';
 import { methods } from '../../src/lib/http/methods.ts';
 import { reply } from '../../src/lib/http/reply.ts';
@@ -13,7 +11,6 @@ import { GET } from '../../src/methods.ts';
 import { PATCH } from '../../src/methods.ts';
 import { POST } from '../../src/methods.ts';
 import { PUT } from '../../src/methods.ts';
-import { made } from '../support/dependencies.ts';
 
 const said = { summary: 'Any', description: 'At all', answers: { 204: null } };
 const body = z.strictObject({ a: z.string() });
@@ -124,13 +121,5 @@ describe('what comes before every endpoint', () => {
       // @ts-expect-error -- A 403 is not declared.
       before: () => Promise.resolve(reply(403, { error: 'refused' as const })),
     });
-  });
-});
-
-describe('the project’s endpoints', () => {
-  test('are ones the API serves', async () => {
-    const { dependencies, close } = made(pino({ level: 'silent' }));
-    assert.ok(api(dependencies));
-    await close();
   });
 });

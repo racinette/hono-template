@@ -14,4 +14,4 @@ const folders = readdirSync(ROUTES, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name === 'route.ts')
   .map((entry) => path.relative(ROUTES, entry.parentPath));
 
-await generated('routes', 'routes', routeTable(folders));
+await generated('src/routes.gen.ts', 'routes', routeTable(folders));

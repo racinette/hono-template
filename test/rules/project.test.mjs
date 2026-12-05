@@ -1,4 +1,4 @@
-/** The files around src/: the migrations' numbers, the commands, and where a test belongs. */
+/** The files around src/: the migrations' numbers, the commands, and the settings. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -6,7 +6,9 @@ import * as migration from '../../espalier/migrations/[number=0000]_[subject@sna
 import * as example from '../../espalier/envs/[program@kebab].env.example.mjs';
 import * as config from '../../espalier/configs/[environment@kebab].json.mjs';
 import * as commands from '../../espalier/package.json.mjs';
-import * as unit from '../../espalier/test/unit/[subject@kebab].test.ts.mjs';
+import * as compose from '../../espalier/compose.yaml.mjs';
+import * as image from '../../espalier/docker/Dockerfile.mjs';
+import * as context from '../../espalier/docker/Dockerfile.dockerignore.mjs';
 import { saidOf, saidOfGroup, says } from './rules.mjs';
 
 test('the migrations are numbered from 0001, with none left out and none twice', async () => {
@@ -47,6 +49,7 @@ test('verify runs every check and test, what needs no database through check, an
     'lint:code',
     'typecheck',
     'routes:check',
+    'openapi:check',
     'guidance:check',
     'fmt:check',
     'test',
@@ -68,7 +71,7 @@ test('verify runs every check and test, what needs no database through check, an
       ),
     );
   }
-  for (const name of ['db:types:check', 'test:db', 'test:api'])
+  for (const name of ['db:types:check', 'test:integration'])
     says(
       await said(({ scripts }) => {
         scripts.verify = without(scripts.verify, name);
@@ -77,6 +80,7 @@ test('verify runs every check and test, what needs no database through check, an
     );
   says(
     await said(({ scripts }) => {
+      scripts.words = 'node scripts/words.ts';
       scripts['words:check'] = 'node scripts/words.ts --check';
     }),
     /^verify does not run words:check\.$/,
@@ -95,21 +99,109 @@ test('verify runs every check and test, what needs no database through check, an
   );
   says(
     await said(({ scripts }) => {
+      scripts['routes:check'] = 'node scripts/routes.ts';
+    }),
+    /^routes:check is what routes runs, with --check.*"node scripts\/routes\.ts --check"\.$/,
+  );
+  says(
+    await said(({ scripts }) => {
       scripts.lint = 'espalier lint';
     }),
     /^lint is node scripts\/lint\.ts, which finds/,
   );
 });
 
-test('a unit test needs no database', async () => {
-  const path = 'test/unit/orders.test.ts';
-  const from = (file) => `import { it } from '../support/${file}.ts';`;
-  assert.deepEqual(await saidOf(unit, path, from('proxy')), []);
-  for (const file of ['database', 'api'])
-    says(
-      await saidOf(unit, path, from(file)),
-      /^A unit test needs no database: put this one in test\/db\/\.$/,
-    );
+test('the database is the PostgreSQL the unit tests run on, by the version of PGlite', async () => {
+  const said = (image, pglite) =>
+    saidOf(compose, 'compose.yaml', `services:\n  db:\n    image: ${image}\n`, {
+      'package.json': JSON.stringify({
+        devDependencies: { '@electric-sql/pglite': pglite },
+      }),
+    });
+  assert.deepEqual(await said('postgres:18.7-alpine', '0.5.17'), []);
+  assert.deepEqual(await said('postgres:18.6', '0.5.16'), []);
+  assert.deepEqual(await said('redis:8.12.1-alpine', '0.5.17'), []);
+  says(
+    await said('postgres:18.6-alpine', '0.5.17'),
+    /^This is PostgreSQL 18\.6, and the unit tests run on 18\.7, of @electric-sql\/pglite 0\.5\.17: PGlite 0\.5\.16 has 18\.6, and postgres:18\.7 is what this PGlite has\.$/,
+  );
+  says(
+    await said('postgres:18.9-alpine', '0.5.17'),
+    /no PGlite listed has 18\.9/,
+  );
+  says(
+    await said('postgres:18.7-alpine', '0.5.18'),
+    /^Which PostgreSQL @electric-sql\/pglite 0\.5\.18 has is not known here: add it to POSTGRES_OF/,
+  );
+  says(
+    await said('postgres:18-alpine', '0.5.17'),
+    /^postgres:18-alpine does not say which PostgreSQL it is/,
+  );
+  // The list is right of the version installed, which the unit tests start.
+  const { devDependencies } = JSON.parse(
+    await readFile('package.json', 'utf8'),
+  );
+  const installed = devDependencies['@electric-sql/pglite'];
+  const { PGlite } = await import('@electric-sql/pglite');
+  const pglite = await PGlite.create();
+  const { rows } = await pglite.query('SHOW server_version');
+  await pglite.close();
+  assert.equal(compose.POSTGRES_OF[installed], rows[0].server_version);
+});
+
+test('the image is of one Node, runs the API as another user than root, and is sent nothing else', async () => {
+  const own = await readFile('docker/Dockerfile', 'utf8');
+  const said = (text, others = {}) =>
+    saidOf(image, 'docker/Dockerfile', text, {
+      'configs/production.json': JSON.stringify({ http: { port: 8797 } }),
+      '.github/workflows/verify.yml':
+        'node-version: 24.23.0\nnode-version: 24.23.0\n',
+      'package.json': JSON.stringify({ engines: { node: '>=24' } }),
+      ...others,
+    });
+  assert.deepEqual(await said(own), []);
+  for (const [from, to, what] of [
+    [
+      /^FROM .*$/m,
+      'FROM node:24-alpine',
+      /^It is made FROM Node of an exact version.*node:24-alpine is none\.$/,
+    ],
+    [
+      /^FROM .*$/m,
+      'FROM node:latest',
+      /^It is made FROM Node of an exact version/,
+    ],
+    [/^USER node$/m, '', /^It runs as the user node/],
+    [/^USER node$/m, 'USER root', /^It runs as the user node/],
+    [
+      ' --omit=dev',
+      '',
+      /^It has the packages of package-lock\.json that the API runs with/,
+    ],
+    ['src/bin/serve.ts', 'src/bin/migrate.ts', /^By default it is the API/],
+    [
+      'EXPOSE 8797',
+      'EXPOSE 80',
+      /^It exposes the port the API listens on there.*`EXPOSE 8797`\.$/,
+    ],
+  ]) {
+    assert.notEqual(own.replace(from, to), own);
+    says(await said(own.replace(from, to)), what);
+  }
+  says(
+    await said(own, { '.github/workflows/verify.yml': 'node-version: 24\n' }),
+    /^It is Node 24\.23\.0, and \.github\/workflows\/verify\.yml verifies on 24: what is verified is what runs/,
+  );
+  says(
+    await said(own, {
+      'package.json': JSON.stringify({ engines: { node: '>=26' } }),
+    }),
+    /^It is Node 24\.23\.0, which engines of package\.json does not allow: >=26\.$/,
+  );
+  const sent = (text) =>
+    saidOf(context, 'docker/Dockerfile.dockerignore', text);
+  assert.deepEqual(await sent('# All of it.\n\n*\n!src\n'), []);
+  says(await sent('node_modules\n.git\n'), /^It leaves everything out first/);
 });
 
 test("an environment's settings are those the schema says, each as it says", async () => {
@@ -139,8 +231,8 @@ test("the example of a program's environment has the variables its schema says, 
     });
   assert.deepEqual(await said(own), []);
   says(
-    await said(own.replace(/^READER_DATABASE_URL=.*\n/m, '')),
-    /^READER_DATABASE_URL is not here, and src\/envs\/serve\.ts reads it/,
+    await said(own.replace(/^DATABASE_URL=.*\n/m, '')),
+    /^DATABASE_URL is not here, and src\/envs\/serve\.ts reads it/,
   );
   says(
     await said(`${own}HTTP_PORT=8797\n`),

@@ -82,6 +82,21 @@ test('an exported schema says what it is written as', async () => {
     await ofSchema('const limit = z.coerce.number().int();'),
     /^Say how it is written: a number of a URL is wholeNumber/,
   );
+  assert.deepEqual(
+    await ofSchema(
+      'const nameSchema = z.codec(z.string(), z.string(), { decode: lower, encode: same });',
+    ),
+    [],
+  );
+  for (const [text, method] of [
+    ['z.string().transform((text) => text.length)', 'transform'],
+    ['z.transform((text) => text.length)', 'transform'],
+    ['z.preprocess(trimmed, z.string())', 'preprocess'],
+  ])
+    says(
+      await ofSchema(`const lengthSchema = ${text};`),
+      new RegExp(`^\\.${method}\\(\\) goes one way.* make it a codec`),
+    );
 });
 
 test('an object is a schema of its own, and never written inside another', async () => {

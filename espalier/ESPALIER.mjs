@@ -14,8 +14,8 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
   rules themselves: one that changes has a case there that breaks it.
 - \`npm run architecture:unlock\` is a person's: it lets the next commit change what is locked or frozen.
 - \`npm run guidance\` writes the \`AGENTS.md\` files from \`espalier/\`. They are never edited.
-- \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, each after what it is generated from
-  has changed. \`npm run fmt\` formats the rest.
+- \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, and \`npm run openapi\` the API's
+  description, \`openapi.json\`, each after what it is generated from has changed. \`npm run fmt\` formats the rest.
 - \`npm run db:up\` starts the database, \`npm run migrate\` runs the migrations on it, and \`npm run serve\` the
   API. Each reads where its services are from its file of \`envs/\`, \`envs/serve.env\`, which begins as a copy of
   \`envs/serve.env.example\`, and

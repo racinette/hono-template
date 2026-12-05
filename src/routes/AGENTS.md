@@ -23,13 +23,31 @@ To add one:
 
 2. `npx espalier create src/routes/<its folders>/ --with queries.ts`, with the folders' own names, makes its
    files for you to fill in; one that asks no database is made without `--with`.
-3. `npm run routes && npm run guidance`.
+3. `npx espalier create test/unit/routes/<its folders>/route.test.ts` makes its test, with a test to write for
+   each status it answers.
+4. `npm run routes && npm run openapi && npm run guidance`.
 
 ## Project layout
 
     src/routes/
     ├─ api/                         everything the API serves (level of
     │                               [segment]+/)
+    │  │
+    │  ├─ alive/                    (level of [segment]+/)
+    │  │  │
+    │  │  └─ GET/ ❗                whether the API runs, whatever its database
+    │  │                            does, for what restarts it (instance of
+    │  │                            [segment]+/)
+    │  │     │
+    │  │     ├─ queries.ts          what it asks of the database, where it does
+    │  │     │
+    │  │     ├─ route.ts ❗         what it is, and how it is answered
+    │  │     │
+    │  │     ├─ schema.ts ❗        what it reads of a request, and what it
+    │  │     │                      answers
+    │  │     │
+    │  │     └─ types.ts            the types of its schemas, where something
+    │  │                            uses one
     │  │
     │  ├─ films/                    (level of [segment]+/)
     │  │  │
@@ -174,6 +192,7 @@ place and none appears without being announced.
 Reference implementation: src/routes/api/films/[film]/GET/
 
 Concrete instances:
+- `api/alive/GET/` — whether the API runs, whatever its database does, for what restarts it
 - `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
 - `api/films/[film]/GET/` — a film by its name
 - `api/films/[film]/PATCH/` — changes what is said of a film
@@ -309,6 +328,12 @@ the last of them.
 ## `api/` — everything the API serves
 
 A named level of `src/routes/[segment]+/`, whose guidance is in this document. None of the contract's files is required in it until it holds one, which makes it an instance.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/alive/GET/` — whether the API runs, whatever its database does, for what restarts it
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 

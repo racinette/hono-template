@@ -29,11 +29,15 @@ const REMOVED = [
   'src/shared/queries/filmNamed.ts',
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
-  'test/api/films.test.ts',
-  'test/db/cache.test.ts',
+  'test/integration/clients',
+  'test/integration/films.test.ts',
+  'test/support/films.ts',
   'test/support/reviews.ts',
-  'test/unit/reviews.test.ts',
-  'test/unit/slug.test.ts',
+  'test/unit/database',
+  'test/unit/routes/api/films',
+  'test/unit/shared/functions',
+  'test/unit/shared/queries',
+  'test/unit/shared/sql',
   'espalier/scripts/init.ts.mjs',
   'espalier/test/init',
   'scripts/init.ts',
@@ -135,7 +139,7 @@ export type Slug = Brand<string, 'slug'>;
 `,
       '',
     ],
-    ...['local', 'test'].map(
+    ...['local', 'production', 'test'].map(
       (environment) =>
         [
           `configs/${environment}.json`,
@@ -214,6 +218,7 @@ export type Clients = object;
 /** The modules of the files that hold the rules up, which are frozen with them. */
 const FROZEN = [
   'espalier/src/lib/ESPALIER.mjs',
+  'espalier/test/unit/lib/ESPALIER.mjs',
   'espalier/.githooks/pre-commit.mjs',
   'espalier/.github/workflows/verify.yml.mjs',
   'espalier/eslint.config.js.mjs',
@@ -252,8 +257,11 @@ npm run migrate
 npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
 
+\`npm run image\` builds the image of the API and its migrations, \`docker/Dockerfile\`, which a deployment runs
+with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`.
+
 The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are
-frozen, as is the library, \`src/lib/\`. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.
+frozen, as is the library, \`src/lib/\`, with its tests. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.
 `,
 });
 
@@ -317,14 +325,20 @@ for (const file of REMOVED) {
     rmSync(folder, { recursive: true });
 }
 // The commit that locks the rules changes them.
-for (const script of ['routes', 'fmt', 'guidance', 'architecture:unlock'])
+for (const script of [
+  'routes',
+  'openapi',
+  'fmt',
+  'guidance',
+  'architecture:unlock',
+])
   execFileSync('npm', ['run', '--silent', script], {
     cwd: root,
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 
 process.stdout
-  .write(`This is ${name} now, with the one endpoint it needs, /api/status.
+  .write(`This is ${name} now, with the two endpoints it needs, /api/alive and /api/status.
 
 - Say what it serves in src/app.ts, and commit.
 - npm run hooks has git run npm run check before each commit.

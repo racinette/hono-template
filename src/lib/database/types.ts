@@ -5,8 +5,8 @@ import type { IsolationLevel, Kysely } from 'kysely';
 export type Database<Tables> = Kysely<Tables>;
 
 /**
- * What a query that reads is given, the pool or a transaction alike. A write does not compile with it, but for
- * one inside a `with`, which the role refuses.
+ * What a query that reads is given, the pool or a transaction alike. A write does not compile with it; one
+ * inside a `with` would, which a project's rules refuse.
  */
 export type Reader<Tables> = Pick<
   Database<Tables>,

@@ -13,7 +13,7 @@ import { PATCH } from '../../src/methods.ts';
 import { POST } from '../../src/methods.ts';
 import { PUT } from '../../src/methods.ts';
 
-/** Makes the table, as the role that owns the database. */
+/** Makes the table. */
 export const makeThings = (db: Database) =>
   sql`CREATE TABLE things (name text PRIMARY KEY CHECK (name <> 'bad'), size integer NOT NULL DEFAULT 0)`.execute(
     db,
@@ -103,7 +103,6 @@ export const thingRoutes = (
       }),
       answers: { 200: sized, 404: null },
       handle: async ({ db }, { params: { name } }) => {
-        if (name === 'written') await things(db).deleteFrom('things').execute();
         const found = await things(db)
           .selectFrom('things')
           .select(['name', 'size'])

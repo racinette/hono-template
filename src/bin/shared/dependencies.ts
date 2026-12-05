@@ -19,26 +19,23 @@ export function dependenciesOf(
   readonly close: () => Promise<void>;
 } {
   const { database, http } = config;
-  const connected = (url: string, max: number) =>
-    connect<DB>(url, { log, max, longestSilenceMs: database.silenceMs });
-  const reader = connected(env.READER_DATABASE_URL, database.readerPool);
-  const writer = connected(env.WRITER_DATABASE_URL, database.writerPool);
+  const db = connect<DB>(env.DATABASE_URL, {
+    log,
+    max: database.pool,
+    longestSilenceMs: database.silenceMs,
+  });
   const clients: Clients = {
     cache: cache({ url: env.CACHE_URL, ...config.cache }),
     reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),
   };
-  const pools = {
-    reader: { close: () => reader.destroy() },
-    writer: { close: () => writer.destroy() },
-  };
   return {
     dependencies: {
       log,
-      reader,
-      writer,
+      db,
       mostBodyBytes: http.mostBodyBytes,
       ...clients,
     },
-    close: () => closeAll({ ...pools, ...clients }, log),
+    close: () =>
+      closeAll({ db: { close: () => db.destroy() }, ...clients }, log),
   };
 }

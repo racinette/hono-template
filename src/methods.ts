@@ -1,6 +1,6 @@
 /**
  * What an endpoint is declared with: `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, of the library, for this API's
- * context. A GET's handler has the database as the role that only reads, and any other's as the one that writes.
+ * context. A GET's handler has the database by a type that only reads, and any other's by one that writes too.
  *
  * As it stands anybody may ask, and write. Who may is checked here, in a `before` that every request goes
  * through, with what it answers whoever may not in `also`:

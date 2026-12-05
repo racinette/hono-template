@@ -6,8 +6,9 @@
 composes the API of `routes/` and `shared/`, as `lib/http/` serves it; `database/` and `clients/`, the other
 services it asks, are below it, and `bin/`, the programs themselves, above.
 
-The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
-rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.
+The API connects to its database as the one user its environment gives it, and the migrations as theirs: which
+users there are, and what each may, is the deployment's and the migrations' to say, and nothing here names one.
+A GET has the database by a type that only reads, and any other method by one that writes rows too.
 
 Each folder's rules say what it may import. Nothing imports a program, and only a program connects to anything:
 the API is given what it stands on, and each handler its context.
@@ -96,7 +97,7 @@ out.
 ## `types.ts` — what a handler is given, and what the API is made of
 
 `Context` is what every handler is given first: `db`, `log` and a client of each service the API asks, by its
-name. `Dependencies` is what a program makes and gives the API, with both roles' pools. A new client is a line
+name. `Dependencies` is what a program makes and gives the API, with the pool of connections. A new client is a line
 of `Clients`, and one of `src/bin/shared/dependencies.ts`, which makes it, and closes every one there is. A
 handler has each without its `close`. `Config` and `ServeEnv` are what the schemas of `config.ts` and
 `envs/serve.ts` read.
@@ -146,6 +147,18 @@ Each file whose name ends in `.ts` under `src/` must follow this rule.
 `envOf(schema, process.env)` of `src/lib/settings/env.ts`, with its own schema of `src/envs/`, and makes its logger, and gives everything else what it needs of
 them.
 
+### reads — what reads cannot write
+
+Each file whose name ends in `.ts` under `src/` must follow this rule.
+
+A GET's handler and its queries are given the database as a `Reader`, a type that has no `insertInto`,
+`updateTable`, `deleteFrom` or `mergeInto`, so a write there does not compile. That is all that keeps a GET
+from writing: the database is not asked to refuse it.
+
+A `Reader` has `with`, for a query made of others, and Kysely would let one of those others write. So no write
+is inside a `with` or a `withRecursive`, in any file: it is a statement of its own, in a transaction with what
+follows it, and what it changed is read by its `returning`.
+
 ### schemas — a schema says what it is written as
 
 Each path matching `{clients,lib/http,routes,shared}/**/*.ts` under `src/` must
@@ -161,6 +174,10 @@ An object is a constant of its own, and never written inside another schema: `z.
 What an object does with the fields it does not know is said as it is made, by `z.object`, `z.strictObject` or
 `z.looseObject`, and never after, by `.strict()`, `.loose()`, `.passthrough()` or `.strip()`. What zod calls deprecated,
 as `z.string().email()` for `z.email()`, the linter refuses.
+
+What a schema reads another way than it is written is a codec, `z.codec(from, to, { decode, encode })`, and never
+`.transform(...)` or `z.preprocess(...)`: those go one way, and zod throws where it writes by a schema that has
+one, as the server does every answer and a URL's parameters.
 
 `.refine(...)` is the last of what shapes an object: zod throws at `.partial()`, `.pick()`, `.omit()` and
 `.extend()` of one that has it, as the file is loaded. So it is `z.strictObject(facts).partial().refine(...)`, and

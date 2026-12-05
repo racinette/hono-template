@@ -1,0 +1,1217 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "hono-template",
+    "version": "0.1.0",
+    "description": "A cinema’s films, and when they are shown."
+  },
+  "components": { "schemas": {}, "parameters": {} },
+  "paths": {
+    "/api/alive": {
+      "get": {
+        "tags": ["Alive"],
+        "summary": "Whether the API runs",
+        "description": "A 200 says that the program answers, and nothing of its database or the services it asks: `/api/status` says that of the database. It is for what restarts a program that no longer answers, which one waiting for its database is not. No cache keeps it.",
+        "responses": {
+          "200": {
+            "description": "The API runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alive": {
+                      "type": "boolean",
+                      "enum": [true],
+                      "description": "That the program answers."
+                    }
+                  },
+                  "required": ["alive"],
+                  "description": "The API runs."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films": {
+      "get": {
+        "tags": ["Films"],
+        "summary": "The films, by title",
+        "description": "Every film, a page at a time.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,4096}$",
+              "description": "The `next` of a page, for the one that follows. Without it, the first."
+            },
+            "required": false,
+            "description": "The `next` of a page, for the one that follows. Without it, the first.",
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "The most films of the page.",
+              "default": 24
+            },
+            "required": false,
+            "description": "The most films of the page.",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the films.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "films": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "film": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+                            "description": "The name the film has in URLs. It never changes."
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "The title it is shown under, by which films are listed."
+                          },
+                          "year": {
+                            "type": "integer",
+                            "minimum": 1870,
+                            "maximum": 2200,
+                            "description": "The year it was first shown anywhere."
+                          },
+                          "actors": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "description": "The names of its actors, as they are billed."
+                          }
+                        },
+                        "required": ["film", "title", "year", "actors"],
+                        "description": "A film, as the list has it."
+                      },
+                      "description": "The films of the page, by title."
+                    },
+                    "next": {
+                      "type": ["string", "null"],
+                      "pattern": "^[A-Za-z0-9_-]{1,4096}$",
+                      "description": "As `after`, the page that follows; null where this is the last."
+                    }
+                  },
+                  "required": ["films", "next"],
+                  "description": "A page of the films."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Films"],
+        "summary": "Add a film",
+        "description": "With its actors, as they are billed, under a name no film has.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "film": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+                    "description": "The name the film has in URLs. It never changes."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The title it is shown under, by which films are listed."
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": 1870,
+                    "maximum": 2200,
+                    "description": "The year it was first shown anywhere."
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "How long the film itself runs."
+                  },
+                  "actors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "maxItems": 100,
+                    "description": "The names of its actors, as they are billed."
+                  }
+                },
+                "required": ["film", "title", "year", "minutes", "actors"],
+                "additionalProperties": false,
+                "description": "The film to add."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The film as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "film": {
+                      "type": "string",
+                      "maxLength": 100,
+                      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+                      "description": "The name the film has in URLs. It never changes."
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "The title it is shown under, by which films are listed."
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1870,
+                      "maximum": 2200,
+                      "description": "The year it was first shown anywhere."
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "How long the film itself runs."
+                    }
+                  },
+                  "required": ["film", "title", "year", "minutes"],
+                  "description": "The film as it is now."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["filmTaken"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Another film has the name."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooLarge"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is not sent as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["otherType"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is not sent as JSON."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films/{film}": {
+      "get": {
+        "tags": ["Films"],
+        "summary": "A film",
+        "description": "By its name, with the start of its next screening.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The film, and when it is shown next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "film": {
+                      "type": "string",
+                      "maxLength": 100,
+                      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+                      "description": "The name the film has in URLs. It never changes."
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "The title it is shown under, by which films are listed."
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1870,
+                      "maximum": 2200,
+                      "description": "The year it was first shown anywhere."
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "How long the film itself runs."
+                    },
+                    "nextScreening": {
+                      "type": ["string", "null"],
+                      "format": "date-time",
+                      "description": "When it is shown next; null where no screening is to come."
+                    }
+                  },
+                  "required": [
+                    "film",
+                    "title",
+                    "year",
+                    "minutes",
+                    "nextScreening"
+                  ],
+                  "description": "The film, and when it is shown next."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Films"],
+        "summary": "Take a film out",
+        "description": "With its actors and its screenings.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": { "description": "No Content" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Films"],
+        "summary": "Change a film",
+        "description": "What the body names changes, and the rest stays as it is.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The title it is shown under, by which films are listed."
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": 1870,
+                    "maximum": 2200,
+                    "description": "The year it was first shown anywhere."
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "How long the film itself runs."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What changes of the film, one thing at least. What is left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The film as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "film": {
+                      "type": "string",
+                      "maxLength": 100,
+                      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+                      "description": "The name the film has in URLs. It never changes."
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "The title it is shown under, by which films are listed."
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1870,
+                      "maximum": 2200,
+                      "description": "The year it was first shown anywhere."
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "How long the film itself runs."
+                    }
+                  },
+                  "required": ["film", "title", "year", "minutes"],
+                  "description": "The film as it is now."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooLarge"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is not sent as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["otherType"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is not sent as JSON."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films/{film}/rating": {
+      "get": {
+        "tags": ["Films"],
+        "summary": "What the critics say of a film",
+        "description": "As the service that has the reviews says, which is asked again after a few minutes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the critics say of the film.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rating": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "stars": {
+                          "type": "number",
+                          "description": "The average of the reviews, from 0 to 5."
+                        },
+                        "reviews": {
+                          "type": "integer",
+                          "description": "How many critics reviewed it."
+                        }
+                      },
+                      "required": ["stars", "reviews"],
+                      "description": "What the critics gave it; null where nobody has reviewed it."
+                    }
+                  },
+                  "required": ["rating"],
+                  "description": "What the critics say of the film."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The service that has the reviews is away, or its answer does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noReviews"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The service that has the reviews is away, or its answer does not read."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films/{film}/screenings": {
+      "get": {
+        "tags": ["Films"],
+        "summary": "When a film is shown",
+        "description": "Its next twenty screenings, the soonest first. They are announced days ahead, so an answer lives a minute.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The film’s next screenings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "screenings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the film itself begins."
+                          },
+                          "auditorium": {
+                            "type": "string",
+                            "description": "The auditorium, as its door names it."
+                          }
+                        },
+                        "required": ["startsAt", "auditorium"],
+                        "description": "A screening of the film."
+                      },
+                      "description": "Those to come, the soonest first, twenty at most."
+                    }
+                  },
+                  "required": ["screenings"],
+                  "description": "The film’s next screenings."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "tags": ["Status"],
+        "summary": "Whether the API answers",
+        "description": "The time by the database’s clock, so a 200 says that the API and its database answer, for whatever watches them. No cache keeps it.",
+        "responses": {
+          "200": {
+            "description": "The API and its database answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "now": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "The time by the database’s clock."
+                    }
+                  },
+                  "required": ["now"],
+                  "description": "The API and its database answer."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

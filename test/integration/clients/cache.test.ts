@@ -1,0 +1,140 @@
+/**
+ * The cache in the Redis of compose.yaml (`npm run db:up`): what is kept and for how long, what is read of
+ * it, and that a Redis that is away is an error at once, and no end of the program.
+ */
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { describe, test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
+import { createClient } from 'redis';
+import { z } from 'zod';
+import { cache } from '../../../src/clients/cache/client.ts';
+import { example } from '../../support/dependencies.ts';
+import { proxyTo } from '../../support/proxy.ts';
+
+const URL_OF_REDIS = process.env.CACHE_URL ?? example.CACHE_URL ?? '';
+const RATING = { rating: { stars: 4.5, reviews: 12 } };
+/** A name no other test, and no other run, has. */
+const film = () => `film-${randomBytes(6).toString('hex')}`;
+
+/** A cache of the test's own, closed after it. */
+function made(t: TestContext, settings: Partial<Parameters<typeof cache>[0]>) {
+  const own = cache({
+    url: URL_OF_REDIS,
+    timeoutMs: 300,
+    keptSeconds: 300,
+    ...settings,
+  });
+  t.after(() => own.close());
+  return own;
+}
+
+/** Redis itself, to see and to write what the cache has there. */
+async function redisOf(t: TestContext) {
+  const redis = createClient({ url: URL_OF_REDIS });
+  await redis.connect();
+  t.after(() => {
+    redis.destroy();
+  });
+  return redis;
+}
+
+describe('the cache', { timeout: 30_000 }, () => {
+  test('keeps what it is given for as long as it is set to, and has nothing of what it was not given', async (t) => {
+    const own = made(t, { keptSeconds: 1 });
+    const name = film();
+    assert.deepEqual(await own.ratingOf(name), { output: null });
+    assert.deepEqual(await own.keepRating(name, RATING), { output: RATING });
+    assert.deepEqual(await own.ratingOf(name), { output: RATING });
+    const none = { rating: null };
+    assert.deepEqual(await own.keepRating(name, none), { output: none });
+    assert.deepEqual(await own.ratingOf(name), { output: none });
+    const redis = await redisOf(t);
+    const seconds = await redis.ttl(`rating:${name}`);
+    assert.ok(seconds === 0 || seconds === 1, String(seconds));
+    await setTimeout(1100);
+    assert.deepEqual(await own.ratingOf(name), { output: null });
+  });
+
+  test('gives an error for what is kept and is not what it keeps', async (t) => {
+    const own = made(t, {});
+    const redis = await redisOf(t);
+    const name = film();
+    for (const [text, kind] of [
+      ['{"rating":{"stars":"many","reviews":1}}', z.ZodError],
+      ['<html>', SyntaxError],
+    ] as const) {
+      await redis.set(`rating:${name}`, text, {
+        expiration: { type: 'EX', value: 5 },
+      });
+      const found = await own.ratingOf(name);
+      assert.ok('error' in found && found.error instanceof kind, text);
+    }
+    // And keeps nothing that is not.
+    const unfit = { rating: { stars: 'many' } } as never;
+    const refused = await own.keepRating(film(), unfit);
+    assert.ok('error' in refused && refused.error instanceof z.ZodError);
+  });
+
+  test('is an error at once while Redis is away, and has it again when it is back', async (t) => {
+    const proxy = await proxyTo(URL_OF_REDIS);
+    t.after(() => proxy.shut());
+    const own = made(t, { url: proxy.through(URL_OF_REDIS) });
+    const name = film();
+    assert.deepEqual(await own.keepRating(name, RATING), { output: RATING });
+
+    await proxy.shut();
+    await setTimeout(50);
+    for (const call of [
+      () => own.ratingOf(name),
+      () => own.keepRating(name, RATING),
+    ]) {
+      const started = performance.now();
+      assert.ok('error' in (await call()));
+      assert.ok(performance.now() - started < 100);
+    }
+
+    await proxy.open();
+    const until = performance.now() + 10_000;
+    let found = await own.ratingOf(name);
+    while ('error' in found && performance.now() < until) {
+      await setTimeout(100);
+      found = await own.ratingOf(name);
+    }
+    assert.deepEqual(found, { output: RATING });
+  });
+
+  test('is an error soon where Redis takes what is asked and does not answer', async (t) => {
+    const proxy = await proxyTo(URL_OF_REDIS);
+    t.after(() => proxy.shut());
+    const own = made(t, { url: proxy.through(URL_OF_REDIS) });
+    assert.deepEqual(await own.ratingOf(film()), { output: null });
+    proxy.freeze();
+    const started = performance.now();
+    assert.ok('error' in (await own.ratingOf(film())));
+    const took = performance.now() - started;
+    assert.ok(took >= 250 && took < 1000, String(took));
+  });
+
+  test('is an error at once where Redis was never there, and closes', async () => {
+    const proxy = await proxyTo(URL_OF_REDIS);
+    await proxy.shut();
+    const own = cache({
+      url: proxy.through(URL_OF_REDIS),
+      timeoutMs: 300,
+      keptSeconds: 300,
+    });
+    const started = performance.now();
+    assert.ok('error' in (await own.ratingOf(film())));
+    assert.ok('error' in (await own.ratingOf(film())));
+    assert.ok(performance.now() - started < 500);
+    await own.close();
+    // Closing one that never asked opens nothing.
+    await cache({
+      url: URL_OF_REDIS,
+      timeoutMs: 300,
+      keptSeconds: 300,
+    }).close();
+  });
+});

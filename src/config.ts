@@ -24,16 +24,7 @@ const httpSchema = z
 
 const databaseSchema = z
   .strictObject({
-    readerPool: z
-      .number()
-      .int()
-      .positive()
-      .describe('Connections held at most as the role that only reads.'),
-    writerPool: z
-      .number()
-      .int()
-      .positive()
-      .describe('Connections held at most as the role that writes rows.'),
+    pool: z.number().int().positive().describe('Connections held at most.'),
     silenceMs: z
       .number()
       .int()

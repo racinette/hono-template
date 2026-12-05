@@ -17,8 +17,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
   rules themselves: one that changes has a case there that breaks it.
 - `npm run architecture:unlock` is a person's: it lets the next commit change what is locked or frozen.
 - `npm run guidance` writes the `AGENTS.md` files from `espalier/`. They are never edited.
-- `npm run routes` and `npm run db:types` write the `.gen.ts` files, each after what it is generated from
-  has changed. `npm run fmt` formats the rest.
+- `npm run routes` and `npm run db:types` write the `.gen.ts` files, and `npm run openapi` the API's
+  description, `openapi.json`, each after what it is generated from has changed. `npm run fmt` formats the rest.
 - `npm run db:up` starts the database, `npm run migrate` runs the migrations on it, and `npm run serve` the
   API. Each reads where its services are from its file of `envs/`, `envs/serve.env`, which begins as a copy of
   `envs/serve.env.example`, and
@@ -27,100 +27,129 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 ## Project layout
 
     ./
-    ├─ .githooks/                        what git runs
+    ├─ .githooks/                           what git runs
     │  │
-    │  └─ pre-commit ❗                  refuses a commit that does not pass
-    │                                    `npm run check`
+    │  └─ pre-commit ❗                     refuses a commit that does not pass
+    │                                       `npm run check`
     │
-    ├─ .github/                          what GitHub runs
+    ├─ .github/                             what GitHub runs
     │  │
     │  └─ workflows/
     │     │
-    │     └─ verify.yml ❗               `npm run verify`, on every push and
-    │                                    pull request
+    │     └─ verify.yml ❗                  `npm run verify`, on every push and
+    │                                       pull request
     │
-    ├─ analysis/                         what the rules of the espalier share
+    ├─ analysis/                            what the rules of the espalier share
     │  │
-    │  └─ [part@kebab].mjs 0+            a part of what the rules share
+    │  └─ [part@kebab].mjs 0+               a part of what the rules share
     │
-    ├─ configs/                          the settings of each environment
+    ├─ configs/                             the settings of each environment
     │
-    ├─ docker/                           how the database is first set up
+    ├─ docker/                              the API’s image
     │  │
-    │  └─ init.sql ❗                    the database and its roles, made when
-    │                                    its container first starts
-    │
-    ├─ envs/                             what each program reads of its
-    │                                    environment on a developer’s machine
-    │
-    ├─ migrations/                       the database's schema, a step at a time
+    │  ├─ Dockerfile ❗                     the image of the API and its
+    │  │                                    migrations
     │  │
-    │  ├─ 0001_films.sql ❗              the example's tables (instance of
-    │  │                                 [number=0000]_[subject@snake].sql)
+    │  └─ Dockerfile.dockerignore ❗        what is sent to the build of the
+    │                                       image
+    │
+    ├─ envs/                                what each program reads of its
+    │                                       environment on a developer’s machine
+    │
+    ├─ migrations/                          the database's schema, a step at a
+    │                                       time
+    │  │
+    │  ├─ 0001_films.sql ❗                 the example's tables (instance of
+    │  │                                    [number=0000]_[subject@snake].sql)
     │  │
     │  └─ [number=0000]_[subject@snake].sql ❄️ 0+
     │     a migration
     │
-    ├─ scripts/                          what is run in development
+    ├─ scripts/                             what is run in development
     │  │
-    │  ├─ init.ts ❗                     makes a project of the template, once
-    │  │                                 (instance of [script@kebab].ts)
+    │  ├─ init.ts ❗                        makes a project of the template,
+    │  │                                    once (instance of [script@kebab].ts)
     │  │
-    │  ├─ lint.ts ❗                     what breaks a rule, or changes what is
-    │  │                                 locked or frozen (instance of
-    │  │                                 [script@kebab].ts)
+    │  ├─ lint.ts ❗                        what breaks a rule, or changes what
+    │  │                                    is locked or frozen (instance of
+    │  │                                    [script@kebab].ts)
     │  │
-    │  └─ [script@kebab].ts 0+           a script for development, or a part of
-    │                                    one
+    │  └─ [script@kebab].ts 0+              a script for development, or a part
+    │                                       of one
     │
-    ├─ src/                              the API
+    ├─ src/                                 the API
     │
-    ├─ test/                             the tests
-    │  │
-    │  ├─ api/
-    │  │  │
-    │  │  └─ [subject@kebab].test.ts 0+  what the API answers
-    │  │
-    │  ├─ db/
-    │  │  │
-    │  │  └─ [subject@kebab].test.ts 0+  what is done to a database, and what
-    │  │                                 becomes of the API without one
+    ├─ test/                                the tests
     │  │
     │  ├─ init/
     │  │  │
-    │  │  └─ init.test.ts ❗             the template made into a project, which
-    │  │                                 passes its own checks
+    │  │  └─ init.test.ts ❗                the template made into a project,
+    │  │                                    which passes its own checks
+    │  │
+    │  ├─ integration/                      the integration tests: several files
+    │  │                                    together, and the services as they
+    │  │                                    are
+    │  │  │
+    │  │  ├─ clients/
+    │  │  │  │
+    │  │  │  └─ [service@kebab].test.ts 0+  a client against its service, or one
+    │  │  │                                 that stands in for it
+    │  │  │
+    │  │  └─ [subject@kebab].test.ts 0+     what several files do together, on
+    │  │                                    the services
     │  │
     │  ├─ rules/
     │  │  │
-    │  │  ├─ rules.mjs ❗                runs one rule over a few files
+    │  │  ├─ rules.mjs ❗                   runs one rule over a few files
     │  │  │
-    │  │  └─ [rule@kebab].test.mjs 0+    the rules of the espalier, each with
-    │  │                                 what breaks it
+    │  │  └─ [rule@kebab].test.mjs 0+       the rules of the espalier, each with
+    │  │                                    what breaks it
+    │  │
+    │  ├─ scripts/
+    │  │  │
+    │  │  └─ [script@kebab].test.ts 0+      a script of scripts/, by what it
+    │  │                                    works out
     │  │
     │  ├─ support/
     │  │  │
-    │  │  └─ [part@camel].ts 0+          what several tests stand on
+    │  │  └─ [part@camel].ts 0+             what several tests stand on
     │  │
-    │  └─ unit/
+    │  └─ unit/                             the unit tests: each of one file of
+    │                                       src/, at its path
     │     │
-    │     └─ [subject@kebab].test.ts 0+  what is worked out without a database
+    │     ├─ lib/                           the tests of the library, which are
+    │     │                                 the template’s as it is (level of
+    │     │                                 [level](0..)/)
+    │     │
+    │     └─ [level](0..)/ 🔁               a folder of src/, as the tests have
+    │                                       it
+    │        │
+    │        └─ [module].test.ts 0+         the unit test of the file of src/ at
+    │                                       its path
     │
-    ├─ .prettierignore ❗                what Prettier leaves as it is
+    ├─ .prettierignore ❗                   what Prettier leaves as it is
     │
-    ├─ README.md ❗                      what this is, and how it is started
+    ├─ README.md ❗                         what this is, and how it is started
     │
-    ├─ compose.yaml ❗                   the database for development and tests
+    ├─ compose.yaml ❗                      the database for development and
+    │                                       tests
     │
-    ├─ eslint.config.js ❗               ESLint's rules: types and the language
+    ├─ eslint.config.js ❗                  ESLint's rules: types and the
+    │                                       language
     │
-    ├─ package-lock.json ❗              the exact version of every package
+    ├─ openapi.json ❗                      the API as it describes itself,
+    │                                       generated
     │
-    ├─ package.json ❗                   the commands and the dependencies
+    ├─ package-lock.json ❗                 the exact version of every package
     │
-    └─ tsconfig.json ❗                  TypeScript's settings
+    ├─ package.json ❗                      the commands and the dependencies
+    │
+    └─ tsconfig.json ❗                     TypeScript's settings
 
-❄️ marks where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`). ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+- ❄️ where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`).
+- ❗ a named file or directory that must exist; one without it may be absent.
+- 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels. Written with `(0..)`, the directory that holds it is a level too, so the contract's files may stand there.
+- A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 In `[number=0000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
@@ -129,17 +158,45 @@ In `[number=0000]`, the text after `=` is a mask: each character matches one cha
 Short, for a person who has just found the repository: how it is run, and where to look. The rules are the
 espalier's to say.
 
+## `compose.yaml` — the database for development and tests
+
+The image of `db` says its PostgreSQL to the minor version, `postgres:18.7-alpine`, and it is the one the unit
+tests run on, in their own process: that of the `@electric-sql/pglite` of `package.json`. So the two change
+together, a newer image with the PGlite that has its PostgreSQL. The rule knows which has which for the versions
+it lists; one it does not know is added to the list, with what `SELECT version()` says on it.
+
 ## `eslint.config.js` — ESLint's rules: types and the language
 
 What belongs where, and what may import what, is the espalier's, so nothing here names a folder of
 `src/`, but for the one rule whose exceptions are said at the line: Kysely's `...OrThrow`.
 
+## `openapi.json` — the API as it describes itself, generated
+
+Written by `npm run openapi` from the endpoints, after one is added, moved or taken out, or what it takes
+or answers has changed. It is what the API serves at `/api/openapi.json`, and it is committed so that a change
+to what a caller sees is read in the change that makes it: a field taken out of an answer, or a status no
+longer given, breaks whoever relied on it.
+
 ## `package.json` — the commands and the dependencies
 
 Every script that checks or tests is part of `verify`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
-`check`, which `verify` begins with and the commit hook runs. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
+`check`, which `verify` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
+is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated `AGENTS.md` files depend on that of `espalier`.
+
+## Constraints
+
+### tested — what must have a unit test has one
+
+Together, paths matching `src/routes/**/route.ts`, `src/routes/**/schema.ts`,
+`src/shared/schemas/*.ts` or `test/unit/**/*.test.ts` in this project must
+follow this rule.
+
+Every endpoint has its test, `test/unit/` for `src/` and `route.test.ts` for `route.ts`, and so has every
+schema of an endpoint or of `src/shared/schemas/` that has code of its own: a codec, `.refine()`,
+`.superRefine()` or `.check()`. `npx espalier create` of the test's path makes it to fill in. What a schema
+only declares, zod holds, and its endpoint's test reads by it.
 
 ## `.githooks/` — what git runs
 
@@ -158,15 +215,31 @@ not change. It knows no unlock, so it fails on a change a person allowed, and wh
 ## `analysis/` — what the rules of the espalier share
 
 `source.mjs` reads a TypeScript file: its syntax, what it imports and what it exports. `checks.mjs` has
-one function for each check that several rules make. Neither knows a folder or a file of the project:
+one function for each check that several rules make, and `tests.mjs` reads a test file: its tests, and what
+each asserts. None knows a folder or a file of the project:
 a rule says what is allowed, in its own module.
 
-## `docker/` — how the database is first set up
+## `docker/` — the API’s image
 
-### `init.sql` — the database and its roles, made when its container first starts
+### `Dockerfile` — the image of the API and its migrations
 
-Three roles: the one the migrations run as, which owns the database, and the two the API connects as, of which
-one may write rows and the other only reads. A database elsewhere needs the same three.
+`npm run image` builds it: Node of one exact version, the packages the API runs with and no other, and
+`configs/`, `migrations/` and `src/` as they are, since Node runs the TypeScript itself. It runs as the user
+`node`, never as root, and by default it is the API; the migrations are the same image with
+`node src/bin/migrate.ts`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
+migrations as a user that may change the schema and the API as one that may not.
+
+It has no setting and no address: a deployment says `ENVIRONMENT`, the file of `configs/` it runs by, and
+what `src/envs/` says of each program. The port it exposes is that of `configs/production.json`.
+`test/integration/image.test.ts` builds it and asks what it serves.
+
+Its Node is the one the workflow verifies on, `node-version` of `.github/workflows/verify.yml`, and one
+`engines` of `package.json` allows: the three change together.
+
+### `Dockerfile.dockerignore` — what is sent to the build of the image
+
+Nothing but what the image is made of: it begins with `*`, which leaves everything out, and lets in each
+folder the `Dockerfile` copies. So no file of `envs/`, with a machine's addresses and passwords, can be in an image.
 
 ## `migrations/` — the database's schema, a step at a time
 
@@ -220,15 +293,46 @@ A `[script@kebab].ts` needs no declaration. Declaring one gives it its own guida
 
 ## `test/` — the tests
 
-`npm test` runs `unit/`, which needs nothing, and `npm run test:rules` checks the rules of the espalier.
-`npm run test:db` and `npm run test:api` need the database (`npm run db:up`), where each file makes one of
-its own and drops it.
+A unit test is of one file of `src/`, at that file's own path under `unit/`, and needs no service: `npm test`
+runs them in one process, with PostgreSQL in it where a test asks for a database. An integration test is of
+several files together, or of a service as it is: `npm run test:integration` runs those on the database and
+the cache of `compose.yaml` (`npm run db:up`), where each file makes a database of its own and drops it.
+`npm run test:rules` checks the rules of the espalier.
+
+Every endpoint has a unit test, `route.test.ts`, which asserts each status it declares, and so has a schema
+with a codec or a check of its own. `npm run untested` lists the other files of `src/` that have none.
+
+Every test runs each time and asserts: none is left out with `.only`, `.skip` or `.todo`.
+
+### Constraints
+
+#### runs — a test file runs tests that assert
+
+Each file whose name ends in `.test.ts` under `test/` must follow this rule.
+
+It has a test, and each of its tests asserts, by `assert` of `node:assert/strict` or by a function of the
+file that does; what a test says does not compile, the compiler asserts, at its `@ts-expect-error`. Nothing is left out of a run: no `.only`, `.skip` or `.todo`, and none as an option.
 
 ## `test/init/`
 
 ### `init.test.ts` — the template made into a project, which passes its own checks
 
 `npm run test:init`. It needs the database, as the checks of the project do. `npm run init` takes it out.
+
+## `test/integration/` — the integration tests: several files together, and the services as they are
+
+`npm run test:integration` runs them, one file after another, on the database and the cache of `compose.yaml`
+(`npm run db:up`). Each file makes a database of its own, `test/support/database.ts`, and drops it.
+
+What a unit test cannot say is here: what is asked over HTTP of several endpoints in turn, what two requests do
+at once, and what becomes of the API while a service is away.
+
+## `test/integration/clients/`
+
+### `[service@kebab].test.ts` — a client against its service, or one that stands in for it
+
+Of `src/clients/[service]/client.ts`: what it gives of an answer that fits, and the error every other one is,
+a service that is away or does not answer among them.
 
 ## `test/rules/`
 
@@ -237,18 +341,74 @@ its own and drops it.
 A case gives a rule a file it accepts and one it refuses, and names the message. Change a rule and its
 cases together.
 
+## `test/scripts/`
+
+### `[script@kebab].test.ts` — a script of scripts/, by what it works out
+
+Of `scripts/[script].ts`, without a service: `npm test` runs it with the unit tests.
+
 ## `test/support/`
 
 ### `[part@camel].ts` — what several tests stand on
 
-It makes and reads; what is asserted is the test's. What every endpoint has is tested by endpoints of the
-tests' own, `things.ts`, whatever the project's are.
+It makes and reads; what is asserted is the test's, so it declares no test and imports no `assert`. What every
+endpoint has is tested by endpoints of the tests' own, `things.ts`, whatever the project's are.
 
-## `test/unit/`
+`context.ts` and `pglite.ts` are what a unit test stands on, and need no service. `database.ts`, `api.ts`,
+`dependencies.ts` and `proxy.ts` are an integration test's: a database of its own on the server of
+`compose.yaml`, the API over it, and a way to take a service away.
 
-### `[subject@kebab].test.ts` — what is worked out without a database
+## `test/unit/` — the unit tests: each of one file of src/, at its path
 
-A test that needs a database is in `test/db/`, or in `test/api/` where it asks the API.
+`test/unit/shared/queries/orderOf.test.ts` tests `src/shared/queries/orderOf.ts`, and nothing is here that has no
+file of `src/` to be of. None needs a service, so `npm test` runs without Docker, and the commit hook runs it.
+
+What asks the database is given the one of `test/support/pglite.ts`: PostgreSQL in the test's own process, of
+the version `compose.yaml` has, migrated and empty for each test that asks. It is one session, so what is done
+at once and a database that goes away are an integration test's.
+
+An endpoint's test calls its handler, `route.handle(context, request)`, with what `test/support/context.ts`
+makes: `context()` gives the database, a log that keeps its lines and the clients the test passes it, each any
+object of the client's type, and `asked({ params, body })` a request as it was read. A client the test passes
+none of fails the test where the handler asks it. Rows are put in and read back through `given.db`, never
+through another endpoint. An endpoint's `queries.ts` has no test of its own: its `route.test.ts` runs it.
+
+### `[level](0..)/` — a folder of src/, as the tests have it
+
+#### Adding new instances
+
+`test/unit/` is a `[level](0..)/` level itself, and a directory at any depth beneath `test/unit/` that the layout does not name is one more. It needs no declaration. One that holds any of the contract's files is an instance; the contract requires none of them. Declaring an instance gives it its own guidance; see `espalier help instances`.
+
+### `[level](0..)/[module].test.ts` — the unit test of the file of src/ at its path
+
+It tests the file it is named for, `src/` for `test/unit/` and `.ts` for `.test.ts`, and reaches no service:
+it imports no client as a program has it, `src/clients/*/client.ts`, nor what connects to the database, nor
+Node's network or its processes, itself or through a file of `test/support/`. What needs one is an integration
+test.
+
+An endpoint's is `route.test.ts`, in the folder of its method. Its group is named as the endpoint is asked,
+`describe('GET /api/orders/{order}', ...)`, and for each status the endpoint declares in `answers` it has a
+test named for it, which asserts it:
+
+```ts
+test('404: where no order has the number', async () => {
+  const answer = await route.handle(given.reading, asked({ params: { order: 7n } }));
+  assert.equal(answer.status, 404);
+});
+```
+
+It imports of `src/routes/` its own endpoint alone. A schema's is `schema.test.ts` beside it, where the schema
+has a codec or a check of its own: both ways of a codec, and of a check a value it takes and one it refuses.
+
+## `test/unit/lib/` — the tests of the library, which are the template’s as it is
+
+A named level of `test/unit/[level](0..)/`, whose guidance is in this document. None of the contract's files is required in it until it holds one, which makes it an instance.
+
+Each directory inside it that the layout does not name is one more level of `test/unit/[level](0..)/`, an instance where it holds the contract's files.
+
+They hold what a project stands on as its packages change: a new version of Hono, Zod, Kysely or Node runs
+against them. `npm run untested` lists the files of `src/lib/` that have none of their own, which the tests of
+the files that use them run.
 
 ## Other repository paths
 

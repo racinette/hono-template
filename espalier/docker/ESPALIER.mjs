@@ -1,2 +1,2 @@
-export const description = 'how the database is first set up';
+export const description = 'the API’s image';
 export const fold = true;

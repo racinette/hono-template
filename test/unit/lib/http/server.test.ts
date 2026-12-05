@@ -1,0 +1,376 @@
+/**
+ * The library serves what an endpoint declares and has no opinion of its own: any status with any
+ * body, described as declared, and for what it answers by itself the answers it is given.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { z } from 'zod';
+import { reply } from '../../../../src/lib/http/reply.ts';
+import type {
+  Answers,
+  Endpoint,
+  JsonSchema,
+  Method,
+  Reply,
+  Routes,
+} from '../../../../src/lib/http/types.ts';
+import { answering, server } from '../../../../src/lib/http/server.ts';
+import { requestId } from '../../../../src/lib/programs/requestId.ts';
+import { wholeNumber } from '../../../../src/lib/http/wholeNumber.ts';
+
+const amount = z.codec(z.string(), z.bigint(), {
+  decode: BigInt,
+  encode: String,
+});
+const price = z
+  .object({ price: amount, currency: z.literal('EUR') })
+  .describe('It costs so much.');
+
+/** An endpoint of any kind at all, typed by its own answers. */
+const declared = <Declared extends Answers>(
+  answers: Declared,
+  read: (way: number) => Promise<Reply<Declared>>,
+): Endpoint<'GET', object> => ({
+  method: 'GET',
+  summary: 'Anything',
+  params: z.object({ way: z.coerce.number<string>() }),
+  query: z.strictObject({}),
+  body: null,
+  answers,
+  handle: (_, { params }) => read(Number(params.way)),
+});
+
+const odd = declared(
+  {
+    201: z.object({ id: z.number() }),
+    204: null,
+    303: null,
+    400: z.array(z.string()).readonly(),
+    402: price,
+    418: z.string(),
+  },
+  async (way) => {
+    switch (way) {
+      case 0:
+        return reply(201, { id: 7 });
+      case 1:
+        return reply(204, null);
+      case 2:
+        return reply(303, null, { Location: '/elsewhere' });
+      case 3:
+        return reply(402, { price: 5n, currency: 'EUR' }, { 'X-Own': 'yes' });
+      case 4:
+        return reply(400, ['a', 'b']);
+      case 5:
+        return reply(418, 'teapot');
+      case 8:
+        return reply(418, requestId() ?? 'none');
+      default:
+        throw new Error('A secret.');
+    }
+  },
+);
+
+const errors: { readonly err?: unknown }[] = [];
+const serving = (routes: Routes<object, object>) =>
+  server({
+    info: { title: 'Odd', version: '1', description: '' },
+    routes,
+    given: { reading: {}, writing: {} },
+    mostBytes: 20,
+    unreadable: answering({ 400: z.object({ bad: z.string() }) }, () =>
+      reply(400, { bad: 'It does not read.' }),
+    ),
+    tooLarge: answering({ 413: null }, () => reply(413, null)),
+    otherType: answering({ 415: null }, () => reply(415, null)),
+    otherMethod: answering(
+      { 405: z.array(z.string()).readonly() },
+      (methods: readonly string[]) => reply(405, methods),
+    ),
+    unknownPath: answering({ 421: null }, () => reply(421, null)),
+    thrown: answering({ 500: z.literal('sorry') }, () => reply(500, 'sorry')),
+    headers: ['X-Own'],
+    log: {
+      debug: () => undefined,
+      error: (details) => {
+        errors.push(details);
+      },
+    },
+  });
+const taken = z.object({ a: z.string().optional() }).nullable();
+/** An endpoint that writes, which gives back the body it took. */
+const taking = <Verb extends Exclude<Method, 'GET'>>(
+  method: Verb,
+  body: JsonSchema | null,
+): Endpoint<Verb, object> => ({
+  method,
+  summary: 'Takes',
+  params: z.object({}),
+  query: z.strictObject({}),
+  body,
+  answers: { 200: taken },
+  handle: (_, request) =>
+    Promise.resolve(reply(200, taken.parse(request.body))),
+});
+
+const app = serving({
+  '/api/odd/{way}': { GET: odd },
+  '/api/taken': {
+    POST: taking('POST', z.strictObject({ a: z.string().optional() })),
+    DELETE: taking('DELETE', null),
+  },
+});
+const ask = async (
+  path: string,
+  request?: RequestInit,
+): Promise<[number, string]> => {
+  const response = await app.request(path, request);
+  return [response.status, await response.text()];
+};
+
+describe('the library', () => {
+  test('a request is answered under an id, its own or a new one, which its handler has, and an answer of the server’s own too', async () => {
+    const withId = (path: string, id?: string) =>
+      app.request(
+        path,
+        id === undefined ? {} : { headers: { 'X-Request-Id': id } },
+      );
+    const own = await withId('/api/odd/8', 'order-7');
+    assert.equal(own.headers.get('x-request-id'), 'order-7');
+    assert.equal(await own.text(), '"order-7"');
+    for (const given of [undefined, 'not an id']) {
+      const made = await withId('/api/odd/8', given);
+      const id = made.headers.get('x-request-id');
+      assert.match(id ?? '', /^[0-9a-f-]{36}$/);
+      assert.equal(await made.text(), JSON.stringify(id));
+    }
+    const failed = await withId('/api/odd/9', 'order-8');
+    assert.equal(failed.status, 500);
+    assert.equal(failed.headers.get('x-request-id'), 'order-8');
+    const unknown = await withId('/api/nowhere', 'order-9');
+    assert.equal(unknown.headers.get('x-request-id'), 'order-9');
+    assert.equal(requestId(), undefined);
+    errors.length = 0;
+  });
+
+  test('any status is answered with, its body written by its schema, its headers as given', async () => {
+    assert.deepEqual(await ask('/api/odd/0'), [201, '{"id":7}']);
+    assert.deepEqual(await ask('/api/odd/1'), [204, '']);
+    assert.deepEqual(await ask('/api/odd/2'), [303, '']);
+    assert.deepEqual(await ask('/api/odd/3'), [
+      402,
+      '{"price":"5","currency":"EUR"}',
+    ]);
+    assert.deepEqual(await ask('/api/odd/4'), [400, '["a","b"]']);
+    assert.deepEqual(await ask('/api/odd/5'), [418, '"teapot"']);
+    const { headers } = await app.request('/api/odd/2');
+    assert.equal(headers.get('location'), '/elsewhere');
+    assert.equal(headers.get('cache-control'), null);
+  });
+
+  test('what it answers by itself is the API’s to say; a throw is logged and none of it sent', async () => {
+    assert.deepEqual(await ask('/api/odd/x'), [
+      400,
+      '{"bad":"It does not read."}',
+    ]);
+    assert.deepEqual(await ask('/api/nothing'), [421, '']);
+    assert.equal(errors.length, 0);
+    assert.deepEqual(await ask('/api/odd/6'), [500, '"sorry"']);
+    assert.equal(errors.length, 1, 'logged');
+    assert.match(String(errors[0]?.err), /A secret/);
+  });
+
+  test('the description lists what is declared, with both schemas where the server shares a status', async () => {
+    const [, text] = await ask('/api/openapi.json');
+    const { paths } = JSON.parse(text) as {
+      paths: Record<
+        string,
+        {
+          [method: string]: {
+            requestBody?: object;
+            responses: Record<
+              string,
+              { description: string; content?: object }
+            >;
+          };
+        }
+      >;
+    };
+    const responses = paths['/api/odd/{way}']?.get?.responses ?? {};
+    assert.deepEqual(Object.keys(responses), [
+      '201',
+      '204',
+      '303',
+      '400',
+      '402',
+      '418',
+      '500',
+    ]);
+    assert.deepEqual(responses['204'], { description: 'No Content' });
+    assert.equal(responses['402']?.description, 'It costs so much.');
+    const shared = JSON.stringify(responses['400']?.content);
+    assert.match(shared, /anyOf/);
+    assert.match(shared, /"bad"/);
+    assert.match(shared, /"array"/);
+    // What a body may be refused with is said where there is one.
+    const { post, delete: remove } = paths['/api/taken'] ?? {};
+    assert.deepEqual(Object.keys(post?.responses ?? {}), [
+      '200',
+      '400',
+      '413',
+      '415',
+      '500',
+    ]);
+    assert.match(JSON.stringify(post?.requestBody), /"required":true/);
+    assert.match(
+      JSON.stringify(post?.requestBody),
+      /"additionalProperties":false/,
+    );
+    assert.deepEqual(Object.keys(remove?.responses ?? {}), [
+      '200',
+      '400',
+      '500',
+    ]);
+    assert.equal(remove?.requestBody, undefined);
+  });
+
+  test('a body is JSON its schema reads, and no longer than it may be, said or not', async () => {
+    const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+    const post = (body: RequestInit['body'] & {}, more: object = {}) =>
+      ask('/api/taken', {
+        method: 'POST',
+        body,
+        headers: { ...headers, ...more },
+        duplex: 'half',
+      });
+    const streamed = (...chunks: string[]) =>
+      ReadableStream.from(chunks.map((each) => new TextEncoder().encode(each)));
+    const unread: [number, string] = [400, '{"bad":"It does not read."}'];
+    assert.deepEqual(await post('{"a":"é"}'), [200, '{"a":"é"}']);
+    assert.deepEqual(await post(streamed('{"a":', '"b"}')), [200, '{"a":"b"}']);
+    assert.deepEqual(await post('{"a":"b","c":"d"}'), unread);
+    assert.deepEqual(await post('{"a"'), unread);
+    assert.deepEqual(await post(new Uint8Array([0x22, 0xff, 0x22])), unread);
+    assert.deepEqual(await post(' '.repeat(18) + '{}'), [200, '{}']);
+    const long = ' '.repeat(19);
+    assert.deepEqual(await post(`${long}{}`), [413, '']);
+    assert.deepEqual(await post(streamed(long, '{}')), [413, '']);
+    assert.deepEqual(await post('{}', { 'Content-Length': '21' }), [413, '']);
+    for (const type of ['text/plain', 'application/jsonp', ''])
+      assert.deepEqual(await post('{}', { 'Content-Type': type }), [415, '']);
+  });
+
+  test('a method without a body reads none', async () => {
+    const request = { method: 'DELETE', body: 'x'.repeat(50) };
+    assert.deepEqual(await ask('/api/taken', request), [200, 'null']);
+  });
+
+  test('a method its path does not have is told those it has, and a page of another origin all there are', async () => {
+    const other = { method: 'PATCH' };
+    assert.deepEqual(await ask('/api/taken', other), [
+      405,
+      '["POST","DELETE"]',
+    ]);
+    assert.deepEqual(await ask('/api/odd/1', other), [405, '["GET","HEAD"]']);
+    const { headers } = await app.request('/api/taken', { method: 'OPTIONS' });
+    const allowed = headers.get('access-control-allow-methods');
+    assert.equal(allowed, 'GET,POST,DELETE');
+    const said = headers.get('access-control-allow-headers');
+    assert.equal(said, 'Content-Type,X-Request-Id');
+  });
+
+  const asking = (
+    query: Endpoint<'GET', object>['query'],
+    params: Endpoint<'GET', object>['params'] = z.object({}),
+    path = '/api/asked',
+  ) =>
+    serving({
+      [path]: {
+        GET: {
+          ...odd,
+          params,
+          query,
+          answers: { 200: z.unknown() as never },
+          handle: (_, request) =>
+            Promise.resolve(reply(200, request.query as never)),
+        },
+      },
+    });
+
+  test('a query is read by its schema, with its defaults, and nothing else is taken', async () => {
+    const day = z.codec(z.iso.date(), z.date(), {
+      decode: (text) => new Date(text),
+      encode: (date) => date.toISOString().slice(0, 10),
+    });
+    const asked = asking(
+      z.strictObject({
+        limit: wholeNumber({ min: 0, max: 100 }).default(24),
+        sort: z.enum(['title', 'year']).default('title'),
+        since: day.default(new Date('2026-01-01')),
+      }),
+    );
+    const said = async (search: string) => {
+      const response = await asked.request(`/api/asked${search}`);
+      return [response.status, await response.json()] as const;
+    };
+    const left = {
+      limit: 24,
+      sort: 'title',
+      since: '2026-01-01T00:00:00.000Z',
+    };
+    assert.deepEqual(await said(''), [200, left]);
+    assert.deepEqual(await said('?limit=0&sort=year'), [
+      200,
+      { ...left, limit: 0, sort: 'year' },
+    ]);
+    for (const search of [
+      ...['', '05', '0x10', '1e1', '%205', '-1', '1.5', '101'].map(
+        (limit) => `?limit=${limit}`,
+      ),
+      '?limit=1&limit=2',
+      '?limt=5',
+    ])
+      assert.equal((await said(search))[0], 400, search);
+
+    const described = (await (
+      await asked.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<
+        string,
+        { get: { parameters: { required: boolean; schema: object }[] } }
+      >;
+    };
+    assert.deepEqual(
+      described.paths['/api/asked']?.get.parameters.map(
+        ({ required, schema }) => [required, schema],
+      ),
+      [
+        [false, { type: 'integer', minimum: 0, maximum: 100, default: 24 }],
+        [false, { type: 'string', enum: ['title', 'year'], default: 'title' }],
+        [false, { type: 'string', format: 'date', default: '2026-01-01' }],
+      ],
+    );
+  });
+
+  test('a status an endpoint declares and is also answered with instead is refused as the routes are served', () => {
+    const also = { 410: null, 418: null };
+    assert.throws(
+      () => serving({ '/api/odd/{way}': { GET: { ...odd, also } } }),
+      /^Error: GET \/api\/odd\/\{way\} declares the status 418/,
+    );
+  });
+
+  test('an answer not declared, or not its schema’s, does not compile', () => {
+    const answers = { 200: z.string(), 204: null, 402: price };
+    // @ts-expect-error -- 404 is not declared.
+    declared(answers, () => Promise.resolve(reply(404, null)));
+    // @ts-expect-error -- The body of a 200 is text.
+    declared(answers, () => Promise.resolve(reply(200, 5)));
+    // @ts-expect-error -- A 200 has a body.
+    declared(answers, () => Promise.resolve(reply(200, null)));
+    // @ts-expect-error -- A price is no text.
+    declared(answers, () => Promise.resolve(reply(402, 'five')));
+    // @ts-expect-error -- A bigint is no JSON.
+    declared({ 200: z.bigint() }, () => Promise.resolve(reply(200, 5n)));
+  });
+});

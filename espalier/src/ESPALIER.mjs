@@ -4,8 +4,9 @@ export const guidance = `
 composes the API of \`routes/\` and \`shared/\`, as \`lib/http/\` serves it; \`database/\` and \`clients/\`, the other
 services it asks, are below it, and \`bin/\`, the programs themselves, above.
 
-The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
-rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.
+The API connects to its database as the one user its environment gives it, and the migrations as theirs: which
+users there are, and what each may, is the deployment's and the migrations' to say, and nothing here names one.
+A GET has the database by a type that only reads, and any other method by one that writes rows too.
 
 Each folder's rules say what it may import. Nothing imports a program, and only a program connects to anything:
 the API is given what it stands on, and each handler its context.

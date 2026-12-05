@@ -3,7 +3,7 @@
 # hono-template — `configs/`
 
 A file for each environment the project runs in, named as `ENVIRONMENT` names it: `local.json` on a
-developer's machine, `test.json` for the tests. Each has every setting `src/config.ts` says, and no other.
+developer's machine, `test.json` for the tests, `production.json` in the image of `docker/Dockerfile`. Each has every setting `src/config.ts` says, and no other.
 None has a secret or an address: those are the machine's, in its environment variables.
 
 Every environment is declared, `espalier/configs/<environment>.json.mjs`, with a line that says what it is, so
@@ -15,6 +15,11 @@ deployment, is asked for and not added with other work.
     configs/
     ├─ local.json ❗                   a developer’s machine, with the services
     │                                  of compose.yaml (instance of
+    │                                  [environment@kebab].json)
+    │
+    ├─ production.json ❗              a deployment, in the image of
+    │                                  docker/Dockerfile, where the program
+    │                                  listens on every address (instance of
     │                                  [environment@kebab].json)
     │
     ├─ test.json ❗                    the tests, where the program listens on
@@ -32,6 +37,8 @@ deployment, is asked for and not added with other work.
 Concrete instances, each bound by this contract and by its own section:
 
 ### `local.json` — a developer’s machine, with the services of compose.yaml
+
+### `production.json` — a deployment, in the image of docker/Dockerfile, where the program listens on every address
 
 ### `test.json` — the tests, where the program listens on any port that is free
 

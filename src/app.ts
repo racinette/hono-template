@@ -23,7 +23,7 @@ export function api(
   /** The project's own, where this is left out: a test may have others. */
   routes: Routes<Context<Reader>, Context<Writer>> = own,
 ): OpenAPIHono {
-  const { reader, writer, mostBodyBytes, ...shared } = dependencies;
+  const { mostBodyBytes, ...given } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -31,10 +31,8 @@ export function api(
       description: 'A cinema’s films, and when they are shown.',
     },
     routes,
-    given: {
-      reading: { ...shared, db: reader },
-      writing: { ...shared, db: writer },
-    },
+    // The same connections, which a GET has by a type that reads alone.
+    given: { reading: given, writing: given },
     mostBytes: mostBodyBytes,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>
       reply(
@@ -83,6 +81,6 @@ export function api(
       ),
     ),
     headers: [],
-    log: shared.log,
+    log: given.log,
   });
 }

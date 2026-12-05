@@ -24,6 +24,10 @@ What an object does with the fields it does not know is said as it is made, by \
 \`z.looseObject\`, and never after, by \`.strict()\`, \`.loose()\`, \`.passthrough()\` or \`.strip()\`. What zod calls deprecated,
 as \`z.string().email()\` for \`z.email()\`, the linter refuses.
 
+What a schema reads another way than it is written is a codec, \`z.codec(from, to, { decode, encode })\`, and never
+\`.transform(...)\` or \`z.preprocess(...)\`: those go one way, and zod throws where it writes by a schema that has
+one, as the server does every answer and a URL's parameters.
+
 \`.refine(...)\` is the last of what shapes an object: zod throws at \`.partial()\`, \`.pick()\`, \`.omit()\` and
 \`.extend()\` of one that has it, as the file is loaded. So it is \`z.strictObject(facts).partial().refine(...)\`, and
 an object of the same fields with other checks is made of the fields, not of the refined one.
@@ -113,6 +117,13 @@ export async function lint(ctx) {
         node,
         'object-kind',
         `What an object does with the fields it does not know is said as it is made: ${SAID_AT_FIRST[method]}, and no .${method}() after.`,
+      );
+    if (method === 'transform' || (isZod(on) && method === 'preprocess'))
+      report(
+        ctx,
+        node,
+        'one-way',
+        `.${method}() goes one way, and zod throws where it writes by a schema that has one: make it a codec, z.codec(from, to, { decode, encode }).`,
       );
     if (RESHAPING.includes(method) && (await isRefined(ctx, on)))
       report(

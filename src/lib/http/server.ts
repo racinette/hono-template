@@ -1,7 +1,8 @@
 /**
  * The server of an API's endpoints under /api/: each request's parameters and body read by their schemas,
  * its answer written by the schema of its status, a GET's with an ETag, all of it described at
- * /api/openapi.json, which Swagger UI shows at /api/docs. What it must answer by itself it answers as
+ * /api/openapi.json, which Swagger UI shows at /api/docs. Each request is answered under an id, its own
+ * `X-Request-Id` or a new one, which the answer has in that header and the log in every line of it. What it must answer by itself it answers as
  * the API says.
  */
 import { OpenAPIHono } from '@hono/zod-openapi';
@@ -9,6 +10,7 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
+import { underId } from '#src/lib/programs/requestId.ts';
 import { bodyOf } from './body.ts';
 import { describe } from './describe.ts';
 import { textOf } from './json.ts';
@@ -70,6 +72,12 @@ export function server<
         : send(unreadable.answers, unreadable.read(result.error)),
   });
 
+  app.use('/api/*', (c, next) =>
+    underId(c.req.header(REQUEST_ID), async (id) => {
+      await next();
+      c.res.headers.set(REQUEST_ID, id);
+    }),
+  );
   app.use('/api/*', async (c, next) => {
     const started = performance.now();
     await next();
@@ -84,8 +92,8 @@ export function server<
     cors({
       origin: '*',
       allowMethods: [...new Set(Object.values(routes).flatMap(Object.keys))],
-      allowHeaders: ['Content-Type'],
-      exposeHeaders: [...options.headers, 'ETag'],
+      allowHeaders: ['Content-Type', REQUEST_ID],
+      exposeHeaders: [...options.headers, 'ETag', REQUEST_ID],
     }),
   );
   app.use(
@@ -163,6 +171,8 @@ export function server<
   });
   return app;
 }
+
+const REQUEST_ID = 'X-Request-Id';
 
 const notJson = new z.ZodError([
   {
