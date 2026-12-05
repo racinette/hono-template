@@ -1,6 +1,6 @@
 import { createClient } from 'redis';
 import { method } from '#src/lib/clients/method.js';
-import { keptRatingSchema } from './schema.js';
+import { keptRatingSchema, leftSchema } from './schema.js';
 import type { Cache } from './types.js';
 
 /**
@@ -11,10 +11,12 @@ export const cache = ({
   url,
   timeoutMs,
   keptSeconds,
+  asksPerMinute,
 }: {
   readonly url: string;
   readonly timeoutMs: number;
   readonly keptSeconds: number;
+  readonly asksPerMinute: number;
 }): Cache => {
   const redis = createClient({
     url,
@@ -52,6 +54,16 @@ export const cache = ({
         const expiration = { type: 'EX', value: keptSeconds } as const;
         await redis.set(keyOf(film), JSON.stringify(kept), { expiration });
         return kept;
+      },
+    }),
+    leftFor: method({
+      output: leftSchema,
+      run: async (who: string) => {
+        await open();
+        // A count for each minute, which is gone the minute after.
+        const key = `asked:${who}:${String(Math.floor(Date.now() / 60_000))}`;
+        const [count] = await redis.multi().incr(key).expire(key, 120).exec();
+        return asksPerMinute - Number(count);
       },
     }),
     close: async () => {

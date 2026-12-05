@@ -14,8 +14,10 @@ import * as workflow from '../../espalier/.github/workflows/verify.yml.mjs';
 import * as commit from '../../espalier/.githooks/pre-commit.mjs';
 import * as build from '../../espalier/tsconfig.build.json.mjs';
 import * as updates from '../../espalier/.github/dependabot.yml.mjs';
+import * as through from '../../espalier/src/middlewares/[middleware@camel].ts.mjs';
+import * as tested from '../../espalier/[...path]/tested.mjs';
 import * as together from '../../espalier/test/integration/[subject@kebab].test.ts.mjs';
-import { saidOf, saidOfGroup, says } from './rules.mjs';
+import { saidOf, saidOfAll, saidOfGroup, says } from './rules.mjs';
 
 test('the migrations are numbered from 0001, with none left out and none twice', async () => {
   const numbered = (...numbers) =>
@@ -374,5 +376,41 @@ test('what a :check script runs writes by generated(), which is what checks', as
   says(
     await said("import { writeFileSync } from 'node:fs';"),
     /^scripts\/routes\.ts writes its file by generated\(\).*otherwise routes:check finds nothing\.$/,
+  );
+});
+
+test('a middleware is one declared with middleware, named as its file, and has a test', async () => {
+  const said = (text) =>
+    saidOf(through, 'src/middlewares/signedIn.ts', text, {
+      captures: { middleware: 'signedIn' },
+    });
+  const own =
+    "import { middleware } from '#src/lib/http/middleware.js';\nimport type { Context } from '#src/types.js';\nexport const signedIn = middleware({ answers: {}, run });";
+  assert.deepEqual(await said(own), []);
+  assert.deepEqual(await said(own.replace('signedIn =', 'known =')), [
+    'This file exports signedIn and types: known goes in a file of its own, or is not exported.',
+    'This file exports signedIn.',
+  ]);
+  says(
+    await said(
+      own.replace('middleware({ answers: {}, run })', '{ answers: {}, run }'),
+    ),
+    /^It is declared with middleware of lib\/http\/: export const signedIn = middleware\(/,
+  );
+  says(
+    await said(`import { users } from '#src/clients/users/client.js';\n${own}`),
+    /A middleware is of the library and what is shared/,
+  );
+  const tree = { 'src/middlewares/signedIn.ts': own };
+  says(
+    await saidOfAll(tested, tree),
+    /^src\/middlewares\/signedIn\.ts: This middleware has no test: npx espalier create 'test\/unit\/middlewares\/signedIn\.test\.ts'/,
+  );
+  assert.deepEqual(
+    await saidOfAll(tested, {
+      ...tree,
+      'test/unit/middlewares/signedIn.test.ts': '',
+    }),
+    [],
   );
 });

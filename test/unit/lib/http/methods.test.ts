@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
 import { methods } from '../../../../src/lib/http/methods.js';
+import { middleware } from '../../../../src/lib/http/middleware.js';
 import { reply } from '../../../../src/lib/http/reply.js';
+import type { Next } from '../../../../src/lib/http/types.js';
 
 const { GET, POST, DELETE } = methods<object, object>();
 const said = {
@@ -96,5 +98,97 @@ describe('an endpoint as its method declares it', () => {
     assert.match(moved.headers['Cache-Control'] ?? '', /^public, max-age=\d+$/);
     const there = await route.handle({}, asked('a-7'));
     assert.deepEqual([there.status, handled], [204, 1]);
+  });
+});
+
+describe('the methods of endpoints behind middlewares', () => {
+  type Keys = { readonly keys: readonly string[] };
+  const refusedSchema = z.object({ error: z.literal('refused') });
+  /** Lets on who has a key, as the one whose key it is. */
+  const keyed = middleware({
+    answers: { 401: refusedSchema },
+    run: ({ keys }: Keys, { headers }, next: Next<{ caller: string }>) => {
+      const key = headers.get('key') ?? '';
+      return keys.includes(key)
+        ? next({ caller: key })
+        : Promise.resolve(reply(401, { error: 'refused' as const }));
+    },
+  });
+  /** Counts who it lets on, which only one who is known can be. */
+  const counted = middleware({
+    answers: { 429: null },
+    run: (_: { readonly caller: string }, __, next: Next) => next(),
+  });
+  const open = methods<Keys, Keys>();
+  const behind = open.through(keyed).through(counted);
+
+  test('declare what each middleware answers by itself, and go through them in their order', () => {
+    const route = behind.POST({
+      ...said,
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    assert.deepEqual(Object.keys(route.also ?? {}), ['401', '429']);
+    assert.deepEqual(route.through, [keyed, counted]);
+    const got = behind.GET({
+      ...said,
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    assert.deepEqual(Object.keys(got.also ?? {}), ['301', '401', '429']);
+    // The set they were made of is as it was.
+    const plain = open.DELETE({
+      ...said,
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    assert.deepEqual([plain.also, plain.through], [{}, []]);
+  });
+
+  test('have handlers that are given what the middlewares add, by its type, and are called without them', async () => {
+    const route = behind.GET({
+      ...said,
+      handle: ({ caller, keys }) =>
+        Promise.resolve(reply(200, `${caller} of ${String(keys.length)}`)),
+    });
+    const answer = await route.handle({ keys: ['a', 'b'], caller: 'b' }, any);
+    assert.deepEqual([answer.status, answer.body], [200, 'b of 2']);
+    const wrong = [
+      // @ts-expect-error -- The handler is given a caller, which here is the test's to give.
+      () => route.handle({ keys: [] }, any),
+      () =>
+        open.GET({
+          ...said,
+          // @ts-expect-error -- Nothing adds a caller to what these are given.
+          handle: ({ caller }) => Promise.resolve(reply(200, String(caller))),
+        }),
+      // @ts-expect-error -- What counts needs a caller, which nothing before it adds.
+      () => open.through(counted),
+    ];
+    assert.equal(wrong.length, 3);
+  });
+
+  test('refuse two middlewares that answer with one status', () => {
+    const other = middleware({
+      answers: { 401: null },
+      run: (_: object, __, next: Next) => next(),
+    });
+    assert.throws(
+      () => behind.through(other),
+      /^Error: Two middlewares of a set answer with the status 401/,
+    );
+  });
+
+  test('what a middleware answers is what it declared', () => {
+    const made = [
+      middleware({
+        answers: { 401: refusedSchema },
+        // @ts-expect-error -- A 403 is not declared.
+        run: () => Promise.resolve(reply(403, { error: 'refused' as const })),
+      }),
+      middleware({
+        answers: { 401: refusedSchema },
+        // @ts-expect-error -- Nor is this the body of a 401.
+        run: () => Promise.resolve(reply(401, { error: 'other' })),
+      }),
+    ];
+    assert.equal(made.length, 2);
   });
 });

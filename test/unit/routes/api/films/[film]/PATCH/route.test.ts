@@ -7,9 +7,9 @@ import type { Given } from '../../../../../../support/context.js';
 import { METROPOLIS, putFilms } from '../../../../../../support/films.js';
 
 describe('PATCH /api/films/{film}', () => {
-  let given: Given;
+  let given: Given<{ readonly caller: string }>;
   beforeEach(async () => {
-    given = await context();
+    given = await context({ caller: 'ann' });
     await putFilms(given.db);
   });
 

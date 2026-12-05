@@ -24,6 +24,8 @@ const REMOVED = [
   'src/clients/cache',
   'src/clients/reviews',
   'src/database/domains.ts',
+  'src/middlewares/limited.ts',
+  'src/middlewares/signedIn.ts',
   'src/routes/api/films',
   'src/shared/functions/noSuchFilm.ts',
   'src/shared/queries/filmNamed.ts',
@@ -34,6 +36,7 @@ const REMOVED = [
   'test/support/films.ts',
   'test/support/reviews.ts',
   'test/unit/database',
+  'test/unit/middlewares',
   'test/unit/routes/api/films',
   'test/unit/shared/functions',
   'test/unit/shared/queries',
@@ -114,7 +117,7 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'envs/serve.env.example',
-      'REVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
+      'API_KEYS=ann:the-key-of-ann-on-this-machine\nREVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
       '',
     ],
     [
@@ -133,20 +136,28 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'src/envs/serve.ts',
-      `  /** The origin of the service that knows what the critics say. */
+      `  /** Who may write, each by a key of their own: \`name:key\`, with a comma between two. */
+  API_KEYS: z.string().regex(/^[a-z]+:[^,:\\s]+(,[a-z]+:[^,:\\s]+)*$/),
+  /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
   /** The Redis that keeps for a while what the critics said. */
   CACHE_URL: z.url(),
 `,
       '',
     ],
-    ...['local', 'production', 'test'].map(
-      (environment) =>
+    ...(
+      [
+        ['local', 600],
+        ['production', 600],
+        ['test', 1000000],
+      ] as const
+    ).map(
+      ([environment, asks]) =>
         [
           `configs/${environment}.json`,
           `,
   "reviews": { "timeoutMs": 2000 },
-  "cache": { "timeoutMs": 500, "keptSeconds": 300 }`,
+  "cache": { "timeoutMs": 500, "keptSeconds": 300, "asksPerMinute": ${String(asks)} }`,
           '',
         ] as const,
     ),
@@ -180,6 +191,11 @@ const cacheSchema = z
       .int()
       .positive()
       .describe('How long what the critics said is kept.'),
+    asksPerMinute: z
+      .number()
+      .int()
+      .positive()
+      .describe('How many requests are answered from one address in a minute.'),
   })
   .readonly()
   .describe('How the cache is asked.');
@@ -196,6 +212,40 @@ const cacheSchema = z
       'src/bin/shared/dependencies.ts',
       '    cache: cache({ url: env.CACHE_URL, ...config.cache }),\n    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),\n',
       '',
+    ],
+    [
+      'src/bin/shared/dependencies.ts',
+      `      keys: new Map(
+        env.API_KEYS.split(',').map((each) => {
+          const [name = '', key = ''] = each.split(':');
+          return [key, name];
+        }),
+      ),
+`,
+      '',
+    ],
+    [
+      'src/types.ts',
+      `/** Whose each key is, by the key: who may write. */
+export type Keys = ReadonlyMap<string, string>;
+
+`,
+      '',
+    ],
+    ['src/types.ts', '  readonly keys: Keys;\n', ''],
+    [
+      'src/methods.ts',
+      "import { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
+      '',
+    ],
+    [
+      'src/methods.ts',
+      `/** Whoever asks is counted, and who writes is known. */
+const counted = open.through(limited);
+export const { GET } = counted;
+export const { POST, PUT, PATCH, DELETE } = counted.through(signedIn);
+`,
+      'export const { GET, POST, PUT, PATCH, DELETE } = open;\n',
     ],
     [
       'src/types.ts',
@@ -242,8 +292,8 @@ const written = (name: string): Readonly<Record<string, string>> => ({
 An HTTP API with Hono, Zod and Kysely over PostgreSQL. What belongs where is in \`AGENTS.md\`, which is
 generated from \`espalier/\` and checked.
 
-**Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a \`before\` in
-\`src/methods.ts\` checks who may. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
+**Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a middleware of
+\`src/middlewares/\` checks who may, which \`src/methods.ts\` puts the endpoints behind. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
 
 It needs the Node \`.nvmrc\` says, and Docker for the database.
 

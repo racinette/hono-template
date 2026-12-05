@@ -20,6 +20,11 @@ test("a route is one call of a method's function", async () => {
       await ofRoute(`export const route = ${method}({ handle });`),
       [],
     );
+  // One of a set that is behind other middlewares, or none.
+  assert.deepEqual(
+    await ofRoute('export const route = open.GET({ handle });'),
+    [],
+  );
   const declared = 'export const route = GET({ handle });';
   says(await ofRoute('const route = 1;'), /^This file exports route\.$/);
   says(
@@ -31,10 +36,12 @@ test("a route is one call of a method's function", async () => {
     'ranked({ handle })',
     'GET(shared)',
     "{ method: 'POST', handle }",
+    'open.ranked({ handle })',
+    'sets.open.GET({ handle })',
   ])
     says(
       await ofRoute(`export const route = ${other};`),
-      /^A route is declared as GET\(\{ \.\.\. \}\), or with another method of/,
+      /^A route is declared as GET\(\{ \.\.\. \}\), with another method of/,
     );
 });
 

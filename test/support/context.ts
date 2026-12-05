@@ -1,10 +1,11 @@
 /**
- * What a handler is given, for a unit test: the database of `pglite.ts`, a log that keeps its lines, and the
+ * What a handler or a middleware is given, for a unit test: the database of `pglite.ts`, a log that keeps its lines, and the
  * clients the test has of its own. A client it has none of fails where the handler asks it, so no endpoint
  * asks a service its test does not know of.
  */
 import { pino } from 'pino';
 import type { Database, Reader, Writer } from '../../src/database/types.js';
+import type { Arrived } from '../../src/lib/http/types.js';
 import type { Context, Dependencies } from '../../src/types.js';
 import { emptyDatabase } from './pglite.js';
 
@@ -14,11 +15,11 @@ type Line = {
   readonly err?: { readonly message: string };
 };
 
-export type Given = {
+export type Given<Added extends object = object> = {
   /** What a GET's handler is given. */
-  readonly reading: Context<Reader>;
+  readonly reading: Context<Reader> & Added;
   /** What any other handler is given. */
-  readonly writing: Context<Writer>;
+  readonly writing: Context<Writer> & Added;
   /** What the API is given, where a test is of all of it: the clients the test has, and no other. */
   readonly dependencies: Dependencies;
   /** The database, to put rows in and to read what was written. */
@@ -49,10 +50,13 @@ const withClients = <Given extends object>(given: Given): Given =>
         : none(name),
   });
 
-/** With the database migrated and empty; `own` are the clients the handler may ask, each by its name. */
-export async function context(
-  own: Partial<Context<Reader>> = {},
-): Promise<Given> {
+/**
+ * With the database migrated and empty; `own` are the clients the handler may ask, each by its name, and what
+ * the middlewares it is behind add to its context, which here is the test's to say: `context({ user: ANN })`.
+ */
+export async function context<Added extends object = object>(
+  own: Partial<Context<Reader>> & Added = {} as Added,
+): Promise<Given<Added>> {
   const db = await emptyDatabase();
   const logged: Line[] = [];
   const log = pino(
@@ -63,12 +67,14 @@ export async function context(
       },
     },
   );
-  const given = withClients({ db, log, ...own }) as unknown as Context<Writer>;
+  const given = withClients({ db, log, ...own }) as unknown as Context<Writer> &
+    Added;
   const dependencies = {
     log,
     ...own,
     db,
     mostBodyBytes: 100_000,
+    proxies: 0,
   } as unknown as Dependencies;
   return { reading: given, writing: given, dependencies, db, logged };
 }
@@ -93,3 +99,19 @@ export function asked<const Parts extends object>(
 export function asked(parts: object = {}) {
   return { ...whole, ...parts };
 }
+
+const there: Arrived = {
+  method: 'GET',
+  url: new URL('http://localhost/'),
+  headers: new Headers(),
+  path: '/',
+  params: {},
+  address: '192.0.2.1',
+};
+
+/** A request as a middleware is given it, as it arrived: the parts the test says, and of the others none. */
+export const arrived = (
+  parts: Partial<Omit<Arrived, 'headers'>> & {
+    readonly headers?: Readonly<Record<string, string>>;
+  } = {},
+): Arrived => ({ ...there, ...parts, headers: new Headers(parts.headers) });

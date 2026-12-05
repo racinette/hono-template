@@ -16,11 +16,12 @@ type Line = {
 export type ApiDatabase = {
   readonly database: TestDatabase;
   readonly app: OpenAPIHono;
-  /** Asks the API, with a body as JSON where one is given. */
+  /** Asks the API, with a body as JSON where one is given, and the headers the test says. */
   readonly ask: (
     method: string,
     path: string,
     body?: unknown,
+    headers?: Readonly<Record<string, string>>,
   ) => Promise<{
     readonly status: number;
     readonly headers: Response['headers'];
@@ -53,13 +54,14 @@ export async function apiDatabase({
   return {
     database,
     app,
-    ask: async (method, path, body) => {
+    ask: async (method, path, body, sent = {}) => {
       const response = await app.request(path, {
         method,
-        ...(body !== undefined && {
-          body: JSON.stringify(body),
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        headers: {
+          ...(body !== undefined && { 'Content-Type': 'application/json' }),
+          ...sent,
+        },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
       });
       const { status, headers } = response;
       const text = await response.text();

@@ -23,7 +23,7 @@ export function api(
   /** The project's own, where this is left out: a test may have others. */
   routes: Routes<Context<Reader>, Context<Writer>> = own,
 ): OpenAPIHono {
-  const { mostBodyBytes, answered, ...given } = dependencies;
+  const { mostBodyBytes, proxies, answered, ...given } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -34,6 +34,7 @@ export function api(
     // The same connections, which a GET has by a type that reads alone.
     given: { reading: given, writing: given },
     mostBytes: mostBodyBytes,
+    proxies,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>
       reply(
         400,

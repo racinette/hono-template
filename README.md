@@ -4,10 +4,11 @@ HTTP APIs with Hono, Zod and Kysely over PostgreSQL. The folders are the URLs an
 endpoint declares once what it takes and every status it answers with, each with its schema.
 The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree; that guidance is the specification.
 
-**As it stands, anyone who reaches the API may ask and write.** There are no logins and no permissions. Every
-endpoint is declared with a method of `src/methods.ts`, which is where a project checks who may, in a `before`. Pages of
-any origin may ask the API (`origin: '*'` in `src/lib/http/server.ts`), which is right only while no cookie
-identifies anybody. Nor is there a pattern here for idempotency keys, file uploads or background jobs.
+**The example's endpoints count who asks and know who writes, and a project made of the template has neither:**
+there anyone who reaches the API may ask and write, until an endpoint is put behind a middleware that checks
+who may. Pages of any origin may ask the API (`origin: '*'` in `src/lib/http/server.ts`), which is right only
+while no cookie identifies anybody. Nor is there a pattern here for idempotency keys, file uploads or
+background jobs.
 
 ## Setup
 
@@ -155,6 +156,43 @@ While the database is away, whether its connections are refused, ended or silent
 leaves nothing half done. **Nothing is tried again:** where the database is lost as a write commits, the caller
 gets a 500 and the write may or may not have happened.
 
+## What a request goes through first
+
+A middleware is what is the same for many endpoints: who may ask, how often, what is held while a request is
+answered. `npx espalier create src/middlewares/signedIn.ts` makes one:
+
+```ts
+export const signedIn = middleware({
+  answers: { 401: unauthorizedSchema },
+  run: async (
+    { db }: Pick<Context<Reader>, 'db'>,
+    { headers },
+    next: Next<{ user: User }>,
+  ) => {
+    const user = await userOf(db, headers);
+    return user
+      ? next({ user })
+      : reply(401, { error: 'unauthorized', message: 'Sign in.' });
+  },
+});
+```
+
+- **It answers by itself, or lets the request on.** What it answers is a status it declares, which every
+  endpoint behind it then has in the API's description. No body is read before it lets the request on.
+- **What it gives `next` is added to the context**, so a handler behind it has `user`, by its type, and one
+  that is not behind it does not compile where it reads it. Under a name the context has already, it is there
+  instead.
+- **It has the answer once `next` gives it**, to give back as it is or with other headers.
+- **What it holds around `next`**, a lock or a transaction, it holds for all of the request.
+- **Who asks is `address`**: where the request came from, or behind proxies what the nearest says in
+  `X-Forwarded-For`, as many back as `http.proxies` of the configuration says there are.
+
+`src/methods.ts` says which endpoints are behind which, in what order, as sets of methods: `open` is behind
+none, and `open.through(limited).through(signedIn)` gives the methods of endpoints that are counted first and
+then known. A route is declared with the method of its folder, of the set it belongs to: `GET({ ... })`, or
+`open.GET({ ... })`. An endpoint's test calls its handler without them, and says itself what they would add:
+`context({ user: ANN })`. A middleware has a test of its own.
+
 ## Adding a service
 
 `npx espalier create src/clients/price-list/` makes `client.ts`, the client's methods, each of which ends in a given
@@ -167,19 +205,20 @@ store of files is one too. `src/clients/AGENTS.md` says where its settings go. E
 
 A cinema, under `/api/films`. Each pattern is in it once:
 
-| Pattern                                                                         | Where, in `src/`                                                                      |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| A paged list, by a cursor                                                       | `routes/api/films/GET/`, with `page` and `cursorOf` of `lib/http/`                    |
-| A row added in two tables in a transaction, and the 409 the insert itself tells | `routes/api/films/POST/`                                                              |
-| A parameter in the path                                                         | `routes/api/films/[film]/GET/`                                                        |
-| A change of what the body names alone                                           | `routes/api/films/[film]/PATCH/`                                                      |
-| A row taken out, or a 404                                                       | `routes/api/films/[film]/DELETE/`                                                     |
-| A path below another                                                            | `routes/api/films/[film]/screenings/GET/`                                             |
-| Another service asked, and a 502 while it is away or wrong                      | `clients/reviews/` and `routes/api/films/[film]/rating/GET/`                          |
-| A connection kept open, to a cache the endpoint answers without                 | `clients/cache/`, in Redis, and the same endpoint                                     |
-| A query, schemas and an answer several endpoints share                          | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`                           |
-| What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                               |
-| Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                            |
-| A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts` |
+| Pattern                                                                         | Where, in `src/`                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A paged list, by a cursor                                                       | `routes/api/films/GET/`, with `page` and `cursorOf` of `lib/http/`                                                                                                                                |
+| A row added in two tables in a transaction, and the 409 the insert itself tells | `routes/api/films/POST/`                                                                                                                                                                          |
+| A parameter in the path                                                         | `routes/api/films/[film]/GET/`                                                                                                                                                                    |
+| A change of what the body names alone                                           | `routes/api/films/[film]/PATCH/`                                                                                                                                                                  |
+| A row taken out, or a 404                                                       | `routes/api/films/[film]/DELETE/`                                                                                                                                                                 |
+| A path below another                                                            | `routes/api/films/[film]/screenings/GET/`                                                                                                                                                         |
+| Another service asked, and a 502 while it is away or wrong                      | `clients/reviews/` and `routes/api/films/[film]/rating/GET/`                                                                                                                                      |
+| A connection kept open, to a cache the endpoint answers without                 | `clients/cache/`, in Redis, and the same endpoint                                                                                                                                                 |
+| A query, schemas and an answer several endpoints share                          | `filmNamed.ts`, `films.ts` and `noSuchFilm.ts` of `shared/`                                                                                                                                       |
+| What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                                                                                                                                           |
+| Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                                                                                                                                        |
+| A middleware that refuses, and one whose handlers have what it adds             | `middlewares/limited.ts`, which counts in the cache, and `middlewares/signedIn.ts`, by the keys of `API_KEYS`; `methods.ts` puts every endpoint behind the first and those that write behind both |
+| A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                             |
 
 `scripts/init.ts` lists all that is the example's.

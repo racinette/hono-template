@@ -43,6 +43,8 @@ the API is given what it stands on, and each handler its context.
     ├─ lib/                      the library: what the template brings, and a
     │                            project uses as it is
     │
+    ├─ middlewares/              what requests go through before their endpoints
+    │
     ├─ routes/                   the endpoints: the folders are the URLs
     │
     ├─ shared/                   what two or more endpoints need
@@ -51,8 +53,8 @@ the API is given what it stands on, and each handler its context.
     │
     ├─ config.ts ❗              the schema of an environment's settings
     │
-    ├─ methods.ts ❗             what an endpoint is declared with, and what
-    │                            comes before every one
+    ├─ methods.ts ❗             what an endpoint is declared with, and what its
+    │                            requests go through first
     │
     ├─ routes.gen.ts ❗          every endpoint by its path, generated
     │
@@ -80,14 +82,16 @@ is a `z.strictObject`, so a misspelt setting is refused. A program reads `config
 A setting is added here and in every file of `configs/`, which the rules read by this schema. A program
 gives each part of the configuration to what needs it; nothing else imports this.
 
-## `methods.ts` — what an endpoint is declared with, and what comes before every one
+## `methods.ts` — what an endpoint is declared with, and what its requests go through first
 
 `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, made by `methods` of `lib/http/` for this API's context. A route
 imports the one of its folder's name.
 
-As it stands anybody may ask, and write. Who may is checked here: `methods({ also, before })`, where `before`
-is given the context and the request's headers before any handler, and answers instead of it with a reply
-`also` declares, such as a 401, or lets the handler answer by giving nothing.
+What every request goes through before its endpoint is a middleware of `middlewares/`, and the methods are
+behind those named here, in their order: `methods().through(limited).through(signedIn)`. Their handlers
+have what the middlewares add to the context, and their endpoints declare what the middlewares answer by
+themselves. `open` is the set behind none, which is for what says whether the API is there; a set behind others
+has a name of its own here, and a route is declared with it: `open.GET({ ... })`.
 
 ## `routes.gen.ts` — every endpoint by its path, generated
 

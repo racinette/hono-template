@@ -1,9 +1,9 @@
 import { reply } from '#src/lib/http/reply.js';
-import { GET } from '#src/methods.js';
+import { open } from '#src/methods.js';
 import { clock } from './queries.js';
 import { answerSchema } from './schema.js';
 
-export const route = GET({
+export const route = open.GET({
   summary: 'Whether the API answers',
   description:
     'The time by the database’s clock, so a 200 says that the API and its database answer, for whatever watches them. No cache keeps it.',

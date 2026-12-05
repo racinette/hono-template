@@ -7,11 +7,10 @@ import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Database, Reader } from '../../src/database/types.js';
 import { reply } from '../../src/lib/http/reply.js';
-import { DELETE } from '../../src/methods.js';
-import { GET } from '../../src/methods.js';
-import { PATCH } from '../../src/methods.js';
-import { POST } from '../../src/methods.js';
-import { PUT } from '../../src/methods.js';
+import { open } from '../../src/methods.js';
+
+// Behind no middleware: what every endpoint has is the same whatever the project's are behind.
+const { GET, POST, PUT, PATCH, DELETE } = open;
 
 /** Makes the table. */
 export const makeThings = (db: Database) =>

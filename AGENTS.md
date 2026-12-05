@@ -216,11 +216,11 @@ built is what was checked. Development and the tests run `src/` itself, by `tsx`
 
 ### tested — what must have a unit test has one
 
-Together, paths matching `src/routes/**/route.ts`, `src/routes/**/schema.ts`,
-`src/shared/schemas/*.ts` or `test/unit/**/*.test.ts` in this project must
-follow this rule.
+Together, paths matching `src/middlewares/*.ts`, `src/routes/**/route.ts`,
+`src/routes/**/schema.ts`, `src/shared/schemas/*.ts` or `test/unit/**/*.test.ts`
+in this project must follow this rule.
 
-Every endpoint has its test, `test/unit/` for `src/` and `route.test.ts` for `route.ts`, and so has every
+Every endpoint has its test, `test/unit/` for `src/` and `route.test.ts` for `route.ts`, so has every middleware, and every
 schema of an endpoint or of `src/shared/schemas/` that has code of its own: a codec, `.refine()`,
 `.superRefine()` or `.check()`. `npx espalier create` of the test's path makes it to fill in. What a schema
 only declares, zod holds, and its endpoint's test reads by it.

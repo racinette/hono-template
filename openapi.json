@@ -191,6 +191,29 @@
               }
             }
           },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
+                }
+              }
+            }
+          },
           "500": {
             "description": "The server failed to answer.",
             "content": {
@@ -331,6 +354,29 @@
               }
             }
           },
+          "401": {
+            "description": "The request has no key, or one nobody has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["unauthorized"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The request has no key, or one nobody has."
+                }
+              }
+            }
+          },
           "409": {
             "description": "Another film has the name.",
             "content": {
@@ -396,6 +442,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "The body is not sent as JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
                 }
               }
             }
@@ -542,6 +611,29 @@
               }
             }
           },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
+                }
+              }
+            }
+          },
           "500": {
             "description": "The server failed to answer.",
             "content": {
@@ -610,6 +702,29 @@
               }
             }
           },
+          "401": {
+            "description": "The request has no key, or one nobody has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["unauthorized"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The request has no key, or one nobody has."
+                }
+              }
+            }
+          },
           "404": {
             "description": "No film has the name.",
             "content": {
@@ -629,6 +744,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
                 }
               }
             }
@@ -770,6 +908,29 @@
               }
             }
           },
+          "401": {
+            "description": "The request has no key, or one nobody has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["unauthorized"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The request has no key, or one nobody has."
+                }
+              }
+            }
+          },
           "404": {
             "description": "No film has the name.",
             "content": {
@@ -835,6 +996,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "The body is not sent as JSON."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
                 }
               }
             }
@@ -957,6 +1141,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
                 }
               }
             }
@@ -1107,6 +1314,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address in a minute."
                 }
               }
             }

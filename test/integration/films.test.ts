@@ -7,6 +7,7 @@ import { answerSchema as filmSchema } from '../../src/routes/api/films/[film]/GE
 import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.js';
 import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.js';
 import { apiDatabase } from '../support/api.js';
+import { example } from '../support/dependencies.js';
 import type { ApiDatabase } from '../support/api.js';
 import type { Cache, KeptRating } from '../../src/clients/cache/types.js';
 import type { Reviews } from '../../src/clients/reviews/types.js';
@@ -15,6 +16,7 @@ const METROPOLIS = slug('metropolis');
 const SOLARIS = slug('solaris');
 const REMAKE = slug('solaris-2002');
 const HOUR_MS = 3_600_000;
+const [, KEY = ''] = (example.API_KEYS ?? '').split(':');
 const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 
 describe('the films', () => {
@@ -32,6 +34,8 @@ describe('the films', () => {
   const kept = new Map<string, KeptRating>();
   let cacheAway = false;
   const away = { error: new Error('The cache is away.') };
+  /** How many more requests the cache says anybody may make. */
+  let left = 100;
   const cache: Omit<Cache, 'close'> = {
     ratingOf: (film) =>
       Promise.resolve(cacheAway ? away : { output: kept.get(film) ?? null }),
@@ -39,6 +43,7 @@ describe('the films', () => {
       if (!cacheAway) kept.set(film, rating);
       return Promise.resolve(cacheAway ? away : { output: rating });
     },
+    leftFor: () => Promise.resolve(cacheAway ? away : { output: left }),
   };
   const tonight = hence(5);
   const tomorrow = hence(29);
@@ -191,6 +196,10 @@ describe('the films', () => {
     assert.deepEqual(await refused('/no_film'), [400, 'badRequest']);
   });
 
+  /** Asks as one who may write, by the key the example of the environment has. */
+  const write = (method: string, path: string, body?: unknown) =>
+    world.ask(method, path, body, { Authorization: `Bearer ${KEY}` });
+
   const NOSFERATU = {
     film: 'nosferatu',
     title: 'Nosferatu',
@@ -200,7 +209,7 @@ describe('the films', () => {
   const actors = ['Max Schreck', 'Greta Schröder'];
 
   test('are added with their actors, once under a name', async () => {
-    const add = (body: object) => world.ask('POST', '/api/films', body);
+    const add = (body: object) => write('POST', '/api/films', body);
     const added = await add({ ...NOSFERATU, actors });
     assert.equal(added.status, 201);
     assert.deepEqual(added.body, NOSFERATU);
@@ -214,23 +223,61 @@ describe('the films', () => {
 
   test('are changed in what is said, and in nothing else', async () => {
     const path = '/api/films/nosferatu';
-    const changed = await world.ask('PATCH', path, { minutes: 95 });
+    const changed = await write('PATCH', path, { minutes: 95 });
     assert.equal(changed.status, 200);
     assert.deepEqual(changed.body, { ...NOSFERATU, minutes: 95 });
     for (const body of [{}, { minute: 5 }, { minutes: 5, film: 'other' }])
-      assert.equal((await world.ask('PATCH', path, body)).status, 400);
-    const none = await world.ask('PATCH', '/api/films/none', { minutes: 5 });
+      assert.equal((await write('PATCH', path, body)).status, 400);
+    const none = await write('PATCH', '/api/films/none', { minutes: 5 });
     assert.equal(none.status, 404);
   });
 
   test('are taken out with their actors and screenings', async () => {
     const path = '/api/films/metropolis';
-    assert.equal((await world.ask('DELETE', path)).status, 204);
+    assert.equal((await write('DELETE', path)).status, 204);
     assert.deepEqual(await refused('/metropolis'), [404, 'noSuchFilm']);
-    assert.equal((await world.ask('DELETE', path)).status, 404);
+    assert.equal((await write('DELETE', path)).status, 404);
     const { rowCount } = await world.database.admin(
       "SELECT FROM screenings WHERE film = 'metropolis'",
     );
     assert.equal(rowCount, 0);
+  });
+
+  test('are written only by who sends a key somebody has, and by nobody else', async () => {
+    const body = { ...NOSFERATU, film: 'nosferatu-1979', actors: [] };
+    for (const headers of [{}, { Authorization: 'Bearer another' }]) {
+      const refused = await world.ask('POST', '/api/films', body, headers);
+      assert.equal(refused.status, 401);
+      assert.equal((refused.body as { error: string }).error, 'unauthorized');
+      assert.equal(refused.headers.get('WWW-Authenticate'), 'Bearer');
+    }
+    // Nor is the body of one read: it is refused as it arrives.
+    const unread = await world.ask('POST', '/api/films', { film: 7 });
+    assert.equal(unread.status, 401);
+    assert.deepEqual(await refused('/nosferatu-1979'), [404, 'noSuchFilm']);
+    // Whoever reads needs none.
+    assert.equal((await world.ask('GET', '/api/films')).status, 200);
+  });
+
+  test('are asked for only so often from one address, and as ever while nothing counts', async () => {
+    left = 7;
+    const counted = await world.ask('GET', '/api/films');
+    assert.equal(counted.headers.get('RateLimit-Remaining'), '7');
+    left = -1;
+    for (const [method, path] of [
+      ['GET', '/api/films'],
+      ['DELETE', '/api/films/solaris'],
+    ] as const) {
+      const refused = await world.ask(method, path);
+      assert.equal(refused.status, 429);
+      assert.equal((refused.body as { error: string }).error, 'tooMany');
+      assert.equal(refused.headers.get('Retry-After'), '60');
+    }
+    // What says whether the API is there is behind nothing.
+    assert.equal((await world.ask('GET', '/api/alive')).status, 200);
+    cacheAway = true;
+    assert.equal((await world.ask('GET', '/api/films')).status, 200);
+    cacheAway = false;
+    left = 100;
   });
 });

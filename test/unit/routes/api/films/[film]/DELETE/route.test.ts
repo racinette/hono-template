@@ -10,9 +10,9 @@ import {
 } from '../../../../../../support/films.js';
 
 describe('DELETE /api/films/{film}', () => {
-  let given: Given;
+  let given: Given<{ readonly caller: string }>;
   beforeEach(async () => {
-    given = await context();
+    given = await context({ caller: 'ann' });
     await putFilms(given.db);
   });
   const remove = () =>

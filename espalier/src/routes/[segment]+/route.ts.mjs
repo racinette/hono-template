@@ -125,7 +125,7 @@ export async function lint(ctx) {
     ctx.emit({
       code: 'endpoint',
       message:
-        'A route is declared as GET({ ... }), or with another method of src/methods.ts.',
+        'A route is declared as GET({ ... }), with another method of src/methods.ts, or with one of a set it has for what is behind other middlewares, open.GET({ ... }).',
     });
   requireImports(
     ctx,

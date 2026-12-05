@@ -18,6 +18,13 @@ const httpSchema = z
       .int()
       .positive()
       .describe('The most bytes a body has. A longer one is refused.'),
+    proxies: z
+      .number()
+      .int()
+      .min(0)
+      .describe(
+        'How many proxies are in front of the API, each of which says in X-Forwarded-For where it was asked from: 0 where it is asked directly. It is what a middleware knows a caller by, so one too many lets a caller say any address.',
+      ),
   })
   .readonly()
   .describe('How the API is served.');
@@ -76,6 +83,11 @@ const cacheSchema = z
       .int()
       .positive()
       .describe('How long what the critics said is kept.'),
+    asksPerMinute: z
+      .number()
+      .int()
+      .positive()
+      .describe('How many requests are answered from one address in a minute.'),
   })
   .readonly()
   .describe('How the cache is asked.');

@@ -24,7 +24,10 @@ Nothing of the project is in it, so another API can have it as it is.
     ├─ json.ts ❗         JSON as a request gives it, and as an answer is sent
     │
     ├─ methods.ts ❗      makes GET, POST, PUT, PATCH and DELETE for a project’s
-    │                     context, with what comes before every endpoint
+    │                     context, and for what is behind its middlewares
+    │
+    ├─ middleware.ts ❗   declares a middleware: what requests go through before
+    │                     their endpoints
     │
     ├─ page.ts ❗         a page of a list, from any query and the columns it is
     │                     ordered by

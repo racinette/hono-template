@@ -5,12 +5,15 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
+import { methods } from '../../../../src/lib/http/methods.js';
+import { middleware } from '../../../../src/lib/http/middleware.js';
 import { reply } from '../../../../src/lib/http/reply.js';
 import type {
   Answers,
   Endpoint,
   JsonSchema,
   Method,
+  Next,
   Reply,
   Routes,
 } from '../../../../src/lib/http/types.js';
@@ -74,8 +77,9 @@ const odd = declared(
 const errors: { readonly err?: unknown }[] = [];
 const answered: object[] = [];
 const measured: object[] = [];
-const serving = (routes: Routes<object, object>) =>
+const serving = (routes: Routes<object, object>, proxies = 0) =>
   server({
+    proxies,
     info: { title: 'Odd', version: '1', description: '' },
     routes,
     given: { reading: {}, writing: {} },
@@ -430,5 +434,171 @@ describe('the library', () => {
     declared(answers, () => Promise.resolve(reply(402, 'five')));
     // @ts-expect-error -- A bigint is no JSON.
     declared({ 200: z.bigint() }, () => Promise.resolve(reply(200, 5n)));
+  });
+});
+
+describe('a request to an endpoint behind middlewares', () => {
+  const seen: string[] = [];
+  const refused = z.object({ why: amount });
+  /** Lets on who names themselves, as that one; and says after who was let on. */
+  const named = middleware({
+    answers: { 401: refused },
+    run: async (
+      _: object,
+      { headers, params, address },
+      next: Next<{ who: string }>,
+    ) => {
+      const who = headers.get('who');
+      seen.push(`named ${params.thing ?? ''} from ${address}`);
+      if (who === null) return reply(401, { why: 7n }, { 'X-Own': 'no' });
+      const answer = await next({ who });
+      seen.push(`named, after a ${String(answer.status)}`);
+      return { ...answer, headers: { ...answer.headers, 'X-Who': who } };
+    },
+  });
+  /** Has whoever is let on be another, and what is done be done while it holds something. */
+  const held = middleware({
+    answers: { 423: null },
+    run: async (
+      { who }: { readonly who: string },
+      _,
+      next: Next<{ who: string; held: boolean }>,
+    ) => {
+      seen.push(`held for ${who}`);
+      if (who === 'nobody') return reply(423, null);
+      try {
+        return await next({ who: who.toUpperCase(), held: true });
+      } finally {
+        seen.push('let go');
+      }
+    },
+  });
+  const { POST, GET } = methods<object, object>().through(named).through(held);
+  const said = { summary: 'Any', description: 'At all' };
+  const thing = z.object({ thing: z.string() });
+  const app = serving(
+    {
+      '/api/things/{thing}': {
+        POST: POST({
+          ...said,
+          params: thing,
+          body: z.strictObject({ a: z.string() }),
+          answers: { 200: z.string() },
+          handle: ({ who, held }, { body }) => {
+            seen.push('handled');
+            return Promise.resolve(
+              reply(200, `${who} ${String(held)} ${body.a}`),
+            );
+          },
+        }),
+        GET: GET({
+          ...said,
+          params: thing,
+          answers: { 204: null },
+          handle: () => {
+            throw new Error('A secret.');
+          },
+        }),
+      },
+    },
+    1,
+  );
+  const post = async (headers: Record<string, string>, body = '{"a":"b"}') => {
+    seen.length = 0;
+    const response = await app.request('/api/things/A%20b', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body,
+    });
+    return [
+      response.status,
+      await response.text(),
+      response.headers.get('X-Who'),
+      response.headers.get('Cache-Control'),
+    ];
+  };
+
+  test('goes through each in its order, to a handler that has what they add, and back through them', async () => {
+    assert.deepEqual(await post({ who: 'ann' }), [
+      200,
+      '"ANN true b"',
+      'ann',
+      'no-store',
+    ]);
+    assert.deepEqual(seen, [
+      'named A b from unknown',
+      'held for ann',
+      'handled',
+      'let go',
+      'named, after a 200',
+    ]);
+  });
+
+  test('is answered by a middleware instead, by the schema of its status, and goes no further, nor is its body read', async () => {
+    assert.deepEqual(await post({}, '{"a"'), [
+      401,
+      '{"why":"7"}',
+      null,
+      'no-store',
+    ]);
+    assert.deepEqual(seen, ['named A b from unknown']);
+    assert.deepEqual(await post({ who: 'nobody' }), [
+      423,
+      '',
+      'nobody',
+      'no-store',
+    ]);
+    assert.deepEqual(seen, [
+      'named A b from unknown',
+      'held for nobody',
+      'named, after a 423',
+    ]);
+  });
+
+  test('has what the server answers of its body come back through them, and what is thrown let go of what was held', async () => {
+    assert.deepEqual(await post({ who: 'ann' }, '{"a"'), [
+      400,
+      '{"bad":"It does not read."}',
+      'ann',
+      null,
+    ]);
+    assert.deepEqual(seen.slice(2), ['let go', 'named, after a 400']);
+    seen.length = 0;
+    const thrown = await app.request('/api/things/a', {
+      headers: { who: 'ann' },
+    });
+    assert.deepEqual([thrown.status, await thrown.text()], [500, '"sorry"']);
+    assert.deepEqual(seen, ['named a from unknown', 'held for ann', 'let go']);
+  });
+
+  test('is asked from where the nearest proxy says, of as many as are in front', async () => {
+    await post({ 'X-Forwarded-For': '6.6.6.6, 10.0.0.1 , 10.0.0.2' });
+    assert.equal(seen[0], 'named A b from 10.0.0.2');
+    const direct = serving({
+      '/api/things/{thing}': {
+        GET: GET({
+          ...said,
+          params: thing,
+          answers: { 204: null },
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      },
+    });
+    seen.length = 0;
+    await direct.request('/api/things/a', {
+      headers: { 'X-Forwarded-For': '6.6.6.6' },
+    });
+    assert.equal(seen[0], 'named a from unknown');
+  });
+
+  test('is described with what its middlewares answer', async () => {
+    const response = await app.request('/api/openapi.json');
+    const { paths } = (await response.json()) as {
+      paths: Record<string, Record<string, { responses: object }>>;
+    };
+    assert.deepEqual(
+      Object.keys(paths['/api/things/{thing}']?.post?.responses ?? {}),
+      ['200', '400', '401', '413', '415', '423', '500'],
+    );
   });
 });

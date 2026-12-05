@@ -65,20 +65,26 @@ export function requireOneExport(ctx, file, name) {
 }
 
 /**
- * What a constant is declared with: the object given to the function called, and that function's name.
- * Undefined where it is not a call with one object.
+ * What a constant is declared with: the object given to the function called, that function's name, `by`, and
+ * what it is a member of, `of`, where it is called as one: `open.GET({ ... })`. Undefined where it is not a
+ * call with one object.
  */
 export function declarationOf(exported) {
   const call = exported?.init;
-  if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression))
-    return undefined;
+  if (!call || !ts.isCallExpression(call)) return undefined;
+  const { expression: called } = call;
+  const member =
+    ts.isPropertyAccessExpression(called) && ts.isIdentifier(called.expression);
+  if (!ts.isIdentifier(called) && !member) return undefined;
   const [given, ...others] = call.arguments;
   if (!given || others.length > 0 || !ts.isObjectLiteralExpression(given))
     return undefined;
   const properties = new Map(
     given.properties.map((each) => [each.name?.getText(), each]),
   );
-  return { by: call.expression.text, properties };
+  return member
+    ? { by: called.name.text, of: called.expression.text, properties }
+    : { by: called.text, properties };
 }
 
 /**

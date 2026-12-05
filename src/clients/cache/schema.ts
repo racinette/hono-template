@@ -9,3 +9,6 @@ const ratingSchema = z
 export const keptRatingSchema = z
   .object({ rating: ratingSchema.nullable() })
   .readonly() satisfies JsonSchema;
+
+/** How many more requests somebody may make this minute. */
+export const leftSchema = z.number().int() satisfies JsonSchema;

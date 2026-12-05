@@ -13,6 +13,11 @@ export type Cache = {
     [film: string, kept: KeptRating],
     KeptRating
   >;
+  /**
+   * Counts one more request of whoever asks, by where they ask from, and gives how many more they may make
+   * this minute: less than none where this one was too many.
+   */
+  readonly leftFor: ClientMethod<[who: string], number>;
   /** Ends the connection, where one was opened. */
   readonly close: () => Promise<void>;
 };

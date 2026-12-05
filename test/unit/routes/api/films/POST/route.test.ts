@@ -13,9 +13,9 @@ const NOSFERATU = {
 };
 
 describe('POST /api/films', () => {
-  let given: Given;
+  let given: Given<{ readonly caller: string }>;
   beforeEach(async () => {
-    given = await context();
+    given = await context({ caller: 'ann' });
   });
   const add = (actors: string[]) =>
     route.handle(given.writing, asked({ body: { ...NOSFERATU, actors } }));

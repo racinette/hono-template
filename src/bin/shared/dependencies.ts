@@ -59,7 +59,14 @@ export function dependenciesOf(
         routed(request);
         measured?.answered(request);
       },
+      keys: new Map(
+        env.API_KEYS.split(',').map((each) => {
+          const [name = '', key = ''] = each.split(':');
+          return [key, name];
+        }),
+      ),
       mostBodyBytes: http.mostBodyBytes,
+      proxies: http.proxies,
       ...clients,
     },
     close: () =>

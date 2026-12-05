@@ -72,8 +72,71 @@ type Described<Verb extends Method, Declared extends Answers> = {
   /** The body it takes, which a request then has; null where it takes none, and none is read. */
   readonly body: JsonSchema | null;
   readonly answers: Declared;
-  /** The answers it may be given instead of its own, which are of other statuses: what an API has all its endpoints do. */
+  /** The answers a request to it may be given instead of its own, which are of other statuses: those of its middlewares, and of what every endpoint of its method does. */
   readonly also?: Answers;
+};
+
+/**
+ * A request as it arrives, before its body is read or a schema reads anything of it: what a middleware is
+ * given of it.
+ */
+export type Arrived = {
+  readonly method: Method;
+  readonly url: URL;
+  readonly headers: Request['headers'];
+  /** The path as its folders write it, `{name}` a parameter. */
+  readonly path: string;
+  /** The parameters of the path as the URL writes them, each a text no schema has read. */
+  readonly params: { readonly [name: string]: string };
+  /** Where it was asked from: the address it came from, or the one the proxies in front say it did. */
+  readonly address: string;
+};
+
+/** An answer as it is sent: its body is written already, by the schema of its status. */
+export type Sent = {
+  readonly status: number;
+  readonly headers: Headers;
+  /** The body as JSON, or null where it has none. */
+  readonly text: string | null;
+};
+
+/**
+ * What a middleware lets the request on with: it is given what the middleware adds to the context, which
+ * whatever comes after has by that name, in place of what had it before; and gives the answer, as it is sent.
+ */
+export type Next<Adds extends object = object> = (
+  ...adds: object extends Adds ? [adds?: Adds] : [adds: Adds]
+) => Promise<Sent>;
+
+/**
+ * What a request goes through before its endpoint, and its answer after: declared with `middleware`, with the
+ * statuses it answers with by itself, and how it is run. `run` is given the context (`Needs` is what of it
+ * this one reads), the request as it arrived, and `next`. It answers by itself, with a status it declares,
+ * or lets the request on, by `next`, whose answer it gives back as it is or with other headers.
+ */
+export type Middleware<
+  Needs,
+  Adds extends object = object,
+  Own extends Answers = Answers,
+> = {
+  readonly answers: Own;
+  readonly run: (
+    context: Needs,
+    request: Arrived,
+    next: Next<Adds>,
+  ) => Promise<Reply<Own> | Sent>;
+};
+
+/** A context with what a middleware adds to it: under a name both have, what is added. */
+export type With<Given, Adds> = Omit<Given, keyof Adds> & Adds;
+
+/**
+ * The middlewares an endpoint's requests go through, in their order, from the context the server gives
+ * (`Base`) to the one its handler is given.
+ */
+export type Through<Base> = readonly Middleware<never>[] & {
+  /** Nothing is ever here: it says what the first of them is given. */
+  readonly base?: (given: Base) => void;
 };
 
 /**
@@ -81,9 +144,10 @@ type Described<Verb extends Method, Declared extends Answers> = {
  * it reads of a request, every status it answers with and the schema of each one's body, and how it is
  * answered. What a status means, and what any body looks like, is the endpoint's to say.
  *
- * `handle` is given what the server is (`Given`), and what the schemas of its parameters, its query and its
- * body read of the request. It answers with a status it declares, its body as that status's schema holds it,
- * or with a reply it may be given instead (`Instead`), by what comes before it.
+ * `handle` is given the context (`Given`), which is what the server gives (`Base`) with what the middlewares
+ * of `through` add, and what the schemas of its parameters, its query and its body read of the request. It
+ * answers with a status it declares, its body as that status's schema holds it, or with a reply every
+ * endpoint of its method may give (`Instead`).
  */
 export type Endpoint<
   Verb extends Method,
@@ -93,7 +157,10 @@ export type Endpoint<
   Taken extends JsonSchema | null = JsonSchema | null,
   Declared extends Answers = Answers,
   Instead = never,
+  Base = Given,
 > = Described<Verb, Declared> & {
+  /** What a request goes through before it is handled; none where this is left out. */
+  readonly through?: Through<Base>;
   readonly handle: (
     given: Given,
     request: Asked<z.output<Params>, z.output<Query>, Body<Taken>>,
@@ -101,17 +168,18 @@ export type Endpoint<
 };
 
 /**
- * Any endpoint of a method, as the server has it. What its `handle` is given of a request is of the types of
- * its own schemas, which only it knows, so here each is `never`: an endpoint of any parameters, query and body
- * is one, while what it is given (`Given`) and its method are still its own. The server reads the request by
- * the endpoint's schemas, and says so where it calls it.
+ * Any endpoint of a method, as the server has it, which gives it `Base`. What its `handle` is given is of the
+ * types of its own schemas and of its own middlewares, which only it knows, so here each is `never`: an
+ * endpoint of any parameters, query, body and middlewares is one. The server reads the request by the
+ * endpoint's schemas and runs its middlewares, and says so where it calls it.
  */
-export type AnyEndpoint<Verb extends Method, Given> = Described<
+export type AnyEndpoint<Verb extends Method, Base> = Described<
   Verb,
   Answers
 > & {
+  readonly through?: Through<Base>;
   readonly handle: (
-    given: Given,
+    given: never,
     request: Asked<never, never, never>,
   ) => Promise<Reply<Answers>>;
 };
@@ -153,18 +221,4 @@ export type Declaration<
     context: Given,
     asked: Read & { readonly params: z.output<Params> },
   ) => Promise<Reply<Statuses>>;
-};
-
-/** What a project has come before every endpoint: `before` answers instead of the handler where it gives a reply. */
-export type Before<Given, Also extends Answers> = {
-  /** The answers `before` may give, which every endpoint then declares beside its own. */
-  readonly also?: Also;
-  readonly before?: (
-    context: Given,
-    request: {
-      readonly url: URL;
-      readonly headers: Request['headers'];
-      readonly path: string;
-    },
-  ) => Promise<Reply<Also> | undefined>;
 };

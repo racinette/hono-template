@@ -24,6 +24,7 @@ function made(t: TestContext, settings: Partial<Parameters<typeof cache>[0]>) {
     url: URL_OF_REDIS,
     timeoutMs: 300,
     keptSeconds: 300,
+    asksPerMinute: 3,
     ...settings,
   });
   t.after(() => own.close());
@@ -55,6 +56,21 @@ describe('the cache', { timeout: 30_000 }, () => {
     assert.ok(seconds === 0 || seconds === 1, String(seconds));
     await setTimeout(1100);
     assert.deepEqual(await own.ratingOf(name), { output: null });
+  });
+
+  test('counts what each asks in a minute, and says how many more they may', async (t) => {
+    const own = made(t, { asksPerMinute: 2 });
+    const [one, other] = [film(), film()];
+    const left = async (who: string) => {
+      const counted = await own.leftFor(who);
+      assert.ok('output' in counted);
+      return counted.output;
+    };
+    assert.deepEqual(
+      [await left(one), await left(one), await left(one)],
+      [1, 0, -1],
+    );
+    assert.equal(await left(other), 1);
   });
 
   test('gives an error for what is kept and is not what it keeps', async (t) => {
@@ -124,6 +140,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       url: proxy.through(URL_OF_REDIS),
       timeoutMs: 300,
       keptSeconds: 300,
+      asksPerMinute: 3,
     });
     const started = performance.now();
     assert.ok('error' in (await own.ratingOf(film())));
@@ -135,6 +152,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       url: URL_OF_REDIS,
       timeoutMs: 300,
       keptSeconds: 300,
+      asksPerMinute: 3,
     }).close();
   });
 });

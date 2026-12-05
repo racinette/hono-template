@@ -20,11 +20,13 @@ import { textOf } from './json.js';
 import type {
   Answers,
   AnyEndpoint,
+  Arrived,
   Asked,
   Method,
   OwnAnswer,
   Reply,
   Routes,
+  Sent,
 } from './types.js';
 
 /** Declares an answer the server makes by itself: one of the statuses named, with its schema's body. */
@@ -60,6 +62,11 @@ export function server<
   readonly unknownPath: OwnAnswer<void>;
   /** To anything thrown, which is a mistake of the server's: it is logged, and none of it is sent. */
   readonly thrown: OwnAnswer<void>;
+  /**
+   * How many proxies are in front, each of which says in `X-Forwarded-For` where it was asked from: 0 where
+   * the API is asked directly, which is so where this is left out.
+   */
+  readonly proxies?: number;
   /** The API's own headers, which a page of another origin may read and a 304 keeps. */
   readonly headers: readonly string[];
   /** Told of each request once it is answered, as a program that measures them would be. */
@@ -133,7 +140,7 @@ export function server<
     for (const status of Object.keys(also))
       if (status in endpoint.answers)
         throw new Error(
-          `${method} ${path} declares the status ${status}, which its API answers with before it.`,
+          `${method} ${path} declares the status ${status}, which a middleware it is behind, or every endpoint of its method, answers with.`,
         );
     const described = describe(path, { ...endpoint, answers }, [
       unreadable.answers,
@@ -144,36 +151,70 @@ export function server<
     // Its body is read here, so what is left to @hono/zod-openapi is the URL.
     const { params, query } = endpoint;
     const read = { ...described, hide: true, request: { params, query } };
+    const { through = [] } = endpoint;
     app.openapi(read, async (c) => {
-      routeOf.set(c.req.raw, path);
-      let body: unknown = null;
-      if (endpoint.body !== null) {
-        const found = await bodyOf(c.req.raw, mostBytes);
-        if (found === 'otherType')
-          return send(otherType.answers, otherType.read());
-        if (found === 'tooLarge')
-          return send(tooLarge.answers, tooLarge.read());
-        const { error, data } =
-          found === 'noJson'
-            ? { error: notJson, data: null }
-            : await z.safeParseAsync(endpoint.body, found.json);
-        if (error) return send(unreadable.answers, unreadable.read(error));
-        body = data;
-      }
-      const asked = {
-        url: new URL(c.req.url),
-        headers: c.req.raw.headers,
-        path,
-        params: c.req.valid('param'),
-        query: c.req.valid('query'),
-        body,
+      const request = c.req.raw;
+      routeOf.set(request, path);
+      const url = new URL(c.req.url);
+      const { headers } = request;
+      /** The endpoint itself, behind its middlewares: the body read, the handler's answer written. */
+      const handled = async (context: object): Promise<Sent> => {
+        let body: unknown = null;
+        if (endpoint.body !== null) {
+          const found = await bodyOf(request, mostBytes);
+          if (found === 'otherType')
+            return sentOf(otherType.answers, otherType.read());
+          if (found === 'tooLarge')
+            return sentOf(tooLarge.answers, tooLarge.read());
+          const { error, data } =
+            found === 'noJson'
+              ? { error: notJson, data: null }
+              : await z.safeParseAsync(endpoint.body, found.json);
+          if (error) return sentOf(unreadable.answers, unreadable.read(error));
+          body = data;
+        }
+        const asked = {
+          url,
+          headers,
+          path,
+          params: c.req.valid('param'),
+          query: c.req.valid('query'),
+          body,
+        };
+        // Read by the endpoint's own schemas and given what its own middlewares add, so of the types its
+        // handler is given, which only it knows.
+        const answer = await endpoint.handle(
+          context as never,
+          asked as Asked<never, never, never>,
+        );
+        return sentOf(answers, answer);
       };
-      // Read by the endpoint's own schemas, so of the types its handler is given, which only it knows.
-      const answer = await endpoint.handle(
-        given,
-        asked as Asked<never, never, never>,
+      const arrived: Arrived = {
+        method,
+        url,
+        headers,
+        path,
+        params: c.req.param(),
+        address: addressOf(c, options.proxies ?? 0),
+      };
+      // Each middleware around what comes after it, the endpoint innermost.
+      const run = through.reduceRight<(context: object) => Promise<Sent>>(
+        (next, each) => async (context) => {
+          const answer = await each.run(context as never, arrived, (adds) =>
+            next({ ...context, ...adds }),
+          );
+          return 'text' in answer
+            ? answer
+            : sentOf(each.answers, {
+                ...answer,
+                // What a middleware answers by itself is no answer of the endpoint's, to be kept as one.
+                headers: { 'Cache-Control': 'no-store', ...answer.headers },
+              });
+        },
+        handled,
       );
-      return send(answers, answer);
+      const sent = await run(given);
+      return new Response(sent.text, sent);
     });
   };
   for (const [path, { GET, ...writes }] of Object.entries(routes)) {
@@ -210,14 +251,45 @@ const notJson = new z.ZodError([
   },
 ]);
 
-function send(answers: Answers, answer: Reply<Answers>): Response {
-  const { status, headers } = answer;
+/** An answer as it is sent: its body written by the schema of its status, which is one of those declared. */
+function sentOf(answers: Answers, answer: Reply<Answers>): Sent {
   const text = textOf(answers, answer);
-  return new Response(text, {
-    status,
+  return {
+    status: answer.status,
     headers: {
       ...(text !== null && { 'Content-Type': 'application/json' }),
-      ...headers,
+      ...answer.headers,
     },
-  });
+    text,
+  };
+}
+
+function send(answers: Answers, answer: Reply<Answers>): Response {
+  const sent = sentOf(answers, answer);
+  return new Response(sent.text, sent);
+}
+
+/**
+ * Where a request was asked from. Behind proxies it is what the nearest of them says, in `X-Forwarded-For`,
+ * of the one before it, as many back as there are: what is said further back, anybody may have written.
+ */
+function addressOf(
+  c: {
+    readonly env: unknown;
+    readonly req: { header(name: string): string | undefined };
+  },
+  proxies: number,
+): string {
+  const { incoming } = (c.env ?? {}) as {
+    readonly incoming?: {
+      readonly socket?: { readonly remoteAddress?: string };
+    };
+  };
+  const from = incoming?.socket?.remoteAddress ?? 'unknown';
+  if (proxies === 0) return from;
+  const said = (c.req.header('X-Forwarded-For') ?? '')
+    .split(',')
+    .map((each) => each.trim())
+    .filter((each) => each !== '');
+  return said.at(-proxies) ?? from;
 }

@@ -20,9 +20,13 @@ export type Clients = {
   readonly reviews: Reviews;
 };
 
+/** Whose each key is, by the key: who may write. */
+export type Keys = ReadonlyMap<string, string>;
+
 /** A handler's, whatever its method: the log, and the clients, which only a program closes. */
 type Shared = {
   readonly log: Logger;
+  readonly keys: Keys;
 } & { readonly [Name in keyof Clients]: Omit<Clients[Name], 'close'> };
 
 /** What a handler is given: a GET the database as what only reads, by its type, and the others as what writes rows too. */
@@ -35,4 +39,6 @@ export type Dependencies = Shared & {
   readonly answered?: (request: Answered) => void;
   /** The most bytes a body has. */
   readonly mostBodyBytes: number;
+  /** How many proxies are in front, which say where a request was asked from. */
+  readonly proxies: number;
 };
