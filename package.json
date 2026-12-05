@@ -24,6 +24,7 @@
     "routes:check": "tsx scripts/routes.ts --check",
     "openapi": "tsx scripts/openapi.ts",
     "openapi:check": "tsx scripts/openapi.ts --check",
+    "openapi:breaks": "tsx scripts/openapi-breaks.ts",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json",

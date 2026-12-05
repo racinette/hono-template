@@ -76,6 +76,13 @@ What it says of itself is of three kinds, none of which names who reads it:
   for each request, each query and each request of another service. Without it nothing is traced, and nothing of
   it is loaded. Each line of the log then has the id of its trace too.
 
+What only asks whether the API is there, `/api/alive` and `/api/status`, is measured, and neither logged nor
+traced while it is answered well, unless whoever asks sends a trace of their own.
+
+Any collector that takes OpenTelemetry over HTTP reads the traces. For VictoriaTraces the variable is its
+address and `/insert/opentelemetry`, as `test/integration/victoria-traces.test.ts` holds against one that
+runs for the test; a project that sends elsewhere takes that file out.
+
 ## Settings
 
 They are of two kinds, read apart, each by a schema as a program starts:

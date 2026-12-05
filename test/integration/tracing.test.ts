@@ -4,19 +4,15 @@
  * collector it sends nothing.
  */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { setTimeout } from 'node:timers/promises';
 import { testDatabase } from '../support/database.js';
 import type { TestDatabase } from '../support/database.js';
-import { example } from '../support/dependencies.js';
+import { program } from '../support/program.js';
 
-const root = path.resolve(import.meta.dirname, '../..');
 const TRACE = '0af7651916cd43dd8448eb211c80319c';
 
 type Span = { readonly name: string; readonly traceId: string };
@@ -59,59 +55,21 @@ describe('the program', { timeout: 60_000 }, () => {
     path: string,
     environment: Readonly<Record<string, string>>,
   ): Promise<readonly { readonly msg: string; readonly trace?: string }[]> {
-    const running = spawn(
-      process.execPath,
-      [
-        '--import',
-        'tsx',
-        '--import',
-        './src/bin/shared/tracing.ts',
-        'src/bin/serve.ts',
-      ],
-      {
-        cwd: root,
-        env: {
-          ...example,
-          DATABASE_URL: database.url,
-          ENVIRONMENT: 'test',
-          PATH: process.env.PATH,
-          ...environment,
-        },
-        stdio: ['ignore', 'pipe', 'inherit'],
-      },
-    );
-    t.after(() => {
-      running.kill('SIGKILL');
+    const running = await program({
+      DATABASE_URL: database.url,
+      ...environment,
     });
-    let output = '';
-    running.stdout.on('data', (data: Buffer) => (output += data.toString()));
-    const lines = () =>
-      output
-        .split('\n')
-        .filter((line) => line.startsWith('{'))
-        .map(
-          (line) =>
-            JSON.parse(line) as { msg: string; port?: number; trace?: string },
-        );
-    const listening = () =>
-      lines().find(({ msg }) => msg === 'The API is listening.');
-    while (listening() === undefined) {
-      assert.equal(running.exitCode, null, output);
-      await setTimeout(20);
-    }
-    const origin = `http://127.0.0.1:${String(listening()?.port)}`;
+    t.after(running.killed);
+    const { origin } = running;
     const response = await fetch(`${origin}${path}`, {
       headers: { traceparent: `00-${TRACE}-b7ad6b7169203331-01` },
     });
-    assert.equal(response.status, 200, output);
+    assert.equal(response.status, 200);
     await response.body?.cancel();
     const probed = await fetch(`${origin}/api/alive`);
-    assert.equal(probed.status, 200, output);
+    assert.equal(probed.status, 200);
     await probed.body?.cancel();
-    const exited = once(running, 'exit');
-    running.kill('SIGTERM');
-    await exited;
-    return lines();
+    return running.stopped();
   }
 
   test('sends a span for a request, named for its route, and for its query, in the trace the request came in, which its log has', async (t) => {
