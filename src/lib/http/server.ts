@@ -16,7 +16,8 @@ import { describe } from './describe.ts';
 import { textOf } from './json.ts';
 import type {
   Answers,
-  Endpoint,
+  AnyEndpoint,
+  Asked,
   Method,
   OwnAnswer,
   Reply,
@@ -108,7 +109,7 @@ export function server<
 
   const serve = <Given extends object>(
     path: string,
-    endpoint: Endpoint<Method, Given>,
+    endpoint: AnyEndpoint<Method, Given>,
     given: Given,
   ) => {
     const { also = {}, method } = endpoint;
@@ -142,14 +143,19 @@ export function server<
         if (error) return send(unreadable.answers, unreadable.read(error));
         body = data;
       }
-      const answer = await endpoint.handle(given, {
+      const asked = {
         url: new URL(c.req.url),
         headers: c.req.raw.headers,
         path,
         params: c.req.valid('param'),
         query: c.req.valid('query'),
         body,
-      });
+      };
+      // Read by the endpoint's own schemas, so of the types its handler is given, which only it knows.
+      const answer = await endpoint.handle(
+        given,
+        asked as Asked<never, never, never>,
+      );
       return send(answers, answer);
     });
   };

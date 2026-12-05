@@ -30,8 +30,14 @@ test named for it, which asserts it:
 test('404: where no order has the number', async () => {
   const answer = await route.handle(given.reading, asked({ params: { order: 7n } }));
   assert.equal(answer.status, 404);
+  assert.equal(answer.body.error, 'noSuchOrder');
 });
 \`\`\`
+
+What \`handle\` is given and answers is typed by what the endpoint declares: the request as its schemas read
+it, and the answer as one of its statuses, each with the body of its schema. Once \`assert.equal\` has said the
+status, the body is that status's, and is read as it is, without a cast; a status it does not declare has no
+body to read, and a request its schemas would not read does not compile.
 
 It imports of \`src/routes/\` its own endpoint alone. A schema's is \`schema.test.ts\` beside it, where the schema
 has a codec or a check of its own: both ways of a codec, and of a check a value it takes and one it refuses.
@@ -179,6 +185,14 @@ test('TODO: what it does, and of what', () => {
 `;
   const method = level.at(-1);
   const status = method === 'DELETE' ? 204 : 200;
+  // What its schemas read, as the route's own template makes them: a text for each parameter of the path, and a body of nothing yet.
+  const params = level
+    .filter((step) => /^\[\w+\]$/.test(step))
+    .map((step) => `${step.slice(1, -1)}: 'TODO'`);
+  const request = [
+    params.length > 0 && `params: { ${params.join(', ')} }`,
+    ['POST', 'PUT', 'PATCH'].includes(method) && 'body: {}',
+  ].filter(Boolean);
   return `import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { route } from '${source}';
@@ -197,9 +211,11 @@ describe('${askedAs(level)}', () => {
     // TODO: the rows it reads, put in through given.db.
     const answer = await route.handle(
       given.${method === 'GET' ? 'reading' : 'writing'},
-      asked({ params: {} }),
+      // TODO: the request, each part as its schema reads it.
+      asked(${request.length > 0 ? `{ ${request.join(', ')} }` : ''}),
     );
     assert.equal(answer.status, ${status});
+    // answer.body is now that of a ${status}, as its schema holds it.
     assert.fail('TODO: what the body is, and what was written.');
   });
 });

@@ -40,7 +40,7 @@ describe('POST /api/films', () => {
     await add(['Max Schreck']);
     const answer = await add(['Klaus Kinski']);
     assert.equal(answer.status, 409);
-    assert.partialDeepStrictEqual(answer.body, { error: 'filmTaken' });
+    assert.equal(answer.body.error, 'filmTaken');
     assert.deepEqual(await actors(), [{ billing: 1, name: 'Max Schreck' }]);
   });
 });

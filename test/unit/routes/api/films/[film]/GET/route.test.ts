@@ -35,12 +35,12 @@ describe('GET /api/films/{film}', () => {
   test('200: with none where no screening of it is to come', async () => {
     const answer = await named(SOLARIS);
     assert.equal(answer.status, 200);
-    assert.partialDeepStrictEqual(answer.body, { nextScreening: null });
+    assert.equal(answer.body.nextScreening, null);
   });
 
   test('404: where no film has the name', async () => {
     const answer = await named(slug('nosferatu'));
     assert.equal(answer.status, 404);
-    assert.partialDeepStrictEqual(answer.body, { error: 'noSuchFilm' });
+    assert.equal(answer.body.error, 'noSuchFilm');
   });
 });

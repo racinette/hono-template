@@ -78,7 +78,7 @@ describe('GET /api/films/{film}/rating', () => {
     said = away;
     const answer = await of();
     assert.equal(answer.status, 502);
-    assert.partialDeepStrictEqual(answer.body, { error: 'noReviews' });
+    assert.equal(answer.body.error, 'noReviews');
     assert.equal(given.logged.at(-1)?.err?.message, 'It is away.');
     assert.equal(kept.size, 0);
   });

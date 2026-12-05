@@ -4,6 +4,7 @@ import { reply } from './reply.ts';
 import type {
   Answers,
   Before,
+  Body,
   Declaration,
   Endpoint,
   JsonSchema,
@@ -21,6 +22,9 @@ const moved = (location: string): Reply<typeof moves> =>
     'Cache-Control': 'public, max-age=86400',
   });
 
+/** The parameters of a path that has none, and the query of an endpoint that declares none: no field at all. */
+type None = z.ZodObject<{ readonly [name: string]: never }, z.core.$strict>;
+
 /**
  * The functions a project declares its endpoints with, one for each method and typed for what the method has.
  * A GET's handler is given `Reading`, and any other's `Writing`.
@@ -31,52 +35,51 @@ const moved = (location: string): Reply<typeof moves> =>
  * A cache may keep the answer of a GET and asks each time whether it still holds, by its ETag, unless the
  * handler says otherwise; that of another method is never kept. A GET whose URL writes a parameter another way
  * than its schema is moved to the one that does (301), so each answer has one URL.
+ *
+ * Each endpoint is typed by what it declares: its handler, called as `route.handle(context, request)`, is given
+ * what its schemas read, and answers with one of its statuses, or with one of `also`, or a GET with its 301.
  */
 export function methods<
   Reading extends object,
   Writing extends object,
-  Also extends Answers = Answers,
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- No status at all, where nothing comes before the endpoints: so none is among what a handler answers.
+  Also extends Answers = Record<never, never>,
 >({ also, before }: Before<Reading | Writing, Also> = {}) {
   const endpoint = <
     Verb extends Method,
     Given extends Reading | Writing,
     Params extends z.ZodObject & UrlSchema,
+    Query extends z.ZodObject & UrlSchema,
+    Taken extends JsonSchema | null,
     Statuses extends Answers,
-    Asked extends object,
   >(
     method: Verb,
-    {
-      query,
-      body,
-    }: {
-      readonly query?: z.ZodObject & UrlSchema;
-      readonly body?: JsonSchema | undefined;
+    schemas: {
+      readonly query: (z.ZodObject & UrlSchema) | undefined;
+      readonly body: JsonSchema | null;
     },
     {
       handle,
       params,
       ...described
-    }: Declaration<Given, Params, Statuses, Asked>,
-  ): Endpoint<Verb, Given> => ({
+    }: Declaration<
+      Given,
+      Params,
+      Statuses,
+      { readonly query: z.output<Query>; readonly body: Body<Taken> }
+    >,
+  ): Endpoint<Verb, Given, Params, Query, Taken, Statuses, Reply<Also>> => ({
     ...described,
     method,
     params: params ?? z.object({}),
-    query: query ?? z.strictObject({}),
-    body: body ?? null,
+    query: schemas.query ?? z.strictObject({}),
+    body: schemas.body,
     also: { ...also },
-    handle: async (context, request): Promise<Reply<Answers>> => {
+    handle: async (context, request) => {
       const { params, query, body } = request;
-      const instead: Reply<Answers> | undefined = await before?.(
-        context,
-        request,
-      );
-      // As their own schemas read them, which the server knows only as some endpoint's.
-      const answer: Reply<Answers> =
-        instead ??
-        (await handle(context, {
-          ...({ query, body } as unknown as Asked),
-          params: params as z.output<Params>,
-        }));
+      const answer =
+        (await before?.(context, request)) ??
+        (await handle(context, { query, body, params }));
       const headers =
         method === 'GET'
           ? { 'Cache-Control': 'no-cache', ...answer.headers }
@@ -88,9 +91,9 @@ export function methods<
   return {
     /** Declares a GET, which has a query where it declares one, and no body. */
     GET: <
-      Params extends z.ZodObject & UrlSchema,
-      Query extends z.ZodObject & UrlSchema,
       Statuses extends Answers,
+      Params extends z.ZodObject & UrlSchema = None,
+      Query extends z.ZodObject & UrlSchema = None,
     >({
       query,
       ...declared
@@ -102,12 +105,24 @@ export function methods<
     > & {
       /** Left out where it has none. */
       readonly query?: Query;
-    }): Endpoint<'GET', Reading> => {
-      const any = endpoint('GET', { ...(query && { query }) }, declared);
+    }): Endpoint<
+      'GET',
+      Reading,
+      Params,
+      Query,
+      null,
+      Statuses,
+      Reply<Also> | Reply<typeof moves>
+    > => {
+      const any = endpoint<'GET', Reading, Params, Query, null, Statuses>(
+        'GET',
+        { query, body: null },
+        declared,
+      );
       return {
         ...any,
         also: { ...any.also, ...moves },
-        handle: async (context, request): Promise<Reply<Answers>> => {
+        handle: async (context, request) => {
           const location = canonicalUrl(request, any);
           return location === null
             ? any.handle(context, request)
@@ -117,9 +132,9 @@ export function methods<
     },
     /** Declares a POST, which has a body where it declares one. */
     POST: <
-      Params extends z.ZodObject & UrlSchema,
       Statuses extends Answers,
-      Body extends JsonSchema | null = null,
+      Params extends z.ZodObject & UrlSchema = None,
+      Taken extends JsonSchema | null = null,
     >({
       body,
       ...declared
@@ -127,14 +142,26 @@ export function methods<
       Writing,
       Params,
       Statuses,
-      { readonly body: Body extends JsonSchema ? z.output<Body> : null }
-    > & { readonly body?: Body }): Endpoint<'POST', Writing> =>
-      endpoint('POST', { body: body ?? undefined }, declared),
+      { readonly body: Body<Taken> }
+    > & { readonly body?: Taken }): Endpoint<
+      'POST',
+      Writing,
+      Params,
+      None,
+      Taken,
+      Statuses,
+      Reply<Also>
+    > =>
+      endpoint<'POST', Writing, Params, None, Taken, Statuses>(
+        'POST',
+        { query: undefined, body: body ?? null },
+        declared,
+      ),
     /** Declares a PUT, which always has a body. */
     PUT: <
-      Params extends z.ZodObject & UrlSchema,
       Statuses extends Answers,
-      Body extends JsonSchema,
+      Taken extends JsonSchema,
+      Params extends z.ZodObject & UrlSchema = None,
     >({
       body,
       ...declared
@@ -142,15 +169,20 @@ export function methods<
       Writing,
       Params,
       Statuses,
-      { readonly body: z.output<Body> }
+      { readonly body: Body<Taken> }
     > & {
-      readonly body: Body;
-    }): Endpoint<'PUT', Writing> => endpoint('PUT', { body }, declared),
+      readonly body: Taken;
+    }): Endpoint<'PUT', Writing, Params, None, Taken, Statuses, Reply<Also>> =>
+      endpoint<'PUT', Writing, Params, None, Taken, Statuses>(
+        'PUT',
+        { query: undefined, body },
+        declared,
+      ),
     /** Declares a PATCH, which always has a body. */
     PATCH: <
-      Params extends z.ZodObject & UrlSchema,
       Statuses extends Answers,
-      Body extends JsonSchema,
+      Taken extends JsonSchema,
+      Params extends z.ZodObject & UrlSchema = None,
     >({
       body,
       ...declared
@@ -158,13 +190,34 @@ export function methods<
       Writing,
       Params,
       Statuses,
-      { readonly body: z.output<Body> }
+      { readonly body: Body<Taken> }
     > & {
-      readonly body: Body;
-    }): Endpoint<'PATCH', Writing> => endpoint('PATCH', { body }, declared),
+      readonly body: Taken;
+    }): Endpoint<
+      'PATCH',
+      Writing,
+      Params,
+      None,
+      Taken,
+      Statuses,
+      Reply<Also>
+    > =>
+      endpoint<'PATCH', Writing, Params, None, Taken, Statuses>(
+        'PATCH',
+        { query: undefined, body },
+        declared,
+      ),
     /** Declares a DELETE, which has no body. */
-    DELETE: <Params extends z.ZodObject & UrlSchema, Statuses extends Answers>(
+    DELETE: <
+      Statuses extends Answers,
+      Params extends z.ZodObject & UrlSchema = None,
+    >(
       declared: Declaration<Writing, Params, Statuses>,
-    ): Endpoint<'DELETE', Writing> => endpoint('DELETE', {}, declared),
+    ): Endpoint<'DELETE', Writing, Params, None, null, Statuses, Reply<Also>> =>
+      endpoint<'DELETE', Writing, Params, None, null, Statuses>(
+        'DELETE',
+        { query: undefined, body: null },
+        declared,
+      ),
   };
 }

@@ -369,7 +369,9 @@ at once and a database that goes away are an integration test's.
 
 An endpoint's test calls its handler, `route.handle(context, request)`, with what `test/support/context.ts`
 makes: `context()` gives the database, a log that keeps its lines and the clients the test passes it, each any
-object of the client's type, and `asked({ params, body })` a request as it was read. A client the test passes
+object of the client's type, and `asked({ params, body })` a request as it was read. The handler is typed by
+its endpoint: what it is given as its schemas read it, and its answer as one of its statuses, with that status's
+body, so a test reads the body without a cast once it has asserted the status. A client the test passes
 none of fails the test where the handler asks it. Rows are put in and read back through `given.db`, never
 through another endpoint. An endpoint's `queries.ts` has no test of its own: its `route.test.ts` runs it.
 
@@ -394,8 +396,14 @@ test named for it, which asserts it:
 test('404: where no order has the number', async () => {
   const answer = await route.handle(given.reading, asked({ params: { order: 7n } }));
   assert.equal(answer.status, 404);
+  assert.equal(answer.body.error, 'noSuchOrder');
 });
 ```
+
+What `handle` is given and answers is typed by what the endpoint declares: the request as its schemas read
+it, and the answer as one of its statuses, each with the body of its schema. Once `assert.equal` has said the
+status, the body is that status's, and is read as it is, without a cast; a status it does not declare has no
+body to read, and a request its schemas would not read does not compile.
 
 It imports of `src/routes/` its own endpoint alone. A schema's is `schema.test.ts` beside it, where the schema
 has a codec or a check of its own: both ways of a codec, and of a check a value it takes and one it refuses.

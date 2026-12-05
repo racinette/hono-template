@@ -291,8 +291,7 @@ describe('the library', () => {
           params,
           query,
           answers: { 200: z.unknown() as never },
-          handle: (_, request) =>
-            Promise.resolve(reply(200, request.query as never)),
+          handle: (_, request) => Promise.resolve(reply(200, request.query)),
         },
       },
     });

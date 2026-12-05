@@ -49,6 +49,13 @@ describe('the methods', () => {
       '/api/none': { post: route },
     } satisfies Routes;
     assert.equal(Object.keys(routes).length, 3);
+    // Served with what it is given, and nothing less.
+    const { GET: writer } = methods<{ readonly writes: true }, object>();
+    const served: Routes<object, object> = {
+      // @ts-expect-error -- A GET that writes is given what only reads.
+      '/api/given': { GET: writer({ ...said, handle: done }) },
+    };
+    assert.equal(Object.keys(served).length, 1);
   });
 
   test('a GET is given nothing that writes, and the others nothing that changes the schema', () => {
@@ -71,6 +78,58 @@ describe('the methods', () => {
       'destroy',
     ];
     assert.equal(names.length, 4);
+  });
+});
+
+describe('what a handler is called with, and answers', () => {
+  const named = z.object({ name: z.string() });
+  const madeSchema = z.object({ a: z.string(), name: z.string() });
+  const route = methods<object, object>().POST({
+    ...said,
+    params: named,
+    body,
+    answers: { 201: madeSchema, 409: null },
+    handle: (_, { params: { name }, body: { a } }) =>
+      Promise.resolve(
+        name === 'taken' ? reply(409, null) : reply(201, { a, name }),
+      ),
+  });
+  const request = (name: string) => ({
+    url: new URL(`http://localhost/api/${name}`),
+    headers: new Headers(),
+    path: '/api/{name}',
+    params: { name },
+    query: {},
+    body: { a: 'b' },
+  });
+  type Answer = Awaited<ReturnType<typeof route.handle>>;
+
+  test('what its schemas read, and one of the answers it declares, each with its own body', async () => {
+    const made = await route.handle({}, request('new'));
+    assert.equal(made.status, 201);
+    assert.deepEqual([made.body.a, made.body.name], ['b', 'new']);
+    const taken = await route.handle({}, request('taken'));
+    assert.equal(taken.status, 409);
+    assert.equal(taken.body, null);
+    // What it does not declare, or does not take, does not compile.
+    const wrong = [
+      // @ts-expect-error -- A 409 has no body.
+      () => typeof taken.body.name,
+      (answer: Answer) => {
+        assert.equal(answer.status, 404);
+        // @ts-expect-error -- No 404 is declared, so there is no body of one.
+        return typeof answer.body;
+      },
+      // @ts-expect-error -- Nor is it among its statuses.
+      (answer: Answer) => answer.status === 404,
+      // @ts-expect-error -- A parameter of the path is text.
+      () => route.handle({}, { ...request('new'), params: { name: 7 } }),
+      // @ts-expect-error -- The body has an a.
+      () => route.handle({}, { ...request('new'), body: { b: 'c' } }),
+      // @ts-expect-error -- And it has one.
+      () => route.handle({}, { ...request('new'), body: null }),
+    ];
+    assert.equal(wrong.length, 6);
   });
 });
 
@@ -115,6 +174,13 @@ describe('what comes before every endpoint', () => {
     assert.equal(refused.headers['Cache-Control'], 'no-cache');
     const let_ = await route.handle(context, request('a'));
     assert.deepEqual([let_.status, handled], [204, 1]);
+    // A GET answers what it declares, what comes before it, and its move to the URL of its parameters.
+    const statuses: Awaited<ReturnType<typeof route.handle>>['status'][] = [
+      204, 301, 401,
+    ];
+    // @ts-expect-error -- Nothing answers a 404.
+    statuses.push(404);
+    assert.equal(statuses.length, 4);
     // What it may answer is what it declared.
     methods<Keys, Keys, typeof also>({
       also,

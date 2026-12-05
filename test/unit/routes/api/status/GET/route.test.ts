@@ -14,7 +14,7 @@ describe('GET /api/status', () => {
     const before = Date.now();
     const answer = await route.handle(given.reading, asked());
     assert.equal(answer.status, 200);
-    const { now } = answer.body as { now: Date };
+    const { now } = answer.body;
     assert.ok(Math.abs(now.getTime() - before) < 60_000);
     assert.equal(answer.headers['Cache-Control'], 'no-store');
   });

@@ -40,6 +40,6 @@ describe('PATCH /api/films/{film}', () => {
       asked({ params: { film: slug('nosferatu') }, body: { minutes: 94 } }),
     );
     assert.equal(answer.status, 404);
-    assert.partialDeepStrictEqual(answer.body, { error: 'noSuchFilm' });
+    assert.equal(answer.body.error, 'noSuchFilm');
   });
 });

@@ -38,8 +38,8 @@ export type Answers = {
 
 export type Headers = { readonly [name: string]: string };
 
-/** What a body is before it is written: what its schema holds, or null where there is none. */
-type Body<Schema> = Schema extends JsonSchema ? z.output<Schema> : null;
+/** What a body is as its schema holds it, written or read: null where there is no schema. */
+export type Body<Schema> = Schema extends JsonSchema ? z.output<Schema> : null;
 
 /** One of the answers declared: its status, a body as its schema holds it, and any headers. */
 export type Reply<Declared extends Answers> = {
@@ -50,12 +50,40 @@ export type Reply<Declared extends Answers> = {
   };
 }[keyof Declared & number];
 
+/** A request as a handler is given it: where it was asked, and what its endpoint's schemas read of it. */
+export type Asked<Params, Query, Taken> = {
+  readonly url: URL;
+  readonly headers: Request['headers'];
+  /** The path as its folders write it, `{name}` a parameter. */
+  readonly path: string;
+  readonly params: Params;
+  readonly query: Query;
+  readonly body: Taken;
+};
+
+/** What every endpoint is, apart from how it is handled. */
+type Described<Verb extends Method, Declared extends Answers> = {
+  readonly method: Verb;
+  readonly summary: string;
+  readonly description?: string;
+  /** The parameters of the path, one for each of its folders in brackets. */
+  readonly params: z.ZodObject & UrlSchema;
+  readonly query: z.ZodObject & UrlSchema;
+  /** The body it takes, which a request then has; null where it takes none, and none is read. */
+  readonly body: JsonSchema | null;
+  readonly answers: Declared;
+  /** The answers it may be given instead of its own, which are of other statuses: what an API has all its endpoints do. */
+  readonly also?: Answers;
+};
+
 /**
  * An endpoint: a method of a path, whose folder is both. It is declared in the folder's `route.ts` with what
  * it reads of a request, every status it answers with and the schema of each one's body, and how it is
  * answered. What a status means, and what any body looks like, is the endpoint's to say.
  *
- * `handle` is given what the server is (`Given`), and what was read of the request.
+ * `handle` is given what the server is (`Given`), and what the schemas of its parameters, its query and its
+ * body read of the request. It answers with a status it declares, its body as that status's schema holds it,
+ * or with a reply it may be given instead (`Instead`), by what comes before it.
  */
 export type Endpoint<
   Verb extends Method,
@@ -64,40 +92,38 @@ export type Endpoint<
   Query extends z.ZodObject & UrlSchema = z.ZodObject & UrlSchema,
   Taken extends JsonSchema | null = JsonSchema | null,
   Declared extends Answers = Answers,
-> = {
-  readonly method: Verb;
-  readonly summary: string;
-  readonly description?: string;
-  /** The parameters of the path, one for each of its folders in brackets. */
-  readonly params: Params;
-  readonly query: Query;
-  /** The body it takes, which a request then has; null where it takes none, and none is read. */
-  readonly body: Taken;
-  readonly answers: Declared;
-  /** The answers it may be given instead of its own, which are of other statuses: what an API has all its endpoints do. */
-  readonly also?: Answers;
+  Instead = never,
+> = Described<Verb, Declared> & {
   readonly handle: (
     given: Given,
-    request: {
-      readonly url: URL;
-      readonly headers: Request['headers'];
-      /** The path as its folders write it, `{name}` a parameter. */
-      readonly path: string;
-      readonly params: z.output<Params>;
-      readonly query: z.output<Query>;
-      readonly body: Body<Taken>;
-    },
-  ) => Promise<Reply<Declared>>;
+    request: Asked<z.output<Params>, z.output<Query>, Body<Taken>>,
+  ) => Promise<Reply<Declared> | Instead>;
+};
+
+/**
+ * Any endpoint of a method, as the server has it. What its `handle` is given of a request is of the types of
+ * its own schemas, which only it knows, so here each is `never`: an endpoint of any parameters, query and body
+ * is one, while what it is given (`Given`) and its method are still its own. The server reads the request by
+ * the endpoint's schemas, and says so where it calls it.
+ */
+export type AnyEndpoint<Verb extends Method, Given> = Described<
+  Verb,
+  Answers
+> & {
+  readonly handle: (
+    given: Given,
+    request: Asked<never, never, never>,
+  ) => Promise<Reply<Answers>>;
 };
 
 /** The endpoints by their path and their method: a GET is given another thing than the methods that write. */
 export type Routes<Reading = never, Writing = never> = {
   readonly [path: string]: {
-    readonly GET?: Endpoint<'GET', Reading>;
-    readonly POST?: Endpoint<'POST', Writing>;
-    readonly PUT?: Endpoint<'PUT', Writing>;
-    readonly PATCH?: Endpoint<'PATCH', Writing>;
-    readonly DELETE?: Endpoint<'DELETE', Writing>;
+    readonly GET?: AnyEndpoint<'GET', Reading>;
+    readonly POST?: AnyEndpoint<'POST', Writing>;
+    readonly PUT?: AnyEndpoint<'PUT', Writing>;
+    readonly PATCH?: AnyEndpoint<'PATCH', Writing>;
+    readonly DELETE?: AnyEndpoint<'DELETE', Writing>;
   };
 };
 
@@ -108,14 +134,14 @@ export type OwnAnswer<Cause> = {
 };
 
 /**
- * What an endpoint is declared with, whatever its method; `Asked` is what its handler is given of a request
+ * What an endpoint is declared with, whatever its method; `Read` is what its handler is given of a request
  * beside the parameters of its path.
  */
 export type Declaration<
   Given,
   Params extends z.ZodObject & UrlSchema,
   Statuses extends Answers,
-  Asked extends object = object,
+  Read extends object = object,
 > = {
   readonly summary: string;
   readonly description: string;
@@ -125,7 +151,7 @@ export type Declaration<
   readonly answers: Statuses;
   readonly handle: (
     context: Given,
-    asked: Asked & { readonly params: z.output<Params> },
+    asked: Read & { readonly params: z.output<Params> },
   ) => Promise<Reply<Statuses>>;
 };
 

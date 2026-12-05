@@ -23,7 +23,7 @@ describe('GET /api/films', () => {
     const query = { after: after ?? undefined, limit: 2 };
     const answer = await route.handle(given.reading, asked({ query }));
     assert.equal(answer.status, 200);
-    return answer.body as Page;
+    return answer.body;
   };
 
   test('200: the films by title, and by name among those of one title, with their actors as they are billed', async () => {

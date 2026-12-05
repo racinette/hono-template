@@ -82,9 +82,14 @@ const whole = {
   body: null,
 };
 
-/** A request as a handler is given it, read already: the parts the test says, and of the others none. */
-export const asked = <const Parts extends object = object>(
-  parts?: Parts,
-): Omit<typeof whole, keyof Parts> & Parts =>
-  ({ ...whole, ...parts }) as unknown as Omit<typeof whole, keyof Parts> &
-    Parts;
+/**
+ * A request as a handler is given it, read already: the parts the test says, each as the handler takes it, and
+ * of the others none, so a part the handler reads and the test leaves out does not compile.
+ */
+export function asked(): typeof whole;
+export function asked<const Parts extends object>(
+  parts: Parts,
+): Omit<typeof whole, keyof Parts> & Parts;
+export function asked(parts: object = {}) {
+  return { ...whole, ...parts };
+}

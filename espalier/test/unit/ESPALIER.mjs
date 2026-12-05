@@ -10,7 +10,9 @@ at once and a database that goes away are an integration test's.
 
 An endpoint's test calls its handler, \`route.handle(context, request)\`, with what \`test/support/context.ts\`
 makes: \`context()\` gives the database, a log that keeps its lines and the clients the test passes it, each any
-object of the client's type, and \`asked({ params, body })\` a request as it was read. A client the test passes
+object of the client's type, and \`asked({ params, body })\` a request as it was read. The handler is typed by
+its endpoint: what it is given as its schemas read it, and its answer as one of its statuses, with that status's
+body, so a test reads the body without a cast once it has asserted the status. A client the test passes
 none of fails the test where the handler asks it. Rows are put in and read back through \`given.db\`, never
 through another endpoint. An endpoint's \`queries.ts\` has no test of its own: its \`route.test.ts\` runs it.
 `;
