@@ -15,9 +15,15 @@ const FILE = 'src/shared/functions/orderOf.ts';
 
 test('only a program reads the environment or makes a log', async () => {
   const reads = 'export const url = process.env.URL;';
+  const whole = 'const env = envOf(serveEnvSchema, process.env);';
   const logs = "import { pino } from 'pino';";
   const program = 'src/bin/serve.ts';
-  assert.deepEqual(await saidOf(given, program, `${logs}\n${reads}`), []);
+  assert.deepEqual(await saidOf(given, program, `${logs}\n${whole}`), []);
+  for (const each of [reads, 'const env = process.env;', 'envOf(process.env)'])
+    says(
+      await saidOf(given, program, each),
+      /^A program reads its environment whole and once: envOf/,
+    );
   const type = "import type { Logger } from 'pino';";
   assert.deepEqual(await saidOf(given, FILE, type), []);
   for (const each of [

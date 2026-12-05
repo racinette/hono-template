@@ -78,11 +78,14 @@ describe('while the database is away', { timeout: 60_000 }, () => {
   async function things(t: TestContext) {
     const { database, proxy, readerUrl, writerUrl } = await away(t);
     await makeThings(database.db);
-    const { dependencies, close } = made(pino({ level: 'silent' }), {
-      READER_DATABASE_URL: readerUrl,
-      WRITER_DATABASE_URL: writerUrl,
-      DATABASE_SILENCE_MS: '1000',
-    });
+    const { dependencies, close } = made(
+      pino({ level: 'silent' }),
+      { READER_DATABASE_URL: readerUrl, WRITER_DATABASE_URL: writerUrl },
+      (config) => ({
+        ...config,
+        database: { ...config.database, silenceMs: 1000 },
+      }),
+    );
     t.after(close);
     /** What is done once, after a POST has added its first thing. */
     let disturb: (() => unknown) | undefined;
@@ -180,7 +183,7 @@ describe('while the database is away', { timeout: 60_000 }, () => {
         ...example,
         READER_DATABASE_URL: readerUrl,
         WRITER_DATABASE_URL: writerUrl,
-        HTTP_PORT: '0',
+        ENVIRONMENT: 'test',
       },
       stdio: ['ignore', 'pipe', 'inherit'],
     });

@@ -68,7 +68,9 @@ describe('the reviews', () => {
   test('are an error where they are away', async () => {
     const gone = await reviewsStandIn();
     await gone.stop();
-    const found = await reviews({ url: gone.url }).ratingOf(METROPOLIS);
+    const found = await reviews({ url: gone.url, timeoutMs: 200 }).ratingOf(
+      METROPOLIS,
+    );
     assert.ok('error' in found);
   });
 });

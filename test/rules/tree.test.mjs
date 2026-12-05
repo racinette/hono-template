@@ -259,6 +259,7 @@ const BROKEN = [
     adding("import type * as a from './http/types.ts';"),
   ],
   ['environment', 'src/database/migrate.ts', adding('process.env.URL;')],
+  ['environment', 'src/bin/migrate.ts', adding('process.env.URL;')],
   ['log', 'src/database/connect.ts', importing('pino')],
   ['sql', 'src/database/connect.ts', adding("import { sql } from 'kysely';")],
   ['import-path', 'src/http/server.ts', importing('../http/page.ts')],
@@ -287,6 +288,8 @@ const BROKEN = [
     putting('"lint": "espalier lint"', '"lint": "node scripts/lint.ts"'),
   ],
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
+  ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
+  ['unexpected_path', 'configs/notes.md', adding('')],
   ['unexpected_path', 'src/notes.md', adding('')],
 ];
 

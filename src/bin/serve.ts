@@ -4,19 +4,21 @@
  */
 import { serve } from '@hono/node-server';
 import { api } from '#src/app.ts';
-import { configOf, serveConfigSchema } from './shared/config.ts';
+import { configOf } from '#src/config.ts';
+import { envOf, serveEnvSchema } from '#src/env.ts';
 import { dependenciesOf } from './shared/dependencies.ts';
 import { logger } from './shared/log.ts';
 import { stopping } from './shared/stopping.ts';
 
-const config = configOf(serveConfigSchema, process.env);
-const log = logger(config.LOG_LEVEL);
-const { dependencies, close } = dependenciesOf(config, log);
+const env = envOf(serveEnvSchema, process.env);
+const config = configOf(env.ENVIRONMENT);
+const log = logger(config.logLevel);
+const { dependencies, close } = dependenciesOf(env, config, log);
 const server = serve(
   {
     fetch: api(dependencies).fetch,
-    hostname: config.HTTP_HOST,
-    port: config.HTTP_PORT,
+    hostname: config.http.host,
+    port: config.http.port,
   },
   ({ address, port }) => {
     log.info({ address, port }, 'The API is listening.');

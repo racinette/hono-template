@@ -9,12 +9,12 @@ import type { Cache } from './types.ts';
  */
 export const cache = ({
   url,
-  timeoutMs = 500,
-  keptSeconds = 300,
+  timeoutMs,
+  keptSeconds,
 }: {
   readonly url: string;
-  readonly timeoutMs?: number;
-  readonly keptSeconds?: number;
+  readonly timeoutMs: number;
+  readonly keptSeconds: number;
 }): Cache => {
   const redis = createClient({
     url,

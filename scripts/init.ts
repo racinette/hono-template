@@ -127,11 +127,58 @@ export type Slug = Brand<string, 'slug'>;
       '',
     ],
     [
-      'src/bin/shared/config.ts',
+      'src/env.ts',
       `  /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
   /** The Redis that keeps for a while what the critics said. */
   CACHE_URL: z.url(),
+`,
+      '',
+    ],
+    ...['local', 'test'].map(
+      (environment) =>
+        [
+          `configs/${environment}.json`,
+          `,
+  "reviews": { "timeoutMs": 2000 },
+  "cache": { "timeoutMs": 500, "keptSeconds": 300 }`,
+          '',
+        ] as const,
+    ),
+    [
+      'src/config.ts',
+      '    reviews: reviewsSchema,\n    cache: cacheSchema,\n',
+      '',
+    ],
+    [
+      'src/config.ts',
+      `const reviewsSchema = z
+  .strictObject({
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .describe('How long an answer is waited for, in milliseconds.'),
+  })
+  .readonly()
+  .describe('How the service that has the reviews is asked.');
+
+const cacheSchema = z
+  .strictObject({
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .describe('How long an answer is waited for, in milliseconds.'),
+    keptSeconds: z
+      .number()
+      .int()
+      .positive()
+      .describe('How long what the critics said is kept.'),
+  })
+  .readonly()
+  .describe('How the cache is asked.');
+
 `,
       '',
     ],
@@ -142,7 +189,7 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'src/bin/shared/dependencies.ts',
-      '    cache: cache({ url: config.CACHE_URL }),\n    reviews: reviews({ url: config.REVIEWS_URL }),\n',
+      '    cache: cache({ url: env.CACHE_URL, ...config.cache }),\n    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),\n',
       '',
     ],
     [

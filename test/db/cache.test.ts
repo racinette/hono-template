@@ -20,7 +20,12 @@ const film = () => `film-${randomBytes(6).toString('hex')}`;
 
 /** A cache of the test's own, closed after it. */
 function made(t: TestContext, settings: Partial<Parameters<typeof cache>[0]>) {
-  const own = cache({ url: URL_OF_REDIS, timeoutMs: 300, ...settings });
+  const own = cache({
+    url: URL_OF_REDIS,
+    timeoutMs: 300,
+    keptSeconds: 300,
+    ...settings,
+  });
   t.after(() => own.close());
   return own;
 }
@@ -115,13 +120,21 @@ describe('the cache', { timeout: 30_000 }, () => {
   test('is an error at once where Redis was never there, and closes', async () => {
     const proxy = await proxyTo(URL_OF_REDIS);
     await proxy.shut();
-    const own = cache({ url: proxy.through(URL_OF_REDIS), timeoutMs: 300 });
+    const own = cache({
+      url: proxy.through(URL_OF_REDIS),
+      timeoutMs: 300,
+      keptSeconds: 300,
+    });
     const started = performance.now();
     assert.ok('error' in (await own.ratingOf(film())));
     assert.ok('error' in (await own.ratingOf(film())));
     assert.ok(performance.now() - started < 500);
     await own.close();
     // Closing one that never asked opens nothing.
-    await cache({ url: URL_OF_REDIS }).close();
+    await cache({
+      url: URL_OF_REDIS,
+      timeoutMs: 300,
+      keptSeconds: 300,
+    }).close();
   });
 });

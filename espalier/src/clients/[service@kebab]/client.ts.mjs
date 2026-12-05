@@ -141,10 +141,10 @@ import type { ${type} } from './types.ts';
 /** TODO: what it is, and how long an answer is waited for. */
 export const ${name} = ({
   url,
-  timeoutMs = 2000,
+  timeoutMs,
 }: {
   readonly url: string;
-  readonly timeoutMs?: number;
+  readonly timeoutMs: number;
 }): ${type} => ({
   ask: method({
     output: answerSchema,

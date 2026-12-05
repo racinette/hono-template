@@ -5,10 +5,10 @@ import type { Reviews } from './types.ts';
 /** The reviews at a URL. An answer is waited for so long, and nothing is asked again. */
 export const reviews = ({
   url,
-  timeoutMs = 2000,
+  timeoutMs,
 }: {
   readonly url: string;
-  readonly timeoutMs?: number;
+  readonly timeoutMs: number;
 }): Reviews => ({
   ratingOf: method({
     output: ratingSchema.nullable(),

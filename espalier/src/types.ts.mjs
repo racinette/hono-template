@@ -7,7 +7,8 @@ export const guidance = `
 \`Context\` is what every handler is given first: \`db\`, \`log\` and a client of each service the API asks, by its
 name. \`Dependencies\` is what a program makes and gives the API, with both roles' pools. A new client is a line
 of \`Clients\`, and one of \`src/bin/shared/dependencies.ts\`, which makes it, and closes every one there is. A
-handler has each without its \`close\`.
+handler has each without its \`close\`. \`Config\` and \`ServeEnv\` are what the schemas of \`config.ts\` and
+\`env.ts\` read.
 `;
 
 export async function lint(ctx) {
@@ -16,9 +17,14 @@ export async function lint(ctx) {
     await sourceOf(ctx),
     {
       values: [],
-      types: ['src/clients/*/types.ts', 'src/database/types.ts'],
-      packages: ['pino'],
+      types: [
+        'src/clients/*/types.ts',
+        'src/config.ts',
+        'src/database/types.ts',
+        'src/env.ts',
+      ],
+      packages: ['pino', 'zod'],
     },
-    'It is of the connection, the log and the clients, each by its type.',
+    'It is of the connection, the log, the clients and the settings, each by its type.',
   );
 }

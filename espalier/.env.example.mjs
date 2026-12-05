@@ -1,2 +1,2 @@
 export const description =
-  "the programs' settings for the development database";
+  'where the services are on a developer’s machine, and who the programs are to them';

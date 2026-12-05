@@ -16,8 +16,6 @@ import {
 } from './shared/schemas/errors.ts';
 import type { Context, Dependencies } from './types.ts';
 
-/** The most bytes of a body. */
-const MOST_BYTES = 100_000;
 const uncached = { 'Cache-Control': 'no-store' };
 
 export function api(
@@ -25,7 +23,7 @@ export function api(
   /** The project's own, where this is left out: a test may have others. */
   routes: Routes<Context<Reader>, Context<Writer>> = own,
 ): OpenAPIHono {
-  const { reader, writer, ...shared } = dependencies;
+  const { reader, writer, mostBodyBytes, ...shared } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -37,7 +35,7 @@ export function api(
       reading: { ...shared, db: reader },
       writing: { ...shared, db: writer },
     },
-    mostBytes: MOST_BYTES,
+    mostBytes: mostBodyBytes,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>
       reply(
         400,
@@ -50,7 +48,7 @@ export function api(
         413,
         {
           error: 'tooLarge',
-          message: `A body has ${String(MOST_BYTES)} bytes at most.`,
+          message: `A body has ${String(mostBodyBytes)} bytes at most.`,
         },
         uncached,
       ),

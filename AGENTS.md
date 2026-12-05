@@ -20,7 +20,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 - `npm run routes` and `npm run db:types` write the `.gen.ts` files, each after what it is generated from
   has changed. `npm run fmt` formats the rest.
 - `npm run db:up` starts the database, `npm run migrate` runs the migrations on it, and `npm run serve` the
-  API. The two read their settings from `.env`, which begins as a copy of `.env.example`.
+  API. The two read where their services are from `.env`, which begins as a copy of `.env.example`, and
+  everything else from `configs/local.json`, or the file `ENVIRONMENT` names.
 
 ## Project layout
 
@@ -40,6 +41,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ├─ analysis/                         what the rules of the espalier share
     │  │
     │  └─ [part@kebab].mjs 0+            a part of what the rules share
+    │
+    ├─ configs/                          the settings of each environment
     │
     ├─ docker/                           how the database is first set up
     │  │
@@ -99,8 +102,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │     │
     │     └─ [subject@kebab].test.ts 0+  what is worked out without a database
     │
-    ├─ .env.example ❗                   the programs' settings for the
-    │                                    development database
+    ├─ .env.example ❗                   where the services are on a developer’s
+    │                                    machine, and who the programs are to
+    │                                    them
     │
     ├─ .prettierignore ❗                what Prettier leaves as it is
     │

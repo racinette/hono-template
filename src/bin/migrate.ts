@@ -1,12 +1,13 @@
 /** Runs the migrations not yet run, as the role that owns the database: `npm run migrate`. */
 import { connect } from '#src/database/connect.ts';
 import { migrate } from '#src/database/migrate.ts';
-import { configOf, migrateConfigSchema } from './shared/config.ts';
+import { configOf } from '#src/config.ts';
+import { envOf, migrateEnvSchema } from '#src/env.ts';
 import { logger } from './shared/log.ts';
 
-const config = configOf(migrateConfigSchema, process.env);
-const log = logger(config.LOG_LEVEL);
-const db = connect(config.OWNER_DATABASE_URL, { log, max: 1 });
+const env = envOf(migrateEnvSchema, process.env);
+const log = logger(configOf(env.ENVIRONMENT).logLevel);
+const db = connect(env.OWNER_DATABASE_URL, { log, max: 1 });
 try {
   const ran = await migrate(db);
   log.info(

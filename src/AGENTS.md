@@ -47,6 +47,12 @@ the API is given what it stands on, and each handler its context.
     │
     ├─ app.ts ❗                 the API, composed
     │
+    ├─ config.ts ❗              the schema of an environment's settings, and
+    │                            what reads its file
+    │
+    ├─ env.ts ❗                 what the machine sets: addresses, secrets, and
+    │                            the name of the environment
+    │
     ├─ routes.gen.ts ❗          every endpoint by its path, generated
     │
     └─ types.ts ❗               what a handler is given, and what the API is
@@ -63,6 +69,24 @@ the answers the server makes by itself: to parameters or a body that do not read
 another type, to a path or a method there is none of, and to something thrown. What every endpoint of a method
 has is in `shared/methods/`. A GET's context has the reader's pool, and the others' the writer's.
 
+## `config.ts` — the schema of an environment's settings, and what reads its file
+
+`configSchema` says every setting that is no secret: a port, a timeout, the size of a pool, how long
+something is kept. Each has its bounds and its `.describe('...')`, as JSON has no comments, and each object
+is a `z.strictObject`, so a misspelt setting is refused. `configOf('local')` reads `configs/local.json` by it.
+
+A setting is added here and in every file of `configs/`, which the rules read by this schema. A program
+gives each part of the configuration to what needs it; nothing else imports this.
+
+## `env.ts` — what the machine sets: addresses, secrets, and the name of the environment
+
+A schema of the environment variables of each program, and `envOf`, which reads them as the program starts.
+A variable is here only where it is a secret or an address, which no repository holds: a URL of the database
+with its password, the origin of a service. `.env.example` has each, as this machine has it. `ENVIRONMENT`
+names the file of `configs/` the program runs by.
+
+Everything else that is set is in `configs/`, and read by `config.ts`.
+
 ## `routes.gen.ts` — every endpoint by its path, generated
 
 Written by `npm run routes` from the folders of `src/routes/`, after an endpoint is added, moved or taken
@@ -73,7 +97,8 @@ out.
 `Context` is what every handler is given first: `db`, `log` and a client of each service the API asks, by its
 name. `Dependencies` is what a program makes and gives the API, with both roles' pools. A new client is a line
 of `Clients`, and one of `src/bin/shared/dependencies.ts`, which makes it, and closes every one there is. A
-handler has each without its `close`.
+handler has each without its `close`. `Config` and `ServeEnv` are what the schemas of `config.ts` and
+`env.ts` read.
 
 ## Constraints
 
@@ -116,8 +141,9 @@ means. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a 
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-`process.env` and `pino` are used in `bin/` alone. A program reads its configuration and makes its
-logger, and gives everything else what it needs of them.
+`process.env` and `pino` are used in `bin/` alone. A program reads its environment once, whole, by
+`envOf(schema, process.env)` of `src/env.ts`, and makes its logger, and gives everything else what it needs of
+them.
 
 ### schemas — a schema says what it is written as
 
@@ -187,8 +213,8 @@ its name. It may import anything, and exports nothing, as nothing imports it.
 
 ### `[part@camel].ts` — what the programs share
 
-Their configuration, each setting checked as a program starts; their log; what the API stands on, made of the
-settings, with what closes all of it; and how they are stopped.
+Their log; what the API stands on, made of the environment and the settings, with what closes all of it; and
+how they are stopped.
 
 ## `database/` — the database: below all that reads or writes it
 
