@@ -138,6 +138,21 @@ const BROKEN = [
     adding('export const kind = z.string() satisfies JsonSchema;'),
   ],
   ['endpoint-schema', `${CHANGE}/schema.ts`, adding('')],
+  [
+    'schema-inside',
+    `${LIST}/schema.ts`,
+    adding("const a = z.array(z.object({}).describe('A.'));"),
+  ],
+  [
+    'schema-description',
+    `${LIST}/schema.ts`,
+    adding('const b = z.object({});'),
+  ],
+  [
+    'field-description',
+    `${LIST}/schema.ts`,
+    adding('const c = { d: z.string() };'),
+  ],
   ['endpoint-type', `${CHANGE}/types.ts`, adding('export type Change = Body;')],
   ['type-use', `${CHANGE}/types.ts`, adding('')],
   ['import', `${CHANGE}/types.ts`, adding("import type * as a from 'pg';")],

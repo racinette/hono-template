@@ -87,6 +87,19 @@ client of each service. An endpoint asks them by the context its handler is give
 Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything, and each names the few
 packages it may import: one that connects is for `src/clients/`.
 
+### described — what the API takes and answers is described
+
+Each path matching `{routes/**/schema,shared/schemas/*}.ts` under `src/` must
+follow this rule.
+
+Each schema of an endpoint, each object in one and each field has its `.describe('...')`: who reads the API's
+description sees neither the code nor its comments. Say what the name and the type do not: the unit, the order,
+what null means, or what leaving it out does. Of a `title`, `'The title.'` says nothing.
+
+It is the last of what is said of it, but for `.optional()`, `.nullable()`, `.default(...)` and `.readonly()`. A field that
+is a schema or a field described elsewhere has that description. A value of `stored.ts` has none, as it means
+another thing in each field, and neither has what a cursor is made of, which nobody sees.
+
 ### errors — what is thrown is caught
 
 Each path matching `{routes,shared}/**/*.ts` under `src/` must follow this rule.

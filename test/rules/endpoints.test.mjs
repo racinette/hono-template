@@ -1,6 +1,7 @@
 /** An endpoint: how its route is declared, what its schemas are written as, and that its errors are answers. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as described from '../../espalier/src/[...path]/described.mjs';
 import * as errors from '../../espalier/src/[...path]/errors.mjs';
 import * as schemas from '../../espalier/src/[...path]/schemas.mjs';
 import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
@@ -110,6 +111,88 @@ test('an object is a schema of its own, and never written inside another', async
       await ofSchema(`const orderSchema = ${inside};`),
       /^Make this object a constant of its own, named \.\.\.Schema/,
     );
+});
+
+test('each schema, object and field the API shows has a description, its own or of what it is', async () => {
+  const shared = {
+    'src/shared/schemas/stored.ts':
+      'export const momentSchema = z.codec(z.iso.datetime(), z.date(), {}) satisfies JsonSchema;',
+    'src/shared/schemas/orders.ts': `
+      export const numberSchema = momentSchema.describe('Its number.') satisfies JsonSchema;
+      export const facts = { note: z.string().describe('A note.').optional(), mute: z.string() };`,
+  };
+  const ofSchema = (text, path = 'src/routes/api/orders/GET/schema.ts') =>
+    saidOf(
+      described,
+      path,
+      `import { momentSchema } from '#src/shared/schemas/stored.ts';
+      import { facts, numberSchema as number } from '#src/shared/schemas/orders.ts';
+      ${text}`,
+      shared,
+    );
+  const object = (fields) =>
+    `export const answerSchema = z.object({ ${fields} }).readonly().describe('It.') satisfies JsonSchema;`;
+  for (const text of [
+    object("a: z.string().describe('A.').nullable().default(null)"),
+    object("at: momentSchema.describe('When.'), number, other: number"),
+    object('...facts, note: facts.note'),
+    object("get parts() { return z.array(answerSchema).describe('In it.'); }"),
+    `const itemSchema = z.object({}).describe('An item.'); ${object('item: itemSchema.nullable()')}`,
+    "export const answerSchema = orderSchema.unwrap().extend({ at: momentSchema.describe('When.') }).describe('It.') satisfies JsonSchema;",
+    "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
+    "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
+    `const placeSchema = z.object({ at: momentSchema });
+     const cursorSchema = cursorOf(placeSchema);
+     ${object("next: cursorSchema.nullable().describe('The next.')")}`,
+  ])
+    assert.deepEqual(await ofSchema(text), [], text);
+
+  for (const [text, name] of [
+    [
+      'export const querySchema = z.strictObject({}) satisfies UrlSchema;',
+      'querySchema',
+    ],
+    [
+      'export const answerSchema = z.array(itemSchema) satisfies JsonSchema;',
+      'answerSchema',
+    ],
+    [
+      "export const answerSchema = z.object({}).describe('').readonly();",
+      'answerSchema',
+    ],
+    [
+      "export const answerSchema = z.object({}).describe('It.').extend({});",
+      'answerSchema',
+    ],
+    ['const itemSchema = z.object({}).readonly();', 'itemSchema'],
+    ['const made = () => z.object({});', 'This object'],
+    [object('a: z.string()'), 'a'],
+    [object("a: z.array(z.string().describe('A.'))"), 'a'],
+    [object('at: momentSchema.nullable()'), 'at'],
+    [object('a: facts.mute'), 'a'],
+    [object('a: unknownSchema'), 'a'],
+    [object('get a() { return z.array(answerSchema); }'), 'a'],
+    [
+      "export const answerSchema = x.extend({ a: z.string() }).describe('It.');",
+      'a',
+    ],
+    ['const facts = { a: z.string() };', 'a'],
+    [
+      `const cursorSchema = cursorOf(placeSchema); ${object('next: cursorSchema.nullable()')}`,
+      'next',
+    ],
+  ])
+    says(
+      await ofSchema(text),
+      new RegExp(`^${name} has no description: end it in \\.describe`),
+    );
+
+  // What is stored means another thing in each field.
+  const stored = shared['src/shared/schemas/stored.ts'];
+  const at = (file) =>
+    saidOf(described, `src/shared/schemas/${file}.ts`, stored);
+  assert.deepEqual(await at('stored'), []);
+  says(await at('orders'), /^momentSchema has no description/);
 });
 
 test('what is thrown is caught, or passed on as it was caught', async () => {

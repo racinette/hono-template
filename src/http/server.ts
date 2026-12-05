@@ -20,7 +20,6 @@ import type {
   Reply,
   Routes,
 } from './types.ts';
-import { undescribed } from './undescribed.ts';
 
 /** Declares an answer the server makes by itself: one of the statuses named, with its schema's body. */
 export const answering = <const Declared extends Answers, Cause = void>(
@@ -125,17 +124,11 @@ export function server<
       throw new Error(
         `${method} ${path} drops the fields of its body it does not know, so a misspelt one is lost: make each object of it with z.strictObject.`,
       );
-    const byServer = [
+    const described = describe(path, { ...endpoint, answers }, [
       unreadable.answers,
       ...(endpoint.body === null ? [] : [tooLarge.answers, otherType.answers]),
       thrown.answers,
-    ];
-    const unsaid = unsaidOf(endpoint, [answers, ...byServer]);
-    if (unsaid.length > 0)
-      throw new Error(
-        `${method} ${path} does not say what these are: ${unsaid.join(', ')}. Give each a .describe('...').`,
-      );
-    const described = describe(path, { ...endpoint, answers }, byServer);
+    ]);
     app.openAPIRegistry.registerPath(described);
     // Its body is read here, so what is left to @hono/zod-openapi is the URL.
     const { params, query } = endpoint;
@@ -183,26 +176,6 @@ export function server<
     return send(thrown.answers, thrown.read());
   });
   return app;
-}
-
-/** What of all an endpoint takes and is answered with has no description. One that takes no parameters has none to describe. */
-function unsaidOf<Given>(
-  { body, params, query }: Endpoint<Method, Given>,
-  answers: readonly Answers[],
-): readonly string[] {
-  const taken = Object.entries({ params, query }).flatMap(([name, schema]) =>
-    Object.keys(schema.shape).length === 0 ? [] : undescribed(schema, name),
-  );
-  const answered = answers
-    .flatMap(Object.entries<Answers[number]>)
-    .flatMap(([status, schema]) =>
-      schema === null ? [] : undescribed(schema, status),
-    );
-  return [
-    ...taken,
-    ...(body === null ? [] : undescribed(body, 'body')),
-    ...answered,
-  ];
 }
 
 const notJson = new z.ZodError([

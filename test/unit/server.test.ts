@@ -22,20 +22,8 @@ const amount = z.codec(z.string(), z.bigint(), {
   encode: String,
 });
 const price = z
-  .object({
-    price: amount.describe('How much.'),
-    currency: z.literal('EUR').describe('Of what.'),
-  })
+  .object({ price: amount, currency: z.literal('EUR') })
   .describe('It costs so much.');
-
-const said = z.string().describe('Any text.');
-const ids = z.object({ id: z.number().describe('Any.') }).describe('One.');
-const ways = z
-  .object({ way: z.coerce.number<string>().describe('Which answer.') })
-  .describe('What is asked.');
-const bad = z.object({ bad: said }).describe('It is bad.');
-/** A body, or a part of one. */
-const a = z.strictObject({ a: said.optional() }).describe('What it takes.');
 
 /** An endpoint of any kind at all, typed by its own answers. */
 const declared = <Declared extends Answers>(
@@ -44,7 +32,7 @@ const declared = <Declared extends Answers>(
 ): Endpoint<'GET', object> => ({
   method: 'GET',
   summary: 'Anything',
-  params: ways,
+  params: z.object({ way: z.coerce.number<string>() }),
   query: z.strictObject({}),
   body: null,
   answers,
@@ -53,12 +41,12 @@ const declared = <Declared extends Answers>(
 
 const odd = declared(
   {
-    201: ids,
+    201: z.object({ id: z.number() }),
     204: null,
     303: null,
-    400: z.array(z.string()).readonly().describe('Why not.'),
+    400: z.array(z.string()).readonly(),
     402: price,
-    418: said,
+    418: z.string(),
   },
   async (way) => {
     switch (way) {
@@ -87,7 +75,7 @@ const serving = (routes: Routes<object, object>) =>
     routes,
     given: { reading: {}, writing: {} },
     mostBytes: 20,
-    unreadable: answering({ 400: bad }, () =>
+    unreadable: answering({ 400: z.object({ bad: z.string() }) }, () =>
       reply(400, { bad: 'It does not read.' }),
     ),
     tooLarge: answering({ 413: null }, () => reply(413, null)),
@@ -97,10 +85,7 @@ const serving = (routes: Routes<object, object>) =>
       (methods: readonly string[]) => reply(405, methods),
     ),
     unknownPath: answering({ 421: null }, () => reply(421, null)),
-    thrown: answering(
-      { 500: z.literal('sorry').describe('Nobody knows.') },
-      () => reply(500, 'sorry'),
-    ),
+    thrown: answering({ 500: z.literal('sorry') }, () => reply(500, 'sorry')),
     headers: ['X-Own'],
     log: {
       debug: () => undefined,
@@ -109,7 +94,7 @@ const serving = (routes: Routes<object, object>) =>
       },
     },
   });
-const taken = a.nullable();
+const taken = z.object({ a: z.string().optional() }).nullable();
 /** An endpoint that writes, which gives back the body it took. */
 const taking = <Verb extends Exclude<Method, 'GET'>>(
   method: Verb,
@@ -128,7 +113,7 @@ const taking = <Verb extends Exclude<Method, 'GET'>>(
 const app = serving({
   '/api/odd/{way}': { GET: odd },
   '/api/taken': {
-    POST: taking('POST', a),
+    POST: taking('POST', z.strictObject({ a: z.string().optional() })),
     DELETE: taking('DELETE', null),
   },
 });
@@ -270,13 +255,12 @@ describe('the library', () => {
   test('a body that drops the fields it does not know is refused as the routes are served', () => {
     const body = (schema: JsonSchema) => () =>
       serving({ '/api/taken': { POST: taking('POST', schema) } });
-    const strict = z.strictObject({ type: said }).describe('Strict.');
-    const loose = z.object({ b: said }).describe('Loose.');
+    const strict = z.strictObject({ type: z.string() });
     for (const drops of [
       z.object({}),
-      z.strictObject({ inner: loose }),
-      z.array(z.union([strict, loose])),
-      loose.nullable(),
+      z.strictObject({ inner: z.object({ a: z.string() }) }),
+      z.array(z.union([strict, z.object({ b: z.string() })])),
+      z.object({ a: z.string() }).nullable(),
     ])
       assert.throws(
         body(drops),
@@ -289,7 +273,7 @@ describe('the library', () => {
       z.record(z.string(), z.number()),
       z.string(),
     ])
-      assert.doesNotThrow(body(keeps.describe('What it takes.')));
+      assert.doesNotThrow(body(keeps));
   });
 
   const asking = (
@@ -303,7 +287,7 @@ describe('the library', () => {
           ...odd,
           params,
           query,
-          answers: { 200: z.unknown().describe('What was asked.') as never },
+          answers: { 200: z.unknown() as never },
           handle: (_, request) =>
             Promise.resolve(reply(200, request.query as never)),
         },
@@ -316,15 +300,11 @@ describe('the library', () => {
       encode: (date) => date.toISOString().slice(0, 10),
     });
     const asked = asking(
-      z
-        .strictObject({
-          limit: wholeNumber({ min: 0, max: 100 })
-            .default(24)
-            .describe('Most.'),
-          sort: z.enum(['title', 'year']).describe('By.').default('title'),
-          since: day.default(new Date('2026-01-01')).describe('From.'),
-        })
-        .describe('Which of them.'),
+      z.strictObject({
+        limit: wholeNumber({ min: 0, max: 100 }).default(24),
+        sort: z.enum(['title', 'year']).default('title'),
+        since: day.default(new Date('2026-01-01')),
+      }),
     );
     const said = async (search: string) => {
       const response = await asked.request(`/api/asked${search}`);
@@ -362,34 +342,9 @@ describe('the library', () => {
         ({ required, schema }) => [required, schema],
       ),
       [
-        [
-          false,
-          {
-            type: 'integer',
-            minimum: 0,
-            maximum: 100,
-            default: 24,
-            description: 'Most.',
-          },
-        ],
-        [
-          false,
-          {
-            type: 'string',
-            enum: ['title', 'year'],
-            default: 'title',
-            description: 'By.',
-          },
-        ],
-        [
-          false,
-          {
-            type: 'string',
-            format: 'date',
-            default: '2026-01-01',
-            description: 'From.',
-          },
-        ],
+        [false, { type: 'integer', minimum: 0, maximum: 100, default: 24 }],
+        [false, { type: 'string', enum: ['title', 'year'], default: 'title' }],
+        [false, { type: 'string', format: 'date', default: '2026-01-01' }],
       ],
     );
   });
@@ -403,7 +358,7 @@ describe('the library', () => {
 
   test('parameters named otherwise than their path has them are refused as the routes are served', () => {
     const none = z.strictObject({});
-    const order = z.object({ order: said }).describe('Which order.');
+    const order = z.object({ order: z.string() });
     assert.doesNotThrow(() => asking(none, order, '/api/asked/{order}'));
     for (const [params, path, why] of [
       [
@@ -423,76 +378,6 @@ describe('the library', () => {
       ],
     ] as const)
       assert.throws(() => asking(none, params, path), why);
-  });
-
-  test('a schema, or a field in one, without a description is refused as the routes are served', () => {
-    const refused = (schema: JsonSchema): string => {
-      const posting = { ...taking('POST', schema), answers: { 204: null } };
-      try {
-        serving({ '/api/taken': { POST: posting } });
-      } catch (error) {
-        return /^Error: POST \/api\/taken does not say what these are: (.*)\. Give each a/.exec(
-          String(error),
-        )![1]!;
-      }
-      return '';
-    };
-    const unsaid = z.string();
-    const mute = z.strictObject({ a: said });
-    const node = z
-      .strictObject({
-        name: unsaid,
-        get parts() {
-          return z.array(node).describe('Those in it.');
-        },
-      })
-      .describe('A part.');
-    for (const [schema, places] of [
-      [unsaid, 'body'],
-      [unsaid.describe(' '), 'body'],
-      [mute, 'body'],
-      [z.strictObject({}), 'body'],
-      [z.strictObject({ a: unsaid, b: said }).describe('It.'), 'body.a'],
-      [z.strictObject({ mute }).describe('It.'), 'body.mute'],
-      [z.array(mute).describe('All.'), 'body[]'],
-      [z.record(z.string(), mute).describe('By name.'), 'body'],
-      [mute.nullable().describe('Or none.'), 'body'],
-      [z.union([a, mute]), 'body'],
-      [node, 'body.name'],
-      // Said of what it is made of, whatever is put around it.
-      [said, ''],
-      [said.optional(), ''],
-      [a.nullable(), ''],
-      [z.union([a, a]), ''],
-      [
-        z.strictObject({ a: said.nullable(), b: a.nullable() }).describe('It.'),
-        '',
-      ],
-      [z.array(z.string()).describe('All.'), ''],
-      [
-        z.strictObject({ description: said, properties: said }).describe('It.'),
-        '',
-      ],
-    ] as const)
-      assert.equal(refused(schema as JsonSchema), places);
-
-    const none = z.strictObject({});
-    assert.doesNotThrow(() => asking(none));
-    assert.throws(
-      () => asking(z.strictObject({ limit: wholeNumber({ min: 1, max: 9 }) })),
-      /^Error: GET \/api\/asked does not say what these are: query, query\.limit\. Give/,
-    );
-    assert.throws(
-      () => asking(none, z.object({ order: unsaid }), '/api/asked/{order}'),
-      /these are: params, params\.order\./,
-    );
-    const silent = declared({ 418: unsaid }, () =>
-      Promise.resolve(reply(418, '')),
-    );
-    assert.throws(
-      () => serving({ '/api/odd/{way}': { GET: silent } }),
-      /these are: 418\./,
-    );
   });
 
   test('a status an endpoint declares and is also answered with instead is refused as the routes are served', () => {
