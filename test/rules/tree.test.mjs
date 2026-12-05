@@ -153,6 +153,8 @@ const BROKEN = [
     `${LIST}/schema.ts`,
     adding('const c = { d: z.string() };'),
   ],
+  ['params-name', `${CHANGE}/schema.ts`, putting('other:', 'thing:')],
+  ['strict', `${CHANGE}/schema.ts`, putting('.object(', '.strictObject(')],
   ['endpoint-type', `${CHANGE}/types.ts`, adding('export type Change = Body;')],
   ['type-use', `${CHANGE}/types.ts`, adding('')],
   ['import', `${CHANGE}/types.ts`, adding("import type * as a from 'pg';")],
@@ -166,7 +168,13 @@ const BROKEN = [
   [undefined, declaration(`${EXAMPLE}/badName/GET`), () => declared],
   // An endpoint in its path's own folder, beside its methods.
   ['method', `${EXAMPLE}/[thing]/route.ts`, route],
-  [undefined, `${EXAMPLE}/[thing]/schema.ts`, adding('')],
+  [
+    undefined,
+    `${EXAMPLE}/[thing]/schema.ts`,
+    adding(
+      "export const paramsSchema = z.object({ thing: z.string().describe('It.') }).describe('One.') satisfies UrlSchema;",
+    ),
+  ],
   [undefined, `${EXAMPLE}/[thing]/queries.ts`, adding('')],
   [undefined, declaration(`${EXAMPLE}/[thing]`), () => declared],
   // What is shared.

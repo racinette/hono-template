@@ -9,7 +9,7 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
-import { bodyOf, dropsFields } from './body.ts';
+import { bodyOf } from './body.ts';
 import { describe } from './describe.ts';
 import { textOf } from './json.ts';
 import type {
@@ -110,20 +110,6 @@ export function server<
         throw new Error(
           `${method} ${path} declares the status ${status}, which its API answers with before it.`,
         );
-    const named = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => name);
-    const declared = Object.keys(endpoint.params.shape);
-    if (named.toSorted().join() !== declared.toSorted().join())
-      throw new Error(
-        `${method} ${path} has the parameters ${named.join(', ') || 'none'} in its path, and its schema reads ${declared.join(', ') || 'none'}: name them alike.`,
-      );
-    if (dropsFields(endpoint.query))
-      throw new Error(
-        `${method} ${path} drops the query parameters it does not know, so a misspelt one is lost: make its query with z.strictObject.`,
-      );
-    if (endpoint.body !== null && dropsFields(endpoint.body))
-      throw new Error(
-        `${method} ${path} drops the fields of its body it does not know, so a misspelt one is lost: make each object of it with z.strictObject.`,
-      );
     const described = describe(path, { ...endpoint, answers }, [
       unreadable.answers,
       ...(endpoint.body === null ? [] : [tooLarge.answers, otherType.answers]),

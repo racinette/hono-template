@@ -148,6 +148,49 @@ function givenOn(file, statement) {
   });
 }
 
+/** An expression without what TypeScript alone has of it. */
+export function bare(node) {
+  while (
+    ts.isSatisfiesExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isParenthesizedExpression(node)
+  )
+    node = node.expression;
+  return node;
+}
+
+/** The method a node calls and what it is called on, or the function it calls, and what either is given. */
+export function calledIn(node) {
+  if (!ts.isCallExpression(node)) return {};
+  const { arguments: given, expression } = node;
+  return ts.isPropertyAccessExpression(expression)
+    ? { on: expression.expression, method: expression.name.text, given }
+    : { by: expression.getText(), given };
+}
+
+/**
+ * What a name is set to: by the file itself, or by the file it is imported from or given on from, where that
+ * is under `within`.
+ */
+export async function setIn(ctx, file, name, within) {
+  for (const statement of file.statements) {
+    if (ts.isVariableStatement(statement))
+      for (const each of statement.declarationList.declarations)
+        if (each.name.getText() === name) return each.initializer;
+    const named = ts.isImportDeclaration(statement)
+      ? elementsOf(statement.importClause?.namedBindings)
+      : ts.isExportDeclaration(statement) && statement.moduleSpecifier
+        ? elementsOf(statement.exportClause)
+        : undefined;
+    const taken = named?.find((each) => each.name.text === name);
+    if (!taken) continue;
+    const path = pathOf(statement.moduleSpecifier.text, file.fileName);
+    if (!path?.startsWith(within)) return undefined;
+    return setIn(ctx, await sourceOf(ctx, path), nameIn(taken), within);
+  }
+  return undefined;
+}
+
 /** Whether a file is one of those named, each by its path or a glob. */
 export const isFileOf = (path, named) =>
   named.some((each) => each === path || matchesGlob(path, each));

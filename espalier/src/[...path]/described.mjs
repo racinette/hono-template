@@ -1,10 +1,12 @@
 import {
-  exportsOf,
-  importsOf,
+  bare,
+  calledIn,
   nodesIn,
   report,
+  setIn,
   sourceOf,
   ts,
+  exportsOf,
 } from '../../../analysis/source.mjs';
 
 export const targets = ['{routes/**/schema,shared/schemas/*}.ts'];
@@ -25,26 +27,6 @@ const OBJECTS = ['looseObject', 'object', 'strictObject'];
 /** What adds fields to an object. */
 const ADDING = ['extend', 'safeExtend'];
 
-/** An expression without what TypeScript alone has of it. */
-function bare(node) {
-  while (
-    ts.isSatisfiesExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isParenthesizedExpression(node)
-  )
-    node = node.expression;
-  return node;
-}
-
-/** The method a node calls, and what it is called on. */
-function calledIn(node) {
-  if (!ts.isCallExpression(node)) return {};
-  const { arguments: given, expression } = node;
-  return ts.isPropertyAccessExpression(expression)
-    ? { on: expression.expression, method: expression.name.text, given }
-    : { by: expression.getText(), given };
-}
-
 const isObject = (node) => {
   const { on, method } = calledIn(node);
   return on?.getText() === 'z' && OBJECTS.includes(method);
@@ -61,26 +43,9 @@ function chainOf(node) {
   return node;
 }
 
-/** What a name is set to: by the file itself, or by the one it is imported from. */
-async function setTo(ctx, file, name) {
-  for (const statement of file.statements) {
-    if (ts.isVariableStatement(statement))
-      for (const each of statement.declarationList.declarations)
-        if (each.name.getText() === name) return each.initializer;
-    if (!ts.isImportDeclaration(statement)) continue;
-    const named = statement.importClause?.namedBindings;
-    if (!named || !ts.isNamedImports(named)) continue;
-    const taken = named.elements.find((each) => each.name.text === name);
-    if (!taken) continue;
-    const { path } = importsOf(file).find(({ node }) => node === statement);
-    if (!path?.startsWith('src/shared/schemas/')) return undefined;
-    const original = (taken.propertyName ?? taken.name).text;
-    return exportsOf(await sourceOf(ctx, path)).find(
-      (each) => each.name === original,
-    )?.init;
-  }
-  return undefined;
-}
+/** What a name is set to, in the file or in one of the shared schemas. */
+const setTo = (ctx, file, name) =>
+  setIn(ctx, file, name, 'src/shared/schemas/');
 
 /** Whether a schema has a description, its own or that of what it is. */
 async function isDescribed(ctx, schema) {

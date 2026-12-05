@@ -252,30 +252,6 @@ describe('the library', () => {
     assert.equal(said, 'Content-Type');
   });
 
-  test('a body that drops the fields it does not know is refused as the routes are served', () => {
-    const body = (schema: JsonSchema) => () =>
-      serving({ '/api/taken': { POST: taking('POST', schema) } });
-    const strict = z.strictObject({ type: z.string() });
-    for (const drops of [
-      z.object({}),
-      z.strictObject({ inner: z.object({ a: z.string() }) }),
-      z.array(z.union([strict, z.object({ b: z.string() })])),
-      z.object({ a: z.string() }).nullable(),
-    ])
-      assert.throws(
-        body(drops),
-        /^Error: POST \/api\/taken drops the fields of its body/,
-      );
-    for (const keeps of [
-      strict,
-      z.strictObject({ properties: strict, type: strict }),
-      z.object({}).catchall(z.string()),
-      z.record(z.string(), z.number()),
-      z.string(),
-    ])
-      assert.doesNotThrow(body(keeps));
-  });
-
   const asking = (
     query: Endpoint<'GET', object>['query'],
     params: Endpoint<'GET', object>['params'] = z.object({}),
@@ -347,37 +323,6 @@ describe('the library', () => {
         [false, { type: 'string', format: 'date', default: '2026-01-01' }],
       ],
     );
-  });
-
-  test('a query that drops what it does not know is refused as the routes are served', () => {
-    assert.throws(
-      () => asking(z.object({})),
-      /^Error: GET \/api\/asked drops the query parameters it does not know/,
-    );
-  });
-
-  test('parameters named otherwise than their path has them are refused as the routes are served', () => {
-    const none = z.strictObject({});
-    const order = z.object({ order: z.string() });
-    assert.doesNotThrow(() => asking(none, order, '/api/asked/{order}'));
-    for (const [params, path, why] of [
-      [
-        order,
-        '/api/asked/{number}',
-        /has the parameters number in its path, and its schema reads order/,
-      ],
-      [
-        order,
-        '/api/asked',
-        /has the parameters none in its path, and its schema reads order/,
-      ],
-      [
-        z.object({}),
-        '/api/asked/{order}',
-        /has the parameters order in its path, and its schema reads none/,
-      ],
-    ] as const)
-      assert.throws(() => asking(none, params, path), why);
   });
 
   test('a status an endpoint declares and is also answered with instead is refused as the routes are served', () => {

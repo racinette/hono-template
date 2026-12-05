@@ -225,10 +225,12 @@ test('what is thrown is caught, or passed on as it was caught', async () => {
 
 test("an endpoint's schemas have the names of every endpoint's, and its errors their codes", async () => {
   const ofSchema = (text) =>
-    saidOf(endpointSchema, 'src/routes/api/orders/GET/schema.ts', text);
+    saidOf(endpointSchema, 'src/routes/api/orders/GET/schema.ts', text, {
+      captures: { segment: ['api', 'orders', 'GET'] },
+    });
   for (const text of [
     ...['params', 'query', 'body', 'answer'].map(
-      (name) => `export const ${name}Schema = z.object({});`,
+      (name) => `export const ${name}Schema = z.strictObject({});`,
     ),
     "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
@@ -245,6 +247,99 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
   says(
     await ofSchema("export const sentSchema = errorNamed('orderSent', '');"),
     /^sentSchema is the error orderSent: name it orderSentSchema\.$/,
+  );
+});
+
+test("an endpoint's parameters are those of its path", async () => {
+  const shared = {
+    'src/shared/schemas/orders.ts':
+      'const fields = z.object({ order: z.string() });\nexport const orderParamsSchema = fields.describe("One.") satisfies UrlSchema;',
+  };
+  const said = (text, ...segment) =>
+    saidOf(endpointSchema, 'src/routes/api/orders/GET/schema.ts', text, {
+      captures: { segment: ['api', ...segment, 'GET'] },
+      ...shared,
+    });
+  const given =
+    "export { orderParamsSchema as paramsSchema } from '#src/shared/schemas/orders.ts';";
+  const own = (fields) =>
+    `export const paramsSchema = z.object({ ${fields} }).describe('One.') satisfies UrlSchema;`;
+  assert.deepEqual(await said('', 'orders'), []);
+  assert.deepEqual(await said(own(''), 'orders'), []);
+  assert.deepEqual(await said(given, 'orders', '[order]'), []);
+  assert.deepEqual(
+    await said(own('order: a, line: b'), '[order]', 'lines', '[line]'),
+    [],
+  );
+  says(
+    await said(given, 'orders', '[number]'),
+    /^The path has the parameters number, and paramsSchema reads order: name them alike\.$/,
+  );
+  says(
+    await said(given, 'orders'),
+    /^The path has the parameters none, and paramsSchema reads order/,
+  );
+  says(
+    await said('', 'orders', '[order]'),
+    /^The path has the parameters order, and paramsSchema reads none/,
+  );
+  for (const unread of [
+    'export const paramsSchema = made();',
+    'export const paramsSchema = z.object({ ...fields });',
+    "export { otherSchema as paramsSchema } from '#src/shared/schemas/orders.ts';",
+  ])
+    says(
+      await said(unread, 'orders', '[order]'),
+      /^paramsSchema is written as z\.object\(\{ \.\.\. \}\)/,
+    );
+});
+
+test('a query or a body drops nothing it does not know', async () => {
+  const shared = {
+    'src/shared/schemas/orders.ts': `
+      export const facts = { note: z.string() };
+      export const lineSchema = z.object({ size: z.number() });
+      export const strictLineSchema = z.strictObject({ size: z.number() });`,
+  };
+  const said = (text) =>
+    saidOf(
+      endpointSchema,
+      'src/routes/api/orders/POST/schema.ts',
+      `import { facts, lineSchema, strictLineSchema } from '#src/shared/schemas/orders.ts';\n${text}`,
+      { captures: { segment: ['api', 'orders', 'POST'] }, ...shared },
+    );
+  for (const text of [
+    'export const bodySchema = z.strictObject(facts).partial();',
+    'export const bodySchema = z.strictObject({ lines: z.array(strictLineSchema) });',
+    'export const bodySchema = z.object({}).catchall(z.string());',
+    'export const bodySchema = z.looseObject({});',
+    'export const bodySchema = z.record(z.string(), z.number());',
+    'export const answerSchema = z.object({ line: lineSchema });',
+    'export const paramsSchema = z.object({});',
+    `const placeSchema = z.object({ at: z.string() });
+     const cursorSchema = cursorOf(placeSchema);
+     export const querySchema = z.strictObject({ after: cursorSchema.optional() });`,
+  ])
+    assert.deepEqual(await said(text), [], text);
+  for (const text of [
+    'export const bodySchema = z.object({});',
+    'export const bodySchema = z.object({ a: z.string() }).nullable();',
+    'const itemSchema = z.object({});\nexport const bodySchema = z.strictObject({ items: z.array(itemSchema) });',
+    'const itemSchema = z.object({});\nconst itemsSchema = z.array(itemSchema);\nexport const bodySchema = z.union([strictLineSchema, itemsSchema]);',
+  ])
+    says(
+      await said(text),
+      /^bodySchema drops a field it does not know, so a misspelt one is lost: make this object with z\.strictObject\.$/,
+    );
+  says(
+    await said(
+      'export const bodySchema = z.strictObject({ line: lineSchema });',
+    ),
+    /^bodySchema drops a field .* make the object of src\/shared\/schemas\/orders\.ts with z\.strictObject\.$/,
+  );
+  says(
+    await said('export const querySchema = z.object({});'),
+    /^querySchema drops a parameter it does not know/,
   );
 });
 

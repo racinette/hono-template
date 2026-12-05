@@ -77,6 +77,8 @@ const FOLDERS = [
   {
     rule: schema,
     path: `${ENDPOINT}/schema.ts`,
+    captures: { segment: ['api', 'orders', '[order]', 'GET'] },
+    body: 'export const paramsSchema = z.object({ order: z.string() });',
 
     accepts: [
       "import { z } from 'zod';",

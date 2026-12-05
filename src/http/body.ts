@@ -1,6 +1,4 @@
-import { z } from 'zod';
 import { jsonOf } from './json.ts';
-import type { JsonSchema } from './types.ts';
 
 /**
  * The JSON a request has for its body; or why it has none: it is of another type, it is longer than so many
@@ -28,21 +26,4 @@ export async function bodyOf(
   } catch {
     return 'noJson';
   }
-}
-
-/** Whether an object somewhere in a schema drops the fields it does not know, as `z.object` does. */
-export function dropsFields(schema: JsonSchema): boolean {
-  const drops = (part: unknown): boolean => {
-    if (typeof part !== 'object' || part === null) return false;
-    const { type, properties, additionalProperties } = part as {
-      readonly [name: string]: unknown;
-    };
-    return (
-      (type === 'object' &&
-        typeof properties === 'object' &&
-        additionalProperties === undefined) ||
-      Object.values(part).some(drops)
-    );
-  };
-  return drops(z.toJSONSchema(schema, { io: 'input' }));
 }
