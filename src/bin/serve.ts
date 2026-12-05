@@ -5,7 +5,8 @@
 import { serve } from '@hono/node-server';
 import { api } from '#src/app.ts';
 import { configOf } from '#src/config.ts';
-import { envOf, serveEnvSchema } from '#src/env.ts';
+import { envOf } from '#src/env.ts';
+import { serveEnvSchema } from '#src/envs/serve.ts';
 import { dependenciesOf } from './shared/dependencies.ts';
 import { logger } from './shared/log.ts';
 import { stopping } from './shared/stopping.ts';

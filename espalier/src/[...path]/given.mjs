@@ -6,7 +6,7 @@ export const description =
   'only a program reads the environment or makes a log';
 export const guidance = `
 \`process.env\` and \`pino\` are used in \`bin/\` alone. A program reads its environment once, whole, by
-\`envOf(schema, process.env)\` of \`src/env.ts\`, and makes its logger, and gives everything else what it needs of
+\`envOf(schema, process.env)\` of \`src/env.ts\`, with its own schema of \`src/envs/\`, and makes its logger, and gives everything else what it needs of
 them.
 `;
 

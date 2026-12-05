@@ -8,7 +8,7 @@ export const guidance = `
 name. \`Dependencies\` is what a program makes and gives the API, with both roles' pools. A new client is a line
 of \`Clients\`, and one of \`src/bin/shared/dependencies.ts\`, which makes it, and closes every one there is. A
 handler has each without its \`close\`. \`Config\` and \`ServeEnv\` are what the schemas of \`config.ts\` and
-\`env.ts\` read.
+\`envs/serve.ts\` read.
 `;
 
 export async function lint(ctx) {
@@ -21,7 +21,7 @@ export async function lint(ctx) {
         'src/clients/*/types.ts',
         'src/config.ts',
         'src/database/types.ts',
-        'src/env.ts',
+        'src/envs/*.ts',
       ],
       packages: ['pino', 'zod'],
     },

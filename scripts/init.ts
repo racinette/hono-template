@@ -127,7 +127,7 @@ export type Slug = Brand<string, 'slug'>;
       '',
     ],
     [
-      'src/env.ts',
+      'src/envs/serve.ts',
       `  /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
   /** The Redis that keeps for a while what the critics said. */

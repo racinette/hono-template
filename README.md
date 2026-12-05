@@ -34,7 +34,7 @@ database's is in `compose.yaml`, `.env.example` and `test/support/database.ts`, 
 They are of two kinds, read apart, each by a schema as a program starts:
 
 - **The environment** is what the machine sets, and no repository holds: where each service is, and with which
-  password. `src/env.ts` says the variables, and `.env.example` has them as a developer's machine does.
+  password. `src/envs/` says the variables of each program, and `.env.example` has them as a developer's machine does.
 - **The configuration** is everything else, none of it secret: ports, timeouts, the sizes of the pools.
   `src/config.ts` says the settings, and `configs/` has a file of them for each environment, `local.json` and
   `test.json`. `ENVIRONMENT` names the one a program runs by, and is `local` where it is not set. The rules read

@@ -2,14 +2,10 @@ import { requireImports } from '../../analysis/checks.mjs';
 import { sourceOf } from '../../analysis/source.mjs';
 
 export const description =
-  'what the machine sets: addresses, secrets, and the name of the environment';
+  'what reads a program’s environment, and the variable every program has';
 export const guidance = `
-A schema of the environment variables of each program, and \`envOf\`, which reads them as the program starts.
-A variable is here only where it is a secret or an address, which no repository holds: a URL of the database
-with its password, the origin of a service. \`.env.example\` has each, as this machine has it. \`ENVIRONMENT\`
-names the file of \`configs/\` the program runs by.
-
-Everything else that is set is in \`configs/\`, and read by \`config.ts\`.
+\`envOf(schema, process.env)\` reads the environment by the schema of a program, of \`envs/\`, as the program
+starts. \`environmentSchema\` is every program's \`ENVIRONMENT\`, which names the file of \`configs/\` it runs by.
 `;
 
 export async function lint(ctx) {

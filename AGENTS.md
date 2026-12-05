@@ -127,8 +127,8 @@ In `[number=0000]`, the text after `=` is a mask: each character matches one cha
 ## `.env.example` — where the services are on a developer’s machine, and who the programs are to them
 
 Every variable a program reads of its environment, as the services of `compose.yaml` have it, so that a copy
-of it, `.env`, runs each program. It is read by the schemas of `src/env.ts`: a variable is added to both, and
-one that no schema knows is refused here. It has no real secret, as git has it.
+of it, `.env`, runs each program. It is read by the schema of each program, of `src/envs/`: a variable is added to both,
+and one that no schema knows is refused here. It has no real secret, as git has it.
 
 ## `README.md` — what this is, and how it is started
 

@@ -131,20 +131,28 @@ test("an environment's settings are those the schema says, each as it says", asy
 
 test('the example of the environment is read by every schema of it, and has nothing they do not know', async () => {
   const own = await readFile('.env.example', 'utf8');
-  const said = (text) => saidOf(example, '.env.example', text);
+  const said = (text) =>
+    saidOf(example, '.env.example', text, {
+      'src/envs/migrate.ts': '',
+      'src/envs/serve.ts': '',
+    });
   assert.deepEqual(await said(own), []);
   says(
     await said(own.replace(/^OWNER_DATABASE_URL=.*\n/m, '')),
-    /^OWNER_DATABASE_URL: .* migrateEnvSchema of src\/env\.ts reads it\.$/,
+    /^OWNER_DATABASE_URL: .* The schema of src\/envs\/migrate\.ts reads it\.$/,
   );
   says(
     await said(
       own.replace(/^READER_DATABASE_URL=.*$/m, 'READER_DATABASE_URL=there'),
     ),
-    /^READER_DATABASE_URL: .* serveEnvSchema of src\/env\.ts reads it\.$/,
+    /^READER_DATABASE_URL: .* The schema of src\/envs\/serve\.ts reads it\.$/,
   );
   says(
     await said(`${own}HTTP_PORT=8797\n`),
-    /^HTTP_PORT is read by no schema of src\/env\.ts/,
+    /^HTTP_PORT is read by no schema of src\/envs\//,
+  );
+  says(
+    await saidOf(example, '.env.example', own, { 'src/envs/report.ts': '' }),
+    /^src\/envs\/report\.ts is not read here: add its schema to SCHEMAS/,
   );
 });

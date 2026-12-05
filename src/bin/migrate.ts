@@ -2,7 +2,8 @@
 import { connect } from '#src/database/connect.ts';
 import { migrate } from '#src/database/migrate.ts';
 import { configOf } from '#src/config.ts';
-import { envOf, migrateEnvSchema } from '#src/env.ts';
+import { envOf } from '#src/env.ts';
+import { migrateEnvSchema } from '#src/envs/migrate.ts';
 import { logger } from './shared/log.ts';
 
 const env = envOf(migrateEnvSchema, process.env);

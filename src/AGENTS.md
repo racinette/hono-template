@@ -39,6 +39,8 @@ the API is given what it stands on, and each handler its context.
     │  └─ types.ts ❗            the connection's types, and a type for each
     │                            domain of the database
     │
+    ├─ envs/                     what the machine sets for each program
+    │
     ├─ http/                     the library that serves endpoints
     │
     ├─ routes/                   the endpoints: the folders are the URLs
@@ -50,8 +52,8 @@ the API is given what it stands on, and each handler its context.
     ├─ config.ts ❗              the schema of an environment's settings, and
     │                            what reads its file
     │
-    ├─ env.ts ❗                 what the machine sets: addresses, secrets, and
-    │                            the name of the environment
+    ├─ env.ts ❗                 what reads a program’s environment, and the
+    │                            variable every program has
     │
     ├─ routes.gen.ts ❗          every endpoint by its path, generated
     │
@@ -78,14 +80,10 @@ is a `z.strictObject`, so a misspelt setting is refused. `configOf('local')` rea
 A setting is added here and in every file of `configs/`, which the rules read by this schema. A program
 gives each part of the configuration to what needs it; nothing else imports this.
 
-## `env.ts` — what the machine sets: addresses, secrets, and the name of the environment
+## `env.ts` — what reads a program’s environment, and the variable every program has
 
-A schema of the environment variables of each program, and `envOf`, which reads them as the program starts.
-A variable is here only where it is a secret or an address, which no repository holds: a URL of the database
-with its password, the origin of a service. `.env.example` has each, as this machine has it. `ENVIRONMENT`
-names the file of `configs/` the program runs by.
-
-Everything else that is set is in `configs/`, and read by `config.ts`.
+`envOf(schema, process.env)` reads the environment by the schema of a program, of `envs/`, as the program
+starts. `environmentSchema` is every program's `ENVIRONMENT`, which names the file of `configs/` it runs by.
 
 ## `routes.gen.ts` — every endpoint by its path, generated
 
@@ -98,7 +96,7 @@ out.
 name. `Dependencies` is what a program makes and gives the API, with both roles' pools. A new client is a line
 of `Clients`, and one of `src/bin/shared/dependencies.ts`, which makes it, and closes every one there is. A
 handler has each without its `close`. `Config` and `ServeEnv` are what the schemas of `config.ts` and
-`env.ts` read.
+`envs/serve.ts` read.
 
 ## Constraints
 
@@ -142,7 +140,7 @@ means. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
 `process.env` and `pino` are used in `bin/` alone. A program reads its environment once, whole, by
-`envOf(schema, process.env)` of `src/env.ts`, and makes its logger, and gives everything else what it needs of
+`envOf(schema, process.env)` of `src/env.ts`, with its own schema of `src/envs/`, and makes its logger, and gives everything else what it needs of
 them.
 
 ### schemas — a schema says what it is written as
@@ -206,7 +204,8 @@ name.
 
 ### `[program@kebab].ts` — a program
 
-Thin: it reads its configuration, connects, and calls one function of what it runs. `npm run` has it by
+Thin: it reads its environment by its own schema, `envs/serve.ts` for `serve.ts`, and the configuration that
+names, connects, and calls one function of what it runs. `npm run` has it by
 its name. It may import anything, and exports nothing, as nothing imports it.
 
 ## `bin/shared/` — what the programs share

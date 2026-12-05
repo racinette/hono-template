@@ -5,7 +5,7 @@ import type { Cache } from './clients/cache/types.ts';
 import type { Reviews } from './clients/reviews/types.ts';
 import type { configSchema } from './config.ts';
 import type { Pool, Reader, Writer } from './database/types.ts';
-import type { serveEnvSchema } from './env.ts';
+import type { serveEnvSchema } from './envs/serve.ts';
 
 /** The settings of an environment, of its file in `configs/`. */
 export type Config = z.infer<typeof configSchema>;

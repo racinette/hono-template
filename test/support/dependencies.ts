@@ -8,7 +8,8 @@ import { parseEnv } from 'node:util';
 import type { Logger } from 'pino';
 import { dependenciesOf } from '../../src/bin/shared/dependencies.ts';
 import { configOf } from '../../src/config.ts';
-import { envOf, serveEnvSchema } from '../../src/env.ts';
+import { envOf } from '../../src/env.ts';
+import { serveEnvSchema } from '../../src/envs/serve.ts';
 import type { Config } from '../../src/types.ts';
 
 export const example = parseEnv(
