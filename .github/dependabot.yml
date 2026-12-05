@@ -1,0 +1,25 @@
+# Each Monday, one pull request for the packages that have a newer minor or patch version, and one for each
+# that has a newer major one; the same for what the workflow uses. Every version is exact, so nothing changes
+# but by these. The PostgreSQL of compose.yaml is left alone: it changes with @electric-sql/pglite, by hand,
+# as espalier/compose.yaml.mjs lists them, and so does Node, which .nvmrc and the image say together.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    versioning-strategy: increase
+    ignore:
+      - dependency-name: '@electric-sql/pglite'
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

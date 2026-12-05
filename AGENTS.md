@@ -37,10 +37,13 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │
     ├─ .github/                             what GitHub runs
     │  │
-    │  └─ workflows/
-    │     │
-    │     └─ verify.yml ❗                  `npm run verify`, on every push and
-    │                                       pull request
+    │  ├─ workflows/
+    │  │  │
+    │  │  └─ verify.yml ❗                  `npm run verify`, on every push and
+    │  │                                    pull request
+    │  │
+    │  └─ dependabot.yml ❗                 what proposes newer versions of the
+    │                                       packages
     │
     ├─ analysis/                            what the rules of the espalier share
     │  │
@@ -196,7 +199,7 @@ longer given, breaks whoever relied on it.
 Every script that checks or tests is part of `verify`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
 `check`, which `verify` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
-is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. `build` writes `dist/`, the JavaScript of `src/` that the image runs; everything else runs `src/` itself, by `tsx`. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
+is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another: its script writes by `generated()` of `scripts/generated.ts`, which is what does so. A unit test that does not end in a minute is stopped, and fails. `build` writes `dist/`, the JavaScript of `src/` that the image runs; everything else runs `src/` itself, by `tsx`. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated `AGENTS.md` files depend on that of `espalier`.
 
 ## `tsconfig.build.json` — what `npm run build` makes of src/
@@ -223,6 +226,14 @@ only declares, zod holds, and its endpoint's test reads by it.
 ### `pre-commit` — refuses a commit that does not pass `npm run check`
 
 Git runs it once `npm run hooks` has been run in the clone.
+
+## `.github/` — what GitHub runs
+
+### `dependabot.yml` — what proposes newer versions of the packages
+
+Every version of `package.json` is exact, so none changes by itself: Dependabot proposes the newer ones each
+week, those that break nothing by their number in one pull request, which `npm run verify` then judges.
+`@electric-sql/pglite` is not among them, as it changes with the PostgreSQL of `compose.yaml`.
 
 ## `.github/workflows/`
 
@@ -349,6 +360,12 @@ file that does; what a test says does not compile, the compiler asserts, at its 
 
 What a unit test cannot say is here: what is asked over HTTP of several endpoints in turn, what two requests do
 at once, and what becomes of the API while a service is away.
+
+### `[subject@kebab].test.ts` — what several files do together, on the services
+
+Its database is one of its own, which `testDatabase()` of `test/support/database.ts` makes on the server of
+`compose.yaml` and drops: so it names no database's address, and connects by nothing but what the API
+connects by, never by `pg` itself. Two files then never read each other's rows.
 
 ## `test/integration/clients/`
 

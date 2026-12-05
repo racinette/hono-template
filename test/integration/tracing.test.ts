@@ -50,9 +50,13 @@ describe('the program', { timeout: 60_000 }, () => {
     await database.drop();
   });
 
-  /** The API started as `npm run serve` starts it, asked for its status in a trace, and stopped: what it logged. */
+  /**
+   * The API started as `npm run serve` starts it, asked for the path in a trace, and then whether it is alive,
+   * as what runs it asks, in none; and stopped: what it logged.
+   */
   async function asked(
     t: TestContext,
+    path: string,
     environment: Readonly<Record<string, string>>,
   ): Promise<readonly { readonly msg: string; readonly trace?: string }[]> {
     const running = spawn(
@@ -95,12 +99,15 @@ describe('the program', { timeout: 60_000 }, () => {
       assert.equal(running.exitCode, null, output);
       await setTimeout(20);
     }
-    const response = await fetch(
-      `http://127.0.0.1:${listening()?.port}/api/status`,
-      { headers: { traceparent: `00-${TRACE}-b7ad6b7169203331-01` } },
-    );
+    const origin = `http://127.0.0.1:${String(listening()?.port)}`;
+    const response = await fetch(`${origin}${path}`, {
+      headers: { traceparent: `00-${TRACE}-b7ad6b7169203331-01` },
+    });
     assert.equal(response.status, 200, output);
     await response.body?.cancel();
+    const probed = await fetch(`${origin}/api/alive`);
+    assert.equal(probed.status, 200, output);
+    await probed.body?.cancel();
     const exited = once(running, 'exit');
     running.kill('SIGTERM');
     await exited;
@@ -110,7 +117,7 @@ describe('the program', { timeout: 60_000 }, () => {
   test('sends a span for a request, named for its route, and for its query, in the trace the request came in, which its log has', async (t) => {
     spans.length = 0;
     const { port } = collector.address() as AddressInfo;
-    const logged = await asked(t, {
+    const logged = await asked(t, '/api/status', {
       OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
     });
     const traced = spans
@@ -121,12 +128,17 @@ describe('the program', { timeout: 60_000 }, () => {
       traced.some((name) => name.startsWith('pg.query:SELECT')),
       traced.join(', '),
     );
-    assert.equal(logged.find(({ msg }) => msg === 'answered')?.trace, TRACE);
+    // The probe that came in no trace is in none, and has no line.
+    assert.ok(!spans.some(({ name }) => name.includes('/api/alive')));
+    assert.deepEqual(
+      logged.filter(({ msg }) => msg === 'answered').map(({ trace }) => trace),
+      [TRACE],
+    );
   });
 
   test('traces nothing, and logs no trace, where the environment names no collector', async (t) => {
     spans.length = 0;
-    const logged = await asked(t, {});
+    const logged = await asked(t, '/api/openapi.json', {});
     assert.deepEqual(spans, []);
     const answered = logged.find(({ msg }) => msg === 'answered');
     assert.ok(answered);

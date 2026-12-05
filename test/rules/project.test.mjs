@@ -13,6 +13,8 @@ import * as node from '../../espalier/.nvmrc.mjs';
 import * as workflow from '../../espalier/.github/workflows/verify.yml.mjs';
 import * as commit from '../../espalier/.githooks/pre-commit.mjs';
 import * as build from '../../espalier/tsconfig.build.json.mjs';
+import * as updates from '../../espalier/.github/dependabot.yml.mjs';
+import * as together from '../../espalier/test/integration/[subject@kebab].test.ts.mjs';
 import { saidOf, saidOfGroup, says } from './rules.mjs';
 
 test('the migrations are numbered from 0001, with none left out and none twice', async () => {
@@ -35,12 +37,20 @@ test('the migrations are numbered from 0001, with none left out and none twice',
   assert.equal(migration.frozen, true);
 });
 
+/** The scripts that generate, each as it writes. */
+const SCRIPTS = Object.fromEntries(
+  ['routes', 'openapi', 'db-types'].map((name) => [
+    `scripts/${name}.ts`,
+    "import { generated } from './generated.js';",
+  ]),
+);
+
 test('verify runs every check and test, what needs no database through check, and every version is exact', async () => {
   const own = await readFile('package.json', 'utf8');
   const said = (change) => {
     const changed = JSON.parse(own);
     change(changed);
-    return saidOf(commands, 'package.json', JSON.stringify(changed));
+    return saidOf(commands, 'package.json', JSON.stringify(changed), SCRIPTS);
   };
   const without = (script, name) =>
     script
@@ -313,5 +323,56 @@ test('what is built is src/, by the settings the types are checked by', async ()
   says(
     await said({ ...own, include: ['src', 'scripts'] }),
     /^It builds src\/ into dist\//,
+  );
+});
+
+test('newer versions are proposed, but for the PGlite that changes with the database', async () => {
+  const own = await readFile('.github/dependabot.yml', 'utf8');
+  const said = (text) => saidOf(updates, '.github/dependabot.yml', text);
+  assert.deepEqual(await said(own), []);
+  says(
+    await said(own.replace('package-ecosystem: npm', 'package-ecosystem: pip')),
+    /^It proposes newer versions of what npm has/,
+  );
+  says(
+    await said(own.replace(/^\s+- dependency-name: .*\n/m, '')),
+    /^It leaves @electric-sql\/pglite alone/,
+  );
+});
+
+test('an integration test asks a database of its own, by what the API connects by', async () => {
+  const said = (text) =>
+    saidOf(together, 'test/integration/orders.test.ts', text);
+  assert.deepEqual(
+    await said(
+      "import { testDatabase } from '../support/database.js';\nimport { connect } from '../../src/lib/database/connect.js';\nconst { url } = await testDatabase();\nconnect(url);",
+    ),
+    [],
+  );
+  says(
+    await said("import pg from 'pg';"),
+    /^It asks the database of testDatabase\(\).*never by pg itself\.$/,
+  );
+  for (const named of [
+    "'postgres://api:api@127.0.0.1:5462/api'",
+    '`postgresql://${host}/api`',
+  ])
+    says(await said(`connect(${named});`), /^It names no database/);
+});
+
+test('what a :check script runs writes by generated(), which is what checks', async () => {
+  const own = JSON.parse(await readFile('package.json', 'utf8'));
+  const said = (script) =>
+    saidOf(commands, 'package.json', JSON.stringify(own), {
+      ...SCRIPTS,
+      'scripts/routes.ts': script,
+    });
+  assert.deepEqual(
+    await said("import { generated } from './generated.js';"),
+    [],
+  );
+  says(
+    await said("import { writeFileSync } from 'node:fs';"),
+    /^scripts\/routes\.ts writes its file by generated\(\).*otherwise routes:check finds nothing\.$/,
   );
 });

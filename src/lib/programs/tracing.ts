@@ -9,6 +9,7 @@ import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { register } from 'import-in-the-middle/register-hooks.mjs';
+import { PROBES } from './probes.js';
 
 /**
  * Has the program trace what it does, as OpenTelemetry says it: a span for each request it answers, each
@@ -33,11 +34,15 @@ export function tracing(service: string): () => Promise<void> {
   trace.setGlobalTracerProvider(provider);
   registerInstrumentations({
     instrumentations: [
-      // What reads the metrics is no request of the API's.
+      // What reads the metrics is no request of the API's, and a probe says nothing but in a trace of its caller's.
       new HttpInstrumentation({
-        ignoreIncomingRequestHook: ({ url }) => url === '/metrics',
+        ignoreIncomingRequestHook: ({ url = '', headers }) =>
+          url === '/metrics' ||
+          (PROBES.includes(url.replace(/\?.*$/, '')) &&
+            headers.traceparent === undefined),
       }),
-      new PgInstrumentation(),
+      // A query is traced as part of what asked it, so a probe's is not, alone.
+      new PgInstrumentation({ requireParentSpan: true }),
       new UndiciInstrumentation(),
     ],
   });

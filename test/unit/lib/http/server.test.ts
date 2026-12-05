@@ -120,8 +120,24 @@ const taking = <Verb extends Exclude<Method, 'GET'>>(
     Promise.resolve(reply(200, taken.parse(request.body))),
 });
 
+/** What is asked over and over, whether the API can answer: it can, until `down`. */
+let down = false;
+const status: Endpoint<'GET', object> = {
+  method: 'GET',
+  summary: 'Says whether it can answer',
+  params: z.object({}),
+  query: z.strictObject({}),
+  body: null,
+  answers: { 204: null },
+  handle: () =>
+    down
+      ? Promise.reject(new Error('Away.'))
+      : Promise.resolve(reply(204, null)),
+};
+
 const app = serving({
   '/api/odd/{way}': { GET: odd },
+  '/api/status': { GET: status },
   '/api/taken': {
     POST: taking('POST', z.strictObject({ a: z.string().optional() })),
     DELETE: taking('DELETE', null),
@@ -154,6 +170,22 @@ describe('the library', () => {
       { ...expected[2], path: '/api/nowhere' },
     ]);
     assert.ok(measured.every((each) => 'ms' in each));
+  });
+
+  test('a probe that is answered well is measured and not logged, and one that is not is logged', async () => {
+    answered.length = 0;
+    measured.length = 0;
+    await ask('/api/status');
+    assert.deepEqual(answered, []);
+    assert.partialDeepStrictEqual(measured, [
+      { method: 'GET', route: '/api/status', status: 204 },
+    ]);
+    down = true;
+    await ask('/api/status');
+    down = false;
+    assert.partialDeepStrictEqual(answered, [
+      { route: '/api/status', status: 500 },
+    ]);
   });
 
   test('a request is answered under an id, its own or a new one, which its handler has, and an answer of the server’s own too', async () => {

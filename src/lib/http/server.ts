@@ -3,7 +3,7 @@
  * its answer written by the schema of its status, a GET's with an ETag, all of it described at
  * /api/openapi.json, which Swagger UI shows at /api/docs. Each request is answered under an id, its own
  * `X-Request-Id` or a new one, which the answer has in that header and the log in every line of it, and
- * is logged once it is answered, with its route and how long it took. What it must answer by itself it answers as
+ * is logged once it is answered, with its route and how long it took, but for a probe that is answered well. What it must answer by itself it answers as
  * the API says.
  */
 import { OpenAPIHono } from '@hono/zod-openapi';
@@ -11,7 +11,9 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { cors } from 'hono/cors';
 import { etag, RETAINED_304_HEADERS } from 'hono/etag';
 import { z } from 'zod';
+import { PROBES } from '#src/lib/programs/probes.js';
 import { underId } from '#src/lib/programs/requestId.js';
+import { traceId } from '#src/lib/programs/traced.js';
 import { bodyOf } from './body.js';
 import { describe } from './describe.js';
 import { textOf } from './json.js';
@@ -95,7 +97,9 @@ export function server<
     const { method, path } = c.req;
     const { status } = c.res;
     const route = routeOf.get(c.req.raw) ?? 'none';
-    log.info({ method, route, path, status, ms }, 'answered');
+    // What only says that the API is still there is not worth a line each time.
+    if (status >= 400 || !PROBES.includes(path) || traceId() !== undefined)
+      log.info({ method, route, path, status, ms }, 'answered');
     options.answered?.({ method, route, status, ms });
   });
   // Any origin may ask, which is right only while no cookie says who does: then a page of any site could

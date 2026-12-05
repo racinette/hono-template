@@ -3,7 +3,7 @@ export const guidance = `
 Every script that checks or tests is part of \`verify\`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
 \`check\`, which \`verify\` begins with and the commit hook runs: the unit tests are, as the PostgreSQL they ask
-is in their own process, \`@electric-sql/pglite\`, whose version is the one that has the PostgreSQL of \`compose.yaml\`. A script that ends in \`:check\` is the one it is named for with \`--check\`, for \`--write\` where it has that, which writes nothing and fails where the committed file is another. A unit test that does not end in a minute is stopped, and fails. \`build\` writes \`dist/\`, the JavaScript of \`src/\` that the image runs; everything else runs \`src/\` itself, by \`tsx\`. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
+is in their own process, \`@electric-sql/pglite\`, whose version is the one that has the PostgreSQL of \`compose.yaml\`. A script that ends in \`:check\` is the one it is named for with \`--check\`, for \`--write\` where it has that, which writes nothing and fails where the committed file is another: its script writes by \`generated()\` of \`scripts/generated.ts\`, which is what does so. A unit test that does not end in a minute is stopped, and fails. \`build\` writes \`dist/\`, the JavaScript of \`src/\` that the image runs; everything else runs \`src/\` itself, by \`tsx\`. \`lint\` is \`scripts/lint.ts\`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated \`AGENTS.md\` files depend on that of \`espalier\`.
 `;
 
@@ -43,6 +43,19 @@ export async function lint({ read, emit }) {
       emit({
         code: 'check-of',
         message: `${name} is what ${writes} runs, with --check, so that it finds stale what ${writes} would write: "${checking}".`,
+      });
+  }
+  for (const name of Object.keys(scripts)) {
+    const [, writes] = /^(.+):check$/.exec(name) ?? [];
+    const [, script] =
+      /^tsx (scripts\/\S+\.ts)$/.exec(scripts[writes] ?? '') ?? [];
+    if (
+      script !== undefined &&
+      !/ from '\.\/generated\.js';$/m.test(await read(script))
+    )
+      emit({
+        code: 'check-by',
+        message: `${script} writes its file by generated() of scripts/generated.ts, which is what --check stops from writing and has compare: otherwise ${name} finds nothing.`,
       });
   }
   if (scripts.lint !== 'tsx scripts/lint.ts')

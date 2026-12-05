@@ -3,15 +3,17 @@
  * service. There is one for all of a run, started when it is first asked for; each test that asks has it
  * migrated and empty.
  *
- * It is one session. Nothing is done at once on it, and what a handler asks of `db` inside
- * its own transaction waits for that transaction for ever: those are an integration test's, on the database
- * of compose.yaml.
+ * It is one session, so nothing is done at once on it: that is an integration test's, on the database of
+ * compose.yaml. What asks `db` while a transaction is open fails, and says so: it would wait for that
+ * transaction for ever here, and on a pool it asks by another connection, which sees nothing the transaction
+ * wrote.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { after } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { Kysely, PGliteDialect } from 'kysely';
+import type { Dialect, DialectAdapter, Driver } from 'kysely';
 import type { DB } from '../../src/database/types.gen.js';
 import type { Database } from '../../src/database/types.js';
 import { MIGRATIONS } from '../../src/lib/database/migrate.js';
@@ -25,6 +27,60 @@ function composed(): string {
     readFileSync(file, 'utf8'),
   ) ?? [undefined, 'none'];
   return version;
+}
+
+/**
+ * The driver, which refuses a connection while a transaction has the one there is: who asks then is no part
+ * of the transaction, and would wait for its end, which waits for them.
+ */
+function alone(driver: Driver): Driver {
+  let open = false;
+  const own: Partial<Driver> = {
+    acquireConnection: (...given) => {
+      if (open)
+        throw new Error(
+          'The database was asked by `db` while a transaction is open: ask by the transaction itself, `tx`, as what `db` reads sees nothing the transaction wrote.',
+        );
+      return driver.acquireConnection(...given);
+    },
+    beginTransaction: async (...given) => {
+      await driver.beginTransaction(...given);
+      open = true;
+    },
+    commitTransaction: async (...given) => {
+      open = false;
+      await driver.commitTransaction(...given);
+    },
+    rollbackTransaction: async (...given) => {
+      open = false;
+      await driver.rollbackTransaction(...given);
+    },
+  };
+  return new Proxy(driver, {
+    get: (target, name) => {
+      if (name in own) return Reflect.get(own, name) as unknown;
+      const value = Reflect.get(target, name) as unknown;
+      return typeof value === 'function'
+        ? (value.bind(target) as unknown)
+        : value;
+    },
+  });
+}
+
+/** PGlite as Kysely asks it, one asker at a time. */
+function dialectOf(pglite: PGlite): Dialect {
+  const dialect = new PGliteDialect({ pglite });
+  return {
+    // Kysely would have each asker wait for the one before; `alone` refuses instead the one that would wait
+    // for ever, and PGlite itself has the others wait.
+    createAdapter: () =>
+      Object.create(dialect.createAdapter(), {
+        supportsMultipleConnections: { value: true },
+      }) as DialectAdapter,
+    createDriver: () => alone(dialect.createDriver()),
+    createIntrospector: (db) => dialect.createIntrospector(db),
+    createQueryCompiler: () => dialect.createQueryCompiler(),
+  };
 }
 
 async function start(): Promise<{
@@ -43,7 +99,7 @@ async function start(): Promise<{
     );
   return {
     pglite,
-    db: new Kysely<DB>({ dialect: new PGliteDialect({ pglite }) }),
+    db: new Kysely<DB>({ dialect: dialectOf(pglite) }),
   };
 }
 
