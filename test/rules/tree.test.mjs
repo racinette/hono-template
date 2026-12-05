@@ -128,7 +128,12 @@ const BROKEN = [
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
   ['coerce', `${LIST}/schema.ts`, adding('const limit = z.coerce.number();')],
-  ['strip', `${LIST}/schema.ts`, adding('const e = itemSchema.strip();')],
+  ['object-kind', `${LIST}/schema.ts`, adding('const e = itemSchema.strip();')],
+  [
+    'refined',
+    `${LIST}/schema.ts`,
+    adding('const f = itemSchema.refine(isOne).partial();'),
+  ],
   ['schema-form', `${LIST}/schema.ts`, putting('', ' satisfies JsonSchema')],
   ['endpoint', `${CHANGE}/route.ts`, putting('made({', 'PATCH({')],
   [

@@ -88,7 +88,7 @@ function saysOfOthers(object) {
       !ts.isCallExpression(parent.parent)
     )
       return false;
-    if (/^(catchall|strict|loose)$/.test(parent.name.text)) return true;
+    if (parent.name.text === 'catchall') return true;
   }
 }
 

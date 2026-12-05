@@ -79,10 +79,6 @@ test('an exported schema says what it is written as', async () => {
     /^status is a schema: name it statusSchema\.$/,
   );
   says(
-    await ofSchema('const bodySchema = z.strictObject({}).strip();'),
-    /^An object that drops what it does not know is made with z\.object/,
-  );
-  says(
     await ofSchema('const limit = z.coerce.number().int();'),
     /^Say how it is written: a number of a URL is wholeNumber/,
   );
@@ -114,6 +110,50 @@ test('an object is a schema of its own, and never written inside another', async
     says(
       await ofSchema(`const orderSchema = ${inside};`),
       /^Make this object a constant of its own, named \.\.\.Schema/,
+    );
+});
+
+test('an object says what it does with unknown fields as it is made, and is not reshaped once refined', async () => {
+  const shared = {
+    'src/shared/schemas/orders.ts':
+      'const checked = z.object({}).refine(isOne);\nexport const orderSchema = checked.describe("One.");\nexport const plainSchema = z.object({});',
+  };
+  const ofSchema = (text) =>
+    saidOf(
+      schemas,
+      'src/routes/api/orders/GET/schema.ts',
+      `import { orderSchema, plainSchema } from '#src/shared/schemas/orders.ts';\nconst refinedSchema = z.strictObject(facts).refine(isOne);\n${text}`,
+      shared,
+    );
+  for (const text of [
+    'const aSchema = z.strictObject(facts).partial().refine(isOne);',
+    'const aSchema = plainSchema.partial().pick({ a: true }).omit({ b: true }).extend(facts);',
+    'const aSchema = refinedSchema.safeExtend(facts).optional();',
+    'const text = name.strip(1);',
+  ])
+    assert.deepEqual(await ofSchema(text), [], text);
+  for (const method of ['strict', 'loose', 'passthrough', 'strip'])
+    says(
+      await ofSchema(`const aSchema = z.object({}).${method}();`),
+      new RegExp(
+        `is said as it is made: z\\..*, and no \\.${method}\\(\\) after\\.$`,
+      ),
+    );
+  for (const [text, method] of [
+    ['z.object({}).refine(isOne).partial()', 'partial'],
+    [
+      "z.object({}).superRefine(isOne).describe('A.').pick({ a: true })",
+      'pick',
+    ],
+    ['refinedSchema.omit({ a: true })', 'omit'],
+    ['refinedSchema.extend(facts)', 'extend'],
+    ['orderSchema.partial()', 'partial'],
+  ])
+    says(
+      await ofSchema(`const aSchema = ${text};`),
+      new RegExp(
+        `^This object has a \\.refine\\(\\) already, and zod throws at \\.${method}\\(\\) of one`,
+      ),
     );
 });
 
