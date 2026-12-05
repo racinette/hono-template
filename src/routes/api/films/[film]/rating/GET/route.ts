@@ -1,6 +1,6 @@
-import { reply } from '#src/http/reply.ts';
+import { reply } from '#src/lib/http/reply.ts';
 import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { GET } from '#src/shared/methods/GET.ts';
+import { GET } from '#src/methods.ts';
 import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
 import { billedAs } from './queries.ts';
 import { answerSchema, noReviewsSchema, paramsSchema } from './schema.ts';

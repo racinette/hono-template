@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { cursorOf } from '../../src/http/cursor.ts';
+import { cursorOf } from '../../src/lib/http/cursor.ts';
 import { momentSchema } from '../../src/shared/schemas/stored.ts';
 
 const cursorSchema = cursorOf(z.object({ at: momentSchema, name: z.string() }));

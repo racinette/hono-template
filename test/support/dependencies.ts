@@ -7,8 +7,9 @@ import path from 'node:path';
 import { parseEnv } from 'node:util';
 import type { Logger } from 'pino';
 import { dependenciesOf } from '../../src/bin/shared/dependencies.ts';
-import { configOf } from '../../src/config.ts';
-import { envOf } from '../../src/env.ts';
+import { configSchema } from '../../src/config.ts';
+import { configOf } from '../../src/lib/settings/config.ts';
+import { envOf } from '../../src/lib/settings/env.ts';
 import { serveEnvSchema } from '../../src/envs/serve.ts';
 import type { Config } from '../../src/types.ts';
 
@@ -27,6 +28,6 @@ export const made = (
 ) =>
   dependenciesOf(
     envOf(serveEnvSchema, { ...example, ...addresses }),
-    change(configOf('test')),
+    change(configOf(configSchema, 'test')),
     log,
   );

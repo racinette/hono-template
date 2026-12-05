@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { JsonSchema } from '#src/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.ts';
 import { errorNamed } from '#src/shared/schemas/errors.ts';
 import { facts, filmNameSchema } from '#src/shared/schemas/films.ts';
 

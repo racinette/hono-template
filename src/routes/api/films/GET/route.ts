@@ -1,6 +1,6 @@
-import { reply } from '#src/http/reply.ts';
-import { page } from '#src/http/page.ts';
-import { GET } from '#src/shared/methods/GET.ts';
+import { reply } from '#src/lib/http/reply.ts';
+import { page } from '#src/lib/http/page.ts';
+import { GET } from '#src/methods.ts';
 import { filmsWithActors } from './queries.ts';
 import { answerSchema, querySchema } from './schema.ts';
 

@@ -2,7 +2,7 @@
  * Generates src/database/types.gen.ts, the database's types for Kysely, from the migrations: a database
  * is made, migrated and read by kysely-codegen, and dropped. A column of a domain has the type
  * src/database/types.ts exports under the domain's name in Pascal case, and a bigint is a `bigint`,
- * as src/database/connect.ts reads it. With `--check` it writes nothing and fails when the committed
+ * as src/lib/database/connect.ts reads it. With `--check` it writes nothing and fails when the committed
  * file differs from what it would write.
  *
  * Needs the database of compose.yaml (`npm run db:up`).

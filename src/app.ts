@@ -2,9 +2,9 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from 'zod';
 import type { Reader, Writer } from './database/types.ts';
-import { reply } from './http/reply.ts';
-import { answering, server } from './http/server.ts';
-import type { Routes } from './http/types.ts';
+import { reply } from './lib/http/reply.ts';
+import { answering, server } from './lib/http/server.ts';
+import type { Routes } from './lib/http/types.ts';
 import { routes as own } from './routes.gen.ts';
 import {
   badRequestSchema,

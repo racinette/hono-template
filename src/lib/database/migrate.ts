@@ -6,7 +6,10 @@ import { Migrator } from 'kysely/migration';
 import type { Migration, MigrationProvider } from 'kysely/migration';
 
 /** The migrations: the plain .sql files of migrations/, in the order of their names. */
-export const MIGRATIONS = path.resolve(import.meta.dirname, '../../migrations');
+export const MIGRATIONS = path.resolve(
+  import.meta.dirname,
+  '../../../migrations',
+);
 
 const sqlFiles = (folder: string): MigrationProvider => ({
   getMigrations: async () => {

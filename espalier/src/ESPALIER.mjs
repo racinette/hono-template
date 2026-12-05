@@ -1,7 +1,8 @@
 export const description = 'the API';
 export const guidance = `
-\`app.ts\` composes the API of \`routes/\`, \`shared/\` and \`http/\`. \`database/\` and \`clients/\`, the other services
-it asks, are below it, and \`bin/\`, the programs themselves, above.
+\`lib/\` is the template's library, which a project uses as it is. Everything else is the project's: \`app.ts\`
+composes the API of \`routes/\` and \`shared/\`, as \`lib/http/\` serves it; \`database/\` and \`clients/\`, the other
+services it asks, are below it, and \`bin/\`, the programs themselves, above.
 
 The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
 rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.

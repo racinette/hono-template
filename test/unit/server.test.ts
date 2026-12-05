@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { reply } from '../../src/http/reply.ts';
+import { reply } from '../../src/lib/http/reply.ts';
 import type {
   Answers,
   Endpoint,
@@ -13,9 +13,9 @@ import type {
   Method,
   Reply,
   Routes,
-} from '../../src/http/types.ts';
-import { answering, server } from '../../src/http/server.ts';
-import { wholeNumber } from '../../src/http/wholeNumber.ts';
+} from '../../src/lib/http/types.ts';
+import { answering, server } from '../../src/lib/http/server.ts';
+import { wholeNumber } from '../../src/lib/http/wholeNumber.ts';
 
 const amount = z.codec(z.string(), z.bigint(), {
   decode: BigInt,

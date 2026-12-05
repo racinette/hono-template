@@ -1,9 +1,10 @@
 import type { Logger } from 'pino';
+import type { DB } from '#src/database/types.gen.ts';
 import { cache } from '#src/clients/cache/client.ts';
 import { reviews } from '#src/clients/reviews/client.ts';
-import { connect } from '#src/database/connect.ts';
+import { connect } from '#src/lib/database/connect.ts';
 import type { Clients, Config, Dependencies, ServeEnv } from '#src/types.ts';
-import { closeAll } from './closeAll.ts';
+import { closeAll } from '#src/lib/programs/closeAll.ts';
 
 /**
  * What the API stands on, made of what the machine sets and of the environment's settings, and what closes all of it. Nothing connects until it is
@@ -19,7 +20,7 @@ export function dependenciesOf(
 } {
   const { database, http } = config;
   const connected = (url: string, max: number) =>
-    connect(url, { log, max, longestSilenceMs: database.silenceMs });
+    connect<DB>(url, { log, max, longestSilenceMs: database.silenceMs });
   const reader = connected(env.READER_DATABASE_URL, database.readerPool);
   const writer = connected(env.WRITER_DATABASE_URL, database.writerPool);
   const clients: Clients = {

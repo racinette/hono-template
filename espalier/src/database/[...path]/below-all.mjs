@@ -11,7 +11,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     await sourceOf(ctx),
-    { values: ['src/database/*'] },
+    { values: ['src/database/*'], types: ['src/lib/database/types.ts'] },
     'The database is below all that uses it.',
   );
 }

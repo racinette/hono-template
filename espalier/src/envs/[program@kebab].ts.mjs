@@ -18,7 +18,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     file,
-    { values: ['src/env.ts'], packages: ['zod'] },
+    { values: ['src/lib/settings/env.ts'], packages: ['zod'] },
     'What the environment sets is said by zod alone.',
   );
   const example = `envs/${ctx.captures.program}.env.example`;
@@ -37,7 +37,7 @@ export async function lint(ctx) {
 
 export const template = createTemplate(
   ({ captures }) => `import { z } from 'zod';
-import { environmentSchema } from '#src/env.ts';
+import { environmentSchema } from '#src/lib/settings/env.ts';
 
 /** TODO: which program's, and how it is run. */
 export const ${nameOf(captures)} = z.object({

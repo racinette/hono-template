@@ -1,4 +1,4 @@
-import { method } from '#src/clients/method.ts';
+import { method } from '#src/lib/clients/method.ts';
 import { ratingSchema } from './schema.ts';
 import type { Reviews } from './types.ts';
 

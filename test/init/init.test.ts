@@ -159,6 +159,8 @@ describe('npm run init', () => {
         /locked_directory_changed/,
       ],
       ['analysis/checks.mjs', '// Another.\n', /locked_module_changed/],
+      ['src/lib/http/reply.ts', '// Another.\n', /frozen_file_changed/],
+      ['src/lib/programs/log.ts', '// Another.\n', /frozen_file_changed/],
       ['.githooks/pre-commit', '# Another.\n', /frozen_file_changed/],
       ['scripts/lint.ts', '// Another.\n', /frozen_file_changed/],
       ['eslint.config.js', '// Another.\n', /frozen_file_changed/],

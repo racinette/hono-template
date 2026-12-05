@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { cursorOf } from '#src/http/cursor.ts';
-import type { JsonSchema, UrlSchema } from '#src/http/types.ts';
-import { wholeNumber } from '#src/http/wholeNumber.ts';
+import { cursorOf } from '#src/lib/http/cursor.ts';
+import type { JsonSchema, UrlSchema } from '#src/lib/http/types.ts';
+import { wholeNumber } from '#src/lib/http/wholeNumber.ts';
 import { facts, filmNameSchema } from '#src/shared/schemas/films.ts';
 
 /** A film's place in the list, which is by title, and by name among films of one title. */

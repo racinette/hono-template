@@ -1,5 +1,5 @@
-import { reply } from '#src/http/reply.ts';
-import { POST } from '#src/shared/methods/POST.ts';
+import { reply } from '#src/lib/http/reply.ts';
+import { POST } from '#src/methods.ts';
 import { addFilm } from './queries.ts';
 import { answerSchema, bodySchema, filmTakenSchema } from './schema.ts';
 

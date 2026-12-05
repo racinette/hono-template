@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { environmentSchema } from '#src/env.ts';
+import { environmentSchema } from '#src/lib/settings/env.ts';
 
 /** The API's: `npm run serve`. */
 export const serveEnvSchema = z.object({

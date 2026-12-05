@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ClientMethod } from '#src/clients/types.ts';
+import type { ClientMethod } from '#src/lib/clients/types.ts';
 import type { keptRatingSchema } from './schema.ts';
 
 export type KeptRating = z.infer<typeof keptRatingSchema>;

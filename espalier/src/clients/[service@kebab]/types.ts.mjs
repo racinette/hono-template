@@ -9,7 +9,7 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     await sourceOf(ctx),
-    { values: [], types: ['./schema.ts', 'src/clients/types.ts'] },
+    { values: [], types: ['./schema.ts', 'src/lib/clients/types.ts'] },
     'A client is of its service alone.',
   );
 }
@@ -17,7 +17,7 @@ export async function lint(ctx) {
 export const template = createTemplate(({ captures }) => {
   const name = nameOf(captures);
   return `import type { z } from 'zod';
-import type { ClientMethod } from '#src/clients/types.ts';
+import type { ClientMethod } from '#src/lib/clients/types.ts';
 import type { answerSchema } from './schema.ts';
 
 /** TODO: what it knows or does. */

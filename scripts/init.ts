@@ -47,7 +47,7 @@ const NAMED = [
   'package-lock.json',
   'package.json',
   'src/app.ts',
-  'src/bin/shared/log.ts',
+  'src/lib/programs/log.ts',
 ];
 
 /** What other files have of the example and of this script: a text each has once, and what is there instead. */
@@ -213,6 +213,7 @@ export type Clients = object;
 
 /** The modules of the files that hold the rules up, which are frozen with them. */
 const FROZEN = [
+  'espalier/src/lib/ESPALIER.mjs',
   'espalier/.githooks/pre-commit.mjs',
   'espalier/.github/workflows/verify.yml.mjs',
   'espalier/eslint.config.js.mjs',
@@ -235,8 +236,8 @@ const written = (name: string): Readonly<Record<string, string>> => ({
 An HTTP API with Hono, Zod and Kysely over PostgreSQL. What belongs where is in \`AGENTS.md\`, which is
 generated from \`espalier/\` and checked.
 
-**Anyone who reaches the API may ask and write** whatever an endpoint of it has, until \`src/shared/methods/endpoint.ts\`
-checks who may. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
+**Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a \`before\` in
+\`src/methods.ts\` checks who may. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
 
 It needs the Node version \`package.json\` says, and Docker for the database.
 
@@ -252,7 +253,7 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
 
 The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are
-frozen. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.
+frozen, as is the library, \`src/lib/\`. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.
 `,
 });
 

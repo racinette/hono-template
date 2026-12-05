@@ -10,7 +10,7 @@ SQL. What is a function or an operator of Postgres needs none: \`eb.fn('date_bin
 `;
 
 export async function lint(ctx) {
-  if (ctx.path === 'src/database/migrate.ts') return;
+  if (ctx.path === 'src/lib/database/migrate.ts') return;
   if (ctx.path.startsWith('src/shared/sql/')) return;
   for (const { node, from, names, typeOnly } of importsOf(await sourceOf(ctx)))
     if (

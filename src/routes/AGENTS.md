@@ -202,7 +202,7 @@ write. `insertInto(...).onConflict((on) => on.doNothing()).returning(...)` gives
 one already, and an update or a delete none where there was none.
 
 They import Kysely and no other package, `shared/`, the domains, and the types of the endpoint, `database/` and
-`http/`.
+`lib/http/`.
 
 A query is private to its endpoint until a second one needs it; then it moves to `shared/queries/`.
 
@@ -263,7 +263,7 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, `http/`, `shared/` and the domains, and no package: what it asks is in `queries.ts`,
+It imports its own files, `lib/http/`, `shared/` and the domains, and no package: what it asks is in `queries.ts`,
 and what a service is asked with is its client's.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
@@ -282,7 +282,7 @@ read. What another endpoint has too is in `shared/schemas/`, and given on under 
 
 A query is of `z.strictObject` too, and what a parameter is where it is left out is said here, by
 `.default(...)`, so the handler always has it and the API's description says it. A number is a
-`wholeNumber({ min, max })` of `src/http/`. The parameters of the path are named as its folders are:
+`wholeNumber({ min, max })` of `src/lib/http/`. The parameters of the path are named as its folders are:
 `paramsSchema` of `orders/[order]/GET/` is `z.object({ order: ... })`.
 
 A body is of `z.strictObject`, which refuses a field it does not know, where `z.object` drops it and a

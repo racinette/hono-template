@@ -1,6 +1,6 @@
-import { reply } from '#src/http/reply.ts';
+import { reply } from '#src/lib/http/reply.ts';
 import { noSuchFilm } from '#src/shared/functions/noSuchFilm.ts';
-import { DELETE } from '#src/shared/methods/DELETE.ts';
+import { DELETE } from '#src/methods.ts';
 import { noSuchFilmSchema } from '#src/shared/schemas/films.ts';
 import { removeFilm } from './queries.ts';
 import { paramsSchema } from './schema.ts';

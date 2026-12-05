@@ -6,7 +6,6 @@ import { Socket } from 'node:net';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import type { Logger } from 'pino';
-import type { DB } from './types.gen.ts';
 import type { Database } from './types.ts';
 
 const INT8_ARRAY = 1016;
@@ -52,7 +51,7 @@ const closingAfter = (silenceMs: number) => () => {
  * server or the network ends is logged and left: what was asked on it throws, and the next query opens
  * another.
  */
-export const connect = (
+export const connect = <Tables>(
   url: string,
   {
     log,
@@ -67,7 +66,7 @@ export const connect = (
      */
     readonly longestSilenceMs?: number;
   },
-): Database => {
+): Database<Tables> => {
   const pool = new pg.Pool({
     connectionString: url,
     max,
@@ -89,5 +88,5 @@ export const connect = (
   });
   // The pool repeats those of its idle connections, which are logged by now.
   pool.on('error', () => undefined);
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+  return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }) });
 };

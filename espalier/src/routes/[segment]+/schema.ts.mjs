@@ -24,7 +24,7 @@ read. What another endpoint has too is in \`shared/schemas/\`, and given on unde
 
 A query is of \`z.strictObject\` too, and what a parameter is where it is left out is said here, by
 \`.default(...)\`, so the handler always has it and the API's description says it. A number is a
-\`wholeNumber({ min, max })\` of \`src/http/\`. The parameters of the path are named as its folders are:
+\`wholeNumber({ min, max })\` of \`src/lib/http/\`. The parameters of the path are named as its folders are:
 \`paramsSchema\` of \`orders/[order]/GET/\` is \`z.object({ order: ... })\`.
 
 A body is of \`z.strictObject\`, which refuses a field it does not know, where \`z.object\` drops it and a
@@ -165,10 +165,10 @@ export async function lint(ctx) {
     {
       values: [
         'src/shared/schemas/*',
-        'src/http/cursor.ts',
-        'src/http/wholeNumber.ts',
+        'src/lib/http/cursor.ts',
+        'src/lib/http/wholeNumber.ts',
       ],
-      types: ['src/http/types.ts'],
+      types: ['src/lib/http/types.ts'],
       packages: ['zod'],
     },
     'A schema is of zod and other schemas alone, and of nothing of how an answer is read.',
@@ -205,7 +205,7 @@ export const template = createTemplate(({ captures }) => {
   const forms = [answers && 'JsonSchema', ofUrl && 'UrlSchema'].filter(Boolean);
   const parts = [
     `import { z } from 'zod';
-import type { ${forms.join(', ')} } from '#src/http/types.ts';
+import type { ${forms.join(', ')} } from '#src/lib/http/types.ts';
 `,
   ];
   if (ofUrl)

@@ -4,9 +4,10 @@
  */
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { logger } from '../../src/bin/shared/log.ts';
-import { connect } from '../../src/database/connect.ts';
-import { migrate } from '../../src/database/migrate.ts';
+import { logger } from '../../src/lib/programs/log.ts';
+import { connect } from '../../src/lib/database/connect.ts';
+import { migrate } from '../../src/lib/database/migrate.ts';
+import type { DB } from '../../src/database/types.gen.ts';
 import type { Database } from '../../src/database/types.ts';
 
 /** A superuser's connection to the server, which has the roles of docker/init.sql. */
@@ -46,7 +47,9 @@ export async function testDatabase(): Promise<TestDatabase> {
     return url.toString();
   };
   const adminUrl = urlAs();
-  const db = connect(urlAs('api_owner', 'owner'), { log: logger('silent') });
+  const db = connect<DB>(urlAs('api_owner', 'owner'), {
+    log: logger('silent'),
+  });
   const drop = async () => {
     await db.destroy();
     await asAdmin(ADMIN_URL, `DROP DATABASE ${name} WITH (FORCE)`);

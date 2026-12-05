@@ -6,12 +6,12 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Database, Reader } from '../../src/database/types.ts';
-import { reply } from '../../src/http/reply.ts';
-import { DELETE } from '../../src/shared/methods/DELETE.ts';
-import { GET } from '../../src/shared/methods/GET.ts';
-import { PATCH } from '../../src/shared/methods/PATCH.ts';
-import { POST } from '../../src/shared/methods/POST.ts';
-import { PUT } from '../../src/shared/methods/PUT.ts';
+import { reply } from '../../src/lib/http/reply.ts';
+import { DELETE } from '../../src/methods.ts';
+import { GET } from '../../src/methods.ts';
+import { PATCH } from '../../src/methods.ts';
+import { POST } from '../../src/methods.ts';
+import { PUT } from '../../src/methods.ts';
 
 /** Makes the table, as the role that owns the database. */
 export const makeThings = (db: Database) =>

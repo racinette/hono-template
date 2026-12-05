@@ -14,18 +14,13 @@ A test gives the client a service of its own, or a handler a client of its own, 
 ## Project layout
 
     src/clients/
-    ├─ [service@kebab]/ 0+  a service, by its name
-    │  │
-    │  ├─ client.ts ❗      the calls, made of its configuration
-    │  │
-    │  ├─ schema.ts ❗      what the service answers
-    │  │
-    │  └─ types.ts ❗       the client as a handler has it, and what it gives
-    │
-    ├─ method.ts ❗         what makes a method of a client: its output is read
-    │                       by a schema, and its error is a value
-    │
-    └─ types.ts ❗          a method of a client, as a handler calls it
+    └─ [service@kebab]/ 0+  a service, by its name
+       │
+       ├─ client.ts ❗      the calls, made of its configuration
+       │
+       ├─ schema.ts ❗      what the service answers
+       │
+       └─ types.ts ❗       the client as a handler has it, and what it gives
 
 ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
@@ -39,7 +34,7 @@ the service is away or wrong.
 ## `[service@kebab]/client.ts` — the calls, made of its configuration
 
 One function, named as the folder is, which makes the client of its settings and connects to nothing yet. It
-gives an object of the client's methods, each made by `method` of `src/clients/method.ts`:
+gives an object of the client's methods, each made by `method` of `src/lib/clients/method.ts`:
 
 ```ts
 priceOf: method({

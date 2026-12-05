@@ -6,13 +6,14 @@ import * as client from '../../espalier/src/clients/[service@kebab]/client.ts.mj
 import * as clientSchema from '../../espalier/src/clients/[service@kebab]/schema.ts.mjs';
 import * as clientTypes from '../../espalier/src/clients/[service@kebab]/types.ts.mjs';
 import * as database from '../../espalier/src/database/[...path]/below-all.mjs';
-import * as library from '../../espalier/src/http/[...path]/library.mjs';
+import * as library from '../../espalier/src/lib/http/[...path]/library.mjs';
 import * as queries from '../../espalier/src/routes/[segment]+/queries.ts.mjs';
 import * as route from '../../espalier/src/routes/[segment]+/route.ts.mjs';
 import * as schema from '../../espalier/src/routes/[segment]+/schema.ts.mjs';
 import * as endpointTypes from '../../espalier/src/routes/[segment]+/types.ts.mjs';
 import * as sharedFunction from '../../espalier/src/shared/functions/[function@camel].ts.mjs';
-import * as method from '../../espalier/src/shared/methods/[...path]/of-no-endpoint.mjs';
+import * as own from '../../espalier/src/lib/[...path]/own.mjs';
+import * as methods from '../../espalier/src/methods.ts.mjs';
 import * as sharedQuery from '../../espalier/src/shared/queries/[query@camel].ts.mjs';
 import * as sharedSchema from '../../espalier/src/shared/schemas/[subject@camel].ts.mjs';
 import * as stored from '../../espalier/src/shared/schemas/stored.ts.mjs';
@@ -33,8 +34,8 @@ const FOLDERS = [
     accepts: [
       "import { answerSchema } from './schema.ts';",
       "import { totalOf } from './queries.ts';",
-      "import { reply } from '#src/http/reply.ts';",
-      "import { GET } from '#src/shared/methods/GET.ts';",
+      "import { reply } from '#src/lib/http/reply.ts';",
+      "import { GET } from '#src/methods.ts';",
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
       "import { orderNumber } from '#src/database/domains.ts';",
     ],
@@ -43,12 +44,11 @@ const FOLDERS = [
       "import type { Client } from 'a-package';",
       "import { changeOrder } from '#src/routes/api/orders/[order]/PATCH/queries.ts';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
-      "import { endpoint } from '#src/shared/methods/endpoint.ts';",
       "import { reviews } from '#src/clients/reviews/client.ts';",
-      "import { connect } from '#src/database/connect.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import { arrayOf } from '#src/shared/sql/arrayOf.ts';",
       "import type { Kysely } from 'kysely';",
-      "import { logger } from '#src/bin/shared/log.ts';",
+      "import { logger } from '#src/lib/programs/log.ts';",
     ],
   },
   {
@@ -60,14 +60,14 @@ const FOLDERS = [
       "import type { Reader } from '#src/database/types.ts';",
       "import { orderNumber } from '#src/database/domains.ts';",
       "import { arrayOf } from '#src/shared/sql/arrayOf.ts';",
-      "import type { Headers } from '#src/http/types.ts';",
+      "import type { Headers } from '#src/lib/http/types.ts';",
       "import type { NotNull } from 'kysely';",
     ],
     refuses: [
       "import { bodySchema } from './schema.ts';",
-      "import { connect } from '#src/database/connect.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import type { Reviews } from '#src/clients/reviews/types.ts';",
-      "import { reply } from '#src/http/reply.ts';",
+      "import { reply } from '#src/lib/http/reply.ts';",
       "import type { Context } from 'hono';",
       "import { createClient } from 'a-package';",
       "import { cors } from 'hono/cors';",
@@ -82,8 +82,8 @@ const FOLDERS = [
 
     accepts: [
       "import { z } from 'zod';",
-      "import type { JsonSchema } from '#src/http/types.ts';",
-      "import { cursorOf } from '#src/http/cursor.ts';",
+      "import type { JsonSchema } from '#src/lib/http/types.ts';",
+      "import { cursorOf } from '#src/lib/http/cursor.ts';",
       "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.ts';",
     ],
     refuses: [
@@ -116,7 +116,7 @@ const FOLDERS = [
     ],
     refuses: [
       "import { reviews } from './clients/reviews/client.ts';",
-      "import type { Reply } from './http/types.ts';",
+      "import type { Reply } from './lib/http/types.ts';",
       "import type { Client } from 'a-package';",
     ],
   },
@@ -127,13 +127,13 @@ const FOLDERS = [
     body: 'export const priceList = () => ({});',
     accepts: [
       "import { answerSchema } from './schema.ts';",
-      "import { method } from '#src/clients/method.ts';",
+      "import { method } from '#src/lib/clients/method.ts';",
       "import type { PriceList } from './types.ts';",
       "import { createClient } from 'a-package';",
     ],
     refuses: [
       "import { reviews } from '#src/clients/reviews/client.ts';",
-      "import { connect } from '#src/database/connect.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
     ],
   },
@@ -143,7 +143,7 @@ const FOLDERS = [
 
     accepts: [
       "import { z } from 'zod';",
-      "import type { JsonSchema } from '#src/http/types.ts';",
+      "import type { JsonSchema } from '#src/lib/http/types.ts';",
     ],
     refuses: [
       "import { momentSchema } from '#src/shared/schemas/stored.ts';",
@@ -156,7 +156,7 @@ const FOLDERS = [
 
     accepts: [
       "import type { answerSchema } from './schema.ts';",
-      "import type { ClientMethod } from '#src/clients/types.ts';",
+      "import type { ClientMethod } from '#src/lib/clients/types.ts';",
     ],
     refuses: ["import type { Reviews } from '#src/clients/reviews/types.ts';"],
   },
@@ -165,22 +165,22 @@ const FOLDERS = [
     path: 'src/app.ts',
     body: 'export function api() {}',
     accepts: [
-      "import { server } from './http/server.ts';",
+      "import { server } from './lib/http/server.ts';",
       "import { routes } from './routes.gen.ts';",
       "import type { Reader } from './database/types.ts';",
       "import type { Dependencies } from './types.ts';",
     ],
     refuses: [
-      "import { connect } from './database/connect.ts';",
+      "import { connect } from './lib/database/connect.ts';",
       "import { reviews } from './clients/reviews/client.ts';",
       "import { route } from './routes/api/status/GET/route.ts';",
       "import { createClient } from 'a-package';",
-      "import { logger } from '#src/bin/shared/log.ts';",
+      "import { logger } from '#src/lib/programs/log.ts';",
     ],
   },
   {
     rule: library,
-    path: 'src/http/page.ts',
+    path: 'src/lib/http/page.ts',
 
     accepts: [
       "import { cursorOf } from './cursor.ts';",
@@ -189,29 +189,39 @@ const FOLDERS = [
       "import { OpenAPIHono } from '@hono/zod-openapi';",
       "import type { Kysely } from 'kysely';",
     ],
+    refuses: ["import { parse } from 'a-package';"],
+  },
+  {
+    rule: own,
+    path: 'src/lib/http/page.ts',
+
+    accepts: [
+      "import { cursorOf } from './cursor.ts';",
+      "import type { Pool } from '#src/lib/database/types.ts';",
+      "import { parse } from 'a-package';",
+    ],
     refuses: [
       "import type { Reader } from '#src/database/types.ts';",
       "import type { Context } from '#src/types.ts';",
-      "import { GET } from '#src/shared/methods/GET.ts';",
-      "import { parse } from 'a-package';",
+      "import { GET } from '#src/methods.ts';",
+      "import { configSchema } from '#src/config.ts';",
     ],
   },
   {
-    rule: method,
-    path: 'src/shared/methods/POST.ts',
+    rule: methods,
+    path: 'src/methods.ts',
 
     accepts: [
-      "import { endpoint } from './endpoint.ts';",
-      "import type { JsonSchema } from '#src/http/types.ts';",
-      "import type { Context } from '#src/types.ts';",
-      "import type { Writer } from '#src/database/types.ts';",
-      "import { z } from 'zod';",
+      "import { methods } from './lib/http/methods.ts';",
+      "import type { Context } from './types.ts';",
+      "import type { Writer } from './database/types.ts';",
+      "import { orderOf } from '#src/shared/queries/orderOf.ts';",
     ],
     refuses: [
-      "import { connect } from '#src/database/connect.ts';",
-      "import { orderOf } from '#src/shared/queries/orderOf.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
       "import type { Kysely } from 'kysely';",
+      "import { z } from 'zod';",
     ],
   },
   {
@@ -220,7 +230,7 @@ const FOLDERS = [
     captures: { function: 'summaryOf' },
     body: 'export const summaryOf = 1;',
     accepts: [
-      "import { reply } from '#src/http/reply.ts';",
+      "import { reply } from '#src/lib/http/reply.ts';",
       "import { orderOf } from '#src/shared/queries/orderOf.ts';",
       "import type { Context } from '#src/types.ts';",
       "import type { Reviews } from '#src/clients/reviews/types.ts';",
@@ -228,7 +238,7 @@ const FOLDERS = [
     ],
     refuses: [
       "import { createClient } from 'a-package';",
-      "import { connect } from '#src/database/connect.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import { reviews } from '#src/clients/reviews/client.ts';",
       "import { sentOrders } from '#src/routes/api/orders/sent/GET/queries.ts';",
       "import { api } from '#src/app.ts';",
@@ -244,8 +254,8 @@ const FOLDERS = [
       "import type { Reader } from '#src/database/types.ts';",
     ],
     refuses: [
-      "import { reply } from '#src/http/reply.ts';",
-      "import { connect } from '#src/database/connect.ts';",
+      "import { reply } from '#src/lib/http/reply.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
       "import { cors } from 'hono/cors';",
       "import { createClient } from 'a-package';",
     ],
@@ -263,9 +273,9 @@ const FOLDERS = [
     path: 'src/shared/schemas/orders.ts',
 
     accepts: [
-      "import { cursorOf } from '#src/http/cursor.ts';",
+      "import { cursorOf } from '#src/lib/http/cursor.ts';",
       "import { momentSchema } from '#src/shared/schemas/stored.ts';",
-      "import type { JsonSchema } from '#src/http/types.ts';",
+      "import type { JsonSchema } from '#src/lib/http/types.ts';",
     ],
     refuses: [
       "import { summaryOf } from '#src/shared/functions/summaryOf.ts';",
@@ -288,15 +298,17 @@ const FOLDERS = [
   },
   {
     rule: database,
-    path: 'src/database/connect.ts',
+    path: 'src/database/domains.ts',
 
     accepts: [
       "import pg from 'pg';",
       "import type { DB } from './types.gen.ts';",
+      "import type { Reader } from '#src/lib/database/types.ts';",
     ],
     refuses: [
       "import { summaryOf } from '#src/shared/functions/summaryOf.ts';",
-      "import type { Json } from '#src/http/types.ts';",
+      "import type { Json } from '#src/lib/http/types.ts';",
+      "import { connect } from '#src/lib/database/connect.ts';",
     ],
   },
 ];

@@ -12,7 +12,7 @@ describe('the route table', () => {
         'api/orders/POST',
         'api/orders/GET',
       ]),
-      `import type { Routes } from '#src/http/types.ts';
+      `import type { Routes } from '#src/lib/http/types.ts';
 import { route as ordersGET } from '#src/routes/api/orders/GET/route.ts';
 import { route as ordersPOST } from '#src/routes/api/orders/POST/route.ts';
 import { route as ordersToSendGET } from '#src/routes/api/orders/to-send/GET/route.ts';

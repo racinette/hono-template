@@ -5,8 +5,8 @@ endpoint declares once what it takes and every status it answers with, each with
 The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree; that guidance is the specification.
 
 **As it stands, anyone who reaches the API may ask and write.** There are no logins and no permissions. Every
-endpoint is handled through `src/shared/methods/endpoint.ts`, which is where a project checks who may. Pages of
-any origin may ask the API (`origin: '*'` in `src/http/server.ts`), which is right only while no cookie
+endpoint is declared with a method of `src/methods.ts`, which is where a project checks who may, in a `before`. Pages of
+any origin may ask the API (`origin: '*'` in `src/lib/http/server.ts`), which is right only while no cookie
 identifies anybody. Nor is there a pattern here for idempotency keys, file uploads or background jobs.
 
 ## Setup
@@ -29,6 +29,17 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 The database listens on port 5462, the example's Redis on 6392 and the API on 8797. A second project on one machine needs others: the
 database's is in `compose.yaml`, the examples of `envs/` and `test/support/database.ts`, and the API's is `http.port` of
 `configs/local.json`.
+
+## The library and the project
+
+`src/lib/` is the template's: what serves endpoints, connects to the database, makes a client's methods, reads
+the settings and runs a program. A project uses it as it is, as one uses a framework, and it is frozen once the
+project is started. It knows nothing of the project, and is given what is the project's own: its tables, its
+context, the schema of its settings.
+
+Everything else in `src/` is the project's, to change: `routes/`, `clients/`, `database/`, `envs/`, `config.ts`,
+`methods.ts`, `app.ts` and the programs in `bin/`. `src/shared/` is the project's too: what two or more of
+its endpoints need.
 
 ## Settings
 
@@ -54,8 +65,8 @@ It takes the example out, names the project, locks its rules, and takes itself o
 and serves `/api/status`, which says that the API and its database answer.
 
 A locked rule does not change without a person's word. Everything in `espalier/` is locked but the declarations
-of endpoints, so adding one needs nobody. Frozen with the rules are the commit hook, the workflow, the lint and the
-settings of ESLint and TypeScript. `npm run architecture:unlock` lets the next commit change any of it, and is over
+of endpoints, so adding one needs nobody. Frozen with the rules are `src/lib/`, the commit hook, the workflow, the lint and
+the settings of ESLint and TypeScript. `npm run architecture:unlock` lets the next commit change any of it, and is over
 with that commit. In a pull request the job `locks` shows such a change by failing.
 
 ## Adding an endpoint
@@ -116,7 +127,7 @@ A cinema, under `/api/films`. Each pattern is in it once:
 
 | Pattern                                                                         | Where, in `src/`                                                                      |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| A paged list, by a cursor                                                       | `routes/api/films/GET/`, with `page` and `cursorOf` of `http/`                        |
+| A paged list, by a cursor                                                       | `routes/api/films/GET/`, with `page` and `cursorOf` of `lib/http/`                    |
 | A row added in two tables in a transaction, and the 409 the insert itself tells | `routes/api/films/POST/`                                                              |
 | A parameter in the path                                                         | `routes/api/films/[film]/GET/`                                                        |
 | A change of what the body names alone                                           | `routes/api/films/[film]/PATCH/`                                                      |

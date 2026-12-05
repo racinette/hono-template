@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { sql } from 'kysely';
-import { logger } from '../../src/bin/shared/log.ts';
-import { connect } from '../../src/database/connect.ts';
-import { migrate } from '../../src/database/migrate.ts';
+import { logger } from '../../src/lib/programs/log.ts';
+import { connect } from '../../src/lib/database/connect.ts';
+import { migrate } from '../../src/lib/database/migrate.ts';
 import { testDatabase } from '../support/database.ts';
 import type { TestDatabase } from '../support/database.ts';
 

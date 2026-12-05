@@ -1,5 +1,5 @@
-import { reply } from '#src/http/reply.ts';
-import { GET } from '#src/shared/methods/GET.ts';
+import { reply } from '#src/lib/http/reply.ts';
+import { GET } from '#src/methods.ts';
 import { clock } from './queries.ts';
 import { answerSchema } from './schema.ts';
 

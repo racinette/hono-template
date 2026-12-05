@@ -5,13 +5,14 @@ import { pino } from 'pino';
 import { z } from 'zod';
 import { api } from '../../src/app.ts';
 import type { Pool, Reader, Writer } from '../../src/database/types.ts';
-import { reply } from '../../src/http/reply.ts';
-import type { Routes } from '../../src/http/types.ts';
-import { DELETE } from '../../src/shared/methods/DELETE.ts';
-import { GET } from '../../src/shared/methods/GET.ts';
-import { PATCH } from '../../src/shared/methods/PATCH.ts';
-import { POST } from '../../src/shared/methods/POST.ts';
-import { PUT } from '../../src/shared/methods/PUT.ts';
+import { methods } from '../../src/lib/http/methods.ts';
+import { reply } from '../../src/lib/http/reply.ts';
+import type { Routes } from '../../src/lib/http/types.ts';
+import { DELETE } from '../../src/methods.ts';
+import { GET } from '../../src/methods.ts';
+import { PATCH } from '../../src/methods.ts';
+import { POST } from '../../src/methods.ts';
+import { PUT } from '../../src/methods.ts';
 import { made } from '../support/dependencies.ts';
 
 const said = { summary: 'Any', description: 'At all', answers: { 204: null } };
@@ -73,6 +74,56 @@ describe('the methods', () => {
       'destroy',
     ];
     assert.equal(names.length, 4);
+  });
+});
+
+describe('what comes before every endpoint', () => {
+  const refusedSchema = z.object({ error: z.literal('refused') });
+  const request = (key: string | null) => ({
+    url: new URL('http://localhost/api/any'),
+    headers: new Headers(key === null ? {} : { key }),
+    path: '/api/any',
+    params: {},
+    query: {},
+    body: null,
+  });
+  type Keys = { readonly keys: readonly string[] };
+  const also = { 401: refusedSchema };
+  const guarded = methods<Keys, Keys, typeof also>({
+    also,
+    before: ({ keys }, { headers }) =>
+      Promise.resolve(
+        keys.includes(headers.get('key') ?? '')
+          ? undefined
+          : reply(401, { error: 'refused' as const }),
+      ),
+  });
+
+  test('answers instead of the handler, with what every endpoint then declares, or lets it answer', async () => {
+    let handled = 0;
+    const route = guarded.GET({
+      ...said,
+      handle: () => {
+        handled += 1;
+        return done();
+      },
+    });
+    assert.deepEqual(Object.keys(route.also ?? {}), ['301', '401']);
+    const context = { keys: ['a'] };
+    const refused = await route.handle(context, request(null));
+    assert.deepEqual(
+      [refused.status, refused.body, handled],
+      [401, { error: 'refused' }, 0],
+    );
+    assert.equal(refused.headers['Cache-Control'], 'no-cache');
+    const let_ = await route.handle(context, request('a'));
+    assert.deepEqual([let_.status, handled], [204, 1]);
+    // What it may answer is what it declared.
+    methods<Keys, Keys, typeof also>({
+      also,
+      // @ts-expect-error -- A 403 is not declared.
+      before: () => Promise.resolve(reply(403, { error: 'refused' as const })),
+    });
   });
 });
 

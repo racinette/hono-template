@@ -1,4 +1,4 @@
-import type { JsonSchema } from '#src/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.ts';
 import { filmSchema } from '#src/shared/schemas/films.ts';
 import { momentSchema } from '#src/shared/schemas/stored.ts';
 

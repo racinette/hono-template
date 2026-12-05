@@ -8,7 +8,7 @@ export const description = 'a function or a value, by its name';
 export const guidance = `
 One export, named as the file is: \`summaryOf\`, \`noSuchOrder\`. It reads no database: that is a query.
 
-It imports Node, Zod and no other package, \`http/\`, \`shared/\`, the domains, and the types of \`database/\` and of the context.
+It imports Node, Zod and no other package, \`lib/http/\`, \`shared/\`, the domains, and the types of \`database/\` and of the context.
 `;
 
 export async function lint(ctx) {
@@ -18,7 +18,7 @@ export async function lint(ctx) {
     ctx,
     file,
     {
-      values: ['src/shared/**', 'src/http/*', 'src/database/domains.ts'],
+      values: ['src/shared/**', 'src/lib/http/*', 'src/database/domains.ts'],
       types: ['src/database/*', 'src/types.ts', 'src/clients/*/types.ts'],
       packages: ['node', 'zod'],
     },

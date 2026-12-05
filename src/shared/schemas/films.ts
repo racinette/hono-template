@@ -1,6 +1,6 @@
 /** What the endpoints of the films have alike. */
 import { z } from 'zod';
-import type { JsonSchema, UrlSchema } from '#src/http/types.ts';
+import type { JsonSchema, UrlSchema } from '#src/lib/http/types.ts';
 import { errorNamed } from '#src/shared/schemas/errors.ts';
 import { slugSchema } from '#src/shared/schemas/stored.ts';
 

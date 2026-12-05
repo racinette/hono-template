@@ -18,10 +18,10 @@ export async function lint(ctx) {
     {
       values: [
         'src/shared/schemas/*',
-        'src/http/cursor.ts',
-        'src/http/wholeNumber.ts',
+        'src/lib/http/cursor.ts',
+        'src/lib/http/wholeNumber.ts',
       ],
-      types: ['src/http/types.ts'],
+      types: ['src/lib/http/types.ts'],
       packages: ['zod'],
     },
     'A schema is of zod and other schemas alone, and of nothing of how an answer is read.',

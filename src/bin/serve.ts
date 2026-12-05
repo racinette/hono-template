@@ -4,15 +4,16 @@
  */
 import { serve } from '@hono/node-server';
 import { api } from '#src/app.ts';
-import { configOf } from '#src/config.ts';
-import { envOf } from '#src/env.ts';
+import { configSchema } from '#src/config.ts';
+import { configOf } from '#src/lib/settings/config.ts';
+import { envOf } from '#src/lib/settings/env.ts';
 import { serveEnvSchema } from '#src/envs/serve.ts';
 import { dependenciesOf } from './shared/dependencies.ts';
-import { logger } from './shared/log.ts';
-import { stopping } from './shared/stopping.ts';
+import { logger } from '#src/lib/programs/log.ts';
+import { stopping } from '#src/lib/programs/stopping.ts';
 
 const env = envOf(serveEnvSchema, process.env);
-const config = configOf(env.ENVIRONMENT);
+const config = configOf(configSchema, env.ENVIRONMENT);
 const log = logger(config.logLevel);
 const { dependencies, close } = dependenciesOf(env, config, log);
 const server = serve(

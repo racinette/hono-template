@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { slug } from '#src/database/domains.ts';
 import type { Slug } from '#src/database/types.ts';
-import type { JsonSchema } from '#src/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.ts';
 
 /** A moment: ISO 8601 text in UTC, to the millisecond. */
 export const momentSchema = z.codec(z.iso.datetime(), z.date(), {

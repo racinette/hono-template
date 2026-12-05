@@ -1,5 +1,5 @@
 import { createClient } from 'redis';
-import { method } from '#src/clients/method.ts';
+import { method } from '#src/lib/clients/method.ts';
 import { keptRatingSchema } from './schema.ts';
 import type { Cache } from './types.ts';
 

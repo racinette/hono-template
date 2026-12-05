@@ -3,8 +3,7 @@
 # hono-template — `src/shared/`
 
 By kind: `schemas/` for what is read of a URL or written in an answer, `queries/` for reads of the
-database, `functions/` for everything else, and `sql/` for what Kysely has no word for. `methods/` is what
-every endpoint is declared with. What one endpoint
+database, `functions/` for everything else, and `sql/` for what Kysely has no word for. What one endpoint
 needs is its own, until a second one does.
 
 What several endpoints have alike is a function or a schema each of them calls. None of it declares
@@ -16,16 +15,6 @@ routes.
     ├─ functions/                 everything else two or more endpoints need
     │  │
     │  └─ [function@camel].ts 0+  a function or a value, by its name
-    │
-    ├─ methods/                   what an endpoint of each method is declared
-    │                             with
-    │  │
-    │  ├─ endpoint.ts ❗          what every method has in common
-    │  │
-    │  ├─ types.ts ❗             what an endpoint is declared with
-    │  │
-    │  └─ [method={GET,POST,PUT,PATCH,DELETE}].ts 0+
-    │     a method, by its name
     │
     ├─ queries/                   reads of the database
     │  │
@@ -51,7 +40,7 @@ routes.
 
 ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
-`[method={GET,POST,PUT,PATCH,DELETE}]` accepts exactly the listed names. `[function@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+`[function@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
 ## Constraints
 
@@ -72,29 +61,7 @@ belongs to that user, in the endpoint's own `queries.ts`, `schema.ts` or `route.
 
 One export, named as the file is: `summaryOf`, `noSuchOrder`. It reads no database: that is a query.
 
-It imports Node, Zod and no other package, `http/`, `shared/`, the domains, and the types of `database/` and of the context.
-
-## `methods/` — what an endpoint of each method is declared with
-
-`GET`, `POST`, `PUT`, `PATCH` and `DELETE`, each in a file of its name and typed for what its method has. What
-comes before any endpoint of it is handled is here, as plain code in the order it happens. It is this API's own
-choice, where `http/` has none.
-
-`endpoint.ts` is what they have in common, and everything that is handled goes through it. As it stands it lets
-anybody ask, and write. Who may is checked there, by the request's headers and before `handle`.
-
-### `[method={GET,POST,PUT,PATCH,DELETE}].ts` — a method, by its name
-
-One export, named as the file is. The folder's name is the method's, and so is the function's: a `POST` in
-another's folder does not compile.
-
-### Constraints
-
-#### of-no-endpoint — a method knows no endpoint
-
-Each path matching `*.ts` under `src/shared/methods/` must follow this rule.
-
-A file of `methods/` imports its neighbours, `http/`, and the types of the context and the connection.
+It imports Node, Zod and no other package, `lib/http/`, `shared/`, the domains, and the types of `database/` and of the context.
 
 ## `queries/` — reads of the database
 
@@ -103,7 +70,7 @@ A file of `methods/` imports its neighbours, `http/`, and the types of the conte
 One exported function, named as the file is, which is given the connection, a `Reader` unless it writes. It
 gives back the row or undefined, or a query for its callers to go on with.
 
-It imports Kysely and no other package, `shared/`, the domains, and the types of `database/` and `http/`. It knows nothing of HTTP.
+It imports Kysely and no other package, `shared/`, the domains, and the types of `database/` and `lib/http/`. It knows nothing of HTTP.
 
 ## `schemas/` — the values stored, the errors, and what several endpoints read or answer
 

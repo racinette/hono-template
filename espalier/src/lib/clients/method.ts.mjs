@@ -1,5 +1,5 @@
-import { requireImports } from '../../../analysis/checks.mjs';
-import { sourceOf } from '../../../analysis/source.mjs';
+import { requireImports } from '../../../../analysis/checks.mjs';
+import { sourceOf } from '../../../../analysis/source.mjs';
 
 export const description =
   'what makes a method of a client: its output is read by a schema, and its error is a value';

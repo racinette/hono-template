@@ -16,7 +16,7 @@ import {
 export const description = 'the calls, made of its configuration';
 export const guidance = `
 One function, named as the folder is, which makes the client of its settings and connects to nothing yet. It
-gives an object of the client's methods, each made by \`method\` of \`src/clients/method.ts\`:
+gives an object of the client's methods, each made by \`method\` of \`src/lib/clients/method.ts\`:
 
 \`\`\`ts
 priceOf: method({
@@ -116,7 +116,7 @@ export async function lint(ctx) {
     ctx,
     file,
     {
-      values: ['./schema.ts', 'src/clients/method.ts'],
+      values: ['./schema.ts', 'src/lib/clients/method.ts'],
       types: ['./types.ts'],
     },
     'A client is of its service alone.',
@@ -134,7 +134,7 @@ export async function lint(ctx) {
 export const template = createTemplate(({ captures }) => {
   const name = nameOf(captures);
   const type = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  return `import { method } from '#src/clients/method.ts';
+  return `import { method } from '#src/lib/clients/method.ts';
 import { answerSchema } from './schema.ts';
 import type { ${type} } from './types.ts';
 

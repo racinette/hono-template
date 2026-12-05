@@ -12,14 +12,14 @@ export async function lint(ctx) {
   requireImports(
     ctx,
     await sourceOf(ctx),
-    { values: [], types: ['src/http/types.ts'], packages: ['zod'] },
+    { values: [], types: ['src/lib/http/types.ts'], packages: ['zod'] },
     'What a service answers is said by zod alone.',
   );
 }
 
 export const template = createTemplate(
   () => `import { z } from 'zod';
-import type { JsonSchema } from '#src/http/types.ts';
+import type { JsonSchema } from '#src/lib/http/types.ts';
 
 /** TODO: what it answers. */
 export const answerSchema = z

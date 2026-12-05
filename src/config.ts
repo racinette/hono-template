@@ -2,8 +2,6 @@
  * What the project decides and a deployment may decide otherwise, none of it secret: a file of `configs/`
  * for each environment, `configs/local.json`, read by this schema as a program starts.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
 
 const httpSchema = z
@@ -86,19 +84,3 @@ export const configSchema = z
   })
   .readonly()
   .describe('The settings of one environment.');
-
-/** The settings of an environment, of its file in `configs/`. */
-export function configOf(environment: string): z.output<typeof configSchema> {
-  const file = `configs/${environment}.json`;
-  const root = path.resolve(import.meta.dirname, '..');
-  let text;
-  try {
-    text = readFileSync(path.join(root, file), 'utf8');
-  } catch (error) {
-    throw new Error(`There is no ${file}.`, { cause: error });
-  }
-  const { data, error } = configSchema.safeParse(JSON.parse(text));
-  if (error !== undefined)
-    throw new Error(`${file} is invalid:\n${z.prettifyError(error)}`);
-  return data;
-}

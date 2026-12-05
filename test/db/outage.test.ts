@@ -11,7 +11,7 @@ import type { TestContext } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { pino } from 'pino';
 import { api } from '../../src/app.ts';
-import { connect } from '../../src/database/connect.ts';
+import { connect } from '../../src/lib/database/connect.ts';
 import { testDatabase } from '../support/database.ts';
 import type { TestDatabase } from '../support/database.ts';
 import { example, made } from '../support/dependencies.ts';

@@ -18,7 +18,7 @@ export async function lint(ctx) {
         'src/shared/functions/*',
         'src/database/domains.ts',
       ],
-      types: ['src/http/types.ts', 'src/database/types.ts'],
+      types: ['src/lib/http/types.ts', 'src/database/types.ts'],
       packages: ['zod', 'node'],
     },
     'Converting a value needs no more than the functions that do.',

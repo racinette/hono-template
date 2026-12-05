@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { closeAll } from '../../src/bin/shared/closeAll.ts';
+import { closeAll } from '../../src/lib/programs/closeAll.ts';
 
 test('everything is closed, and what would not be is logged', async () => {
   const closed: string[] = [];

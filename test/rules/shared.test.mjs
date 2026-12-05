@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ofEndpoints from '../../espalier/src/shared/[...path]/used-twice.mjs';
 import * as sharedFunction from '../../espalier/src/shared/functions/[function@camel].ts.mjs';
-import * as method from '../../espalier/src/shared/methods/[method={GET,POST,PUT,PATCH,DELETE}].ts.mjs';
 import * as sharedQuery from '../../espalier/src/shared/queries/[query@camel].ts.mjs';
 import * as sharedSql from '../../espalier/src/shared/sql/[function@camel].ts.mjs';
 import { saidOf, saidOfAll, says } from './rules.mjs';
@@ -11,7 +10,6 @@ import { saidOf, saidOfAll, says } from './rules.mjs';
 test('a file exports one value, named as it is, and types', async () => {
   for (const [rule, folder, captures] of [
     [sharedFunction, 'shared/functions', { function: 'orderOf' }],
-    [method, 'shared/methods', { method: 'orderOf' }],
     [sharedQuery, 'shared/queries', { query: 'orderOf' }],
     [sharedSql, 'shared/sql', { function: 'orderOf' }],
   ]) {

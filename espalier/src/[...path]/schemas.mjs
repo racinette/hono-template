@@ -10,12 +10,12 @@ import {
   ts,
 } from '../../../analysis/source.mjs';
 
-export const targets = ['{clients,http,routes,shared}/**/*.ts'];
+export const targets = ['{clients,lib/http,routes,shared}/**/*.ts'];
 export const description = 'a schema says what it is written as';
 export const guidance = `
 An exported schema is named \`...Schema\` and ends in \`satisfies JsonSchema\`: what it is written as is JSON,
 or it does not compile. One of a URL's parameters ends in \`satisfies UrlSchema\`: what it reads is text.
-Nothing is of \`z.coerce\`, which reads \`0x10\` as 16 and an empty text as 0. Both types are of \`src/http/types.ts\`.
+Nothing is of \`z.coerce\`, which reads \`0x10\` as 16 and an empty text as 0. Both types are of \`src/lib/http/types.ts\`.
 
 An object is a constant of its own, and never written inside another schema: \`z.array(itemSchema)\`, with
 \`const itemSchema = z.object({ ... })\` above it. One no other file uses is not exported.
@@ -101,7 +101,7 @@ export async function lint(ctx) {
     await sourceOf(ctx),
     isCoerce,
     'coerce',
-    'Say how it is written: a number of a URL is wholeNumber({ min, max }) of src/http/.',
+    'Say how it is written: a number of a URL is wholeNumber({ min, max }) of src/lib/http/.',
   );
   const file = await sourceOf(ctx);
   for (const node of nodesIn(file)) {

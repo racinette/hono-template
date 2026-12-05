@@ -71,7 +71,7 @@ Nothing is tried again. Where the database is lost as a write commits, the calle
 have happened or not, and where something fails after one that was done, it is done. So what a caller asks again
 after a 500 may already be there, which a POST says with an answer it declares, a 409.
 
-It imports its own files, \`http/\`, \`shared/\` and the domains, and no package: what it asks is in \`queries.ts\`,
+It imports its own files, \`lib/http/\`, \`shared/\` and the domains, and no package: what it asks is in \`queries.ts\`,
 and what a service is asked with is its client's.
 
 Its path's folders are named as a URL is written, in lower case with dashes, and a parameter as a variable is:
@@ -125,7 +125,7 @@ export async function lint(ctx) {
     ctx.emit({
       code: 'endpoint',
       message:
-        'A route is declared as GET({ ... }), or with another method of src/shared/methods/.',
+        'A route is declared as GET({ ... }), or with another method of src/methods.ts.',
     });
   requireImports(
     ctx,
@@ -134,9 +134,9 @@ export async function lint(ctx) {
       values: [
         './schema.ts',
         './queries.ts',
-        'src/http/*',
+        'src/lib/http/*',
         'src/shared/functions/*',
-        ...METHODS.map((name) => `src/shared/methods/${name}.ts`),
+        'src/methods.ts',
         'src/shared/queries/*',
         'src/shared/schemas/*',
         'src/database/domains.ts',
@@ -169,8 +169,8 @@ export const template = createTemplate(({ captures }) => {
     body && 'bodySchema',
     params && 'paramsSchema',
   ].filter(Boolean);
-  return `import { reply } from '#src/http/reply.ts';
-import { ${method} } from '#src/shared/methods/${method}.ts';
+  return `import { reply } from '#src/lib/http/reply.ts';
+import { ${method} } from '#src/methods.ts';
 import { TODO } from './queries.ts';
 import { ${schemas.join(', ')} } from './schema.ts';
 

@@ -106,3 +106,39 @@ export type OwnAnswer<Cause> = {
   readonly answers: Answers;
   readonly read: (cause: Cause) => Reply<Answers>;
 };
+
+/**
+ * What an endpoint is declared with, whatever its method; `Asked` is what its handler is given of a request
+ * beside the parameters of its path.
+ */
+export type Declaration<
+  Given,
+  Params extends z.ZodObject & UrlSchema,
+  Statuses extends Answers,
+  Asked extends object = object,
+> = {
+  readonly summary: string;
+  readonly description: string;
+  /** Left out where its path has none. */
+  readonly params?: Params;
+  /** Every status it answers with, each with its body's schema, or null where it has none. */
+  readonly answers: Statuses;
+  readonly handle: (
+    context: Given,
+    asked: Asked & { readonly params: z.output<Params> },
+  ) => Promise<Reply<Statuses>>;
+};
+
+/** What a project has come before every endpoint: `before` answers instead of the handler where it gives a reply. */
+export type Before<Given, Also extends Answers> = {
+  /** The answers `before` may give, which every endpoint then declares beside its own. */
+  readonly also?: Also;
+  readonly before?: (
+    context: Given,
+    request: {
+      readonly url: URL;
+      readonly headers: Request['headers'];
+      readonly path: string;
+    },
+  ) => Promise<Reply<Also> | undefined>;
+};

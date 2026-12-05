@@ -2,8 +2,9 @@
 
 # hono-template — `src/`
 
-`app.ts` composes the API of `routes/`, `shared/` and `http/`. `database/` and `clients/`, the other services
-it asks, are below it, and `bin/`, the programs themselves, above.
+`lib/` is the template's library, which a project uses as it is. Everything else is the project's: `app.ts`
+composes the API of `routes/` and `shared/`, as `lib/http/` serves it; `database/` and `clients/`, the other
+services it asks, are below it, and `bin/`, the programs themselves, above.
 
 The API connects as two roles. A GET has the one that only reads, and any other method the one that may write
 rows; neither may change the schema, which is the migrations' alone, as the role that owns the database.
@@ -25,14 +26,11 @@ the API is given what it stands on, and each handler its context.
     ├─ clients/                  the services the API asks, or keeps a
     │                            connection to
     │
-    ├─ database/                 the database: below all that reads or writes it
-    │  │
-    │  ├─ connect.ts ❗          the connection
+    ├─ database/                 this database: its tables, its domains and the
+    │                            types of its connection
     │  │
     │  ├─ domains.ts             what makes a value of each of the database's
     │  │                         domains
-    │  │
-    │  ├─ migrate.ts ❗          runs the migrations there are
     │  │
     │  ├─ types.gen.ts ❗        the tables, generated
     │  │
@@ -41,7 +39,8 @@ the API is given what it stands on, and each handler its context.
     │
     ├─ envs/                     what the machine sets for each program
     │
-    ├─ http/                     the library that serves endpoints
+    ├─ lib/                      the library: what the template brings, and a
+    │                            project uses as it is
     │
     ├─ routes/                   the endpoints: the folders are the URLs
     │
@@ -49,11 +48,10 @@ the API is given what it stands on, and each handler its context.
     │
     ├─ app.ts ❗                 the API, composed
     │
-    ├─ config.ts ❗              the schema of an environment's settings, and
-    │                            what reads its file
+    ├─ config.ts ❗              the schema of an environment's settings
     │
-    ├─ env.ts ❗                 what reads a program’s environment, and the
-    │                            variable every program has
+    ├─ methods.ts ❗             what an endpoint is declared with, and what
+    │                            comes before every one
     │
     ├─ routes.gen.ts ❗          every endpoint by its path, generated
     │
@@ -69,21 +67,26 @@ the API is given what it stands on, and each handler its context.
 The routes, the library and the database put together, with what is this API's own: its description, and
 the answers the server makes by itself: to parameters or a body that do not read, to a body too large or of
 another type, to a path or a method there is none of, and to something thrown. What every endpoint of a method
-has is in `shared/methods/`. A GET's context has the reader's pool, and the others' the writer's.
+has before it is handled is in `methods.ts`. A GET's context has the reader's pool, and the others' the writer's.
 
-## `config.ts` — the schema of an environment's settings, and what reads its file
+## `config.ts` — the schema of an environment's settings
 
 `configSchema` says every setting that is no secret: a port, a timeout, the size of a pool, how long
 something is kept. Each has its bounds and its `.describe('...')`, as JSON has no comments, and each object
-is a `z.strictObject`, so a misspelt setting is refused. `configOf('local')` reads `configs/local.json` by it.
+is a `z.strictObject`, so a misspelt setting is refused. A program reads `configs/local.json` by it, with
+`configOf` of `lib/settings/`.
 
 A setting is added here and in every file of `configs/`, which the rules read by this schema. A program
 gives each part of the configuration to what needs it; nothing else imports this.
 
-## `env.ts` — what reads a program’s environment, and the variable every program has
+## `methods.ts` — what an endpoint is declared with, and what comes before every one
 
-`envOf(schema, process.env)` reads the environment by the schema of a program, of `envs/`, as the program
-starts. `environmentSchema` is every program's `ENVIRONMENT`, which names the file of `configs/` it runs by.
+`GET`, `POST`, `PUT`, `PATCH` and `DELETE`, made by `methods` of `lib/http/` for this API's context. A route
+imports the one of its folder's name.
+
+As it stands anybody may ask, and write. Who may is checked here: `methods({ also, before })`, where `before`
+is given the context and the request's headers before any handler, and answers instead of it with a reply
+`also` declares, such as a 401, or lets the handler answer by giving nothing.
 
 ## `routes.gen.ts` — every endpoint by its path, generated
 
@@ -102,12 +105,12 @@ handler has each without its `close`. `Config` and `ServeEnv` are what the schem
 
 ### connections — a connection is made by a program, and given
 
-Each path matching `{app,types}.ts` or `{http,routes,shared}/**/*.ts` under
-`src/` must follow this rule.
+Each path matching `{app,methods,types}.ts` or
+`{lib/http,routes,shared}/**/*.ts` under `src/` must follow this rule.
 
 `bin/shared/dependencies.ts` makes what the API stands on, once, of its configuration: the two pools and a
 client of each service. An endpoint asks them by the context its handler is given, so a test gives others.
-Nothing in `routes/`, `shared/` or `http/` calls `fetch` or connects to anything, and each names the few
+Nothing in `routes/`, `shared/` or `lib/http/` calls `fetch` or connects to anything, and each names the few
 packages it may import: one that connects is for `src/clients/`.
 
 ### described — what the API takes and answers is described
@@ -139,18 +142,18 @@ means. Kysely's `...OrThrow` is for a row whose absence is a mistake, said in a 
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-`process.env` and `pino` are used in `bin/` alone. A program reads its environment once, whole, by
-`envOf(schema, process.env)` of `src/env.ts`, with its own schema of `src/envs/`, and makes its logger, and gives everything else what it needs of
+`process.env` is used in `bin/` alone, and `pino` there and in `lib/programs/`, which makes a program's logger. A program reads its environment once, whole, by
+`envOf(schema, process.env)` of `src/lib/settings/env.ts`, with its own schema of `src/envs/`, and makes its logger, and gives everything else what it needs of
 them.
 
 ### schemas — a schema says what it is written as
 
-Each path matching `{clients,http,routes,shared}/**/*.ts` under `src/` must
+Each path matching `{clients,lib/http,routes,shared}/**/*.ts` under `src/` must
 follow this rule.
 
 An exported schema is named `...Schema` and ends in `satisfies JsonSchema`: what it is written as is JSON,
 or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`: what it reads is text.
-Nothing is of `z.coerce`, which reads `0x10` as 16 and an empty text as 0. Both types are of `src/http/types.ts`.
+Nothing is of `z.coerce`, which reads `0x10` as 16 and an empty text as 0. Both types are of `src/lib/http/types.ts`.
 
 An object is a constant of its own, and never written inside another schema: `z.array(itemSchema)`, with
 `const itemSchema = z.object({ ... })` above it. One no other file uses is not exported.
@@ -212,12 +215,13 @@ its name. It may import anything, and exports nothing, as nothing imports it.
 
 ### `[part@camel].ts` — what the programs share
 
-Their log; what the API stands on, made of the environment and the settings, with what closes all of it; and
-how they are stopped.
+What the API stands on, made of the environment and the settings, with what closes all of it. What every
+program does, whatever the project, is in `lib/programs/`.
 
-## `database/` — the database: below all that reads or writes it
+## `database/` — this database: its tables, its domains and the types of its connection
 
-Its types and its domains are anyone's who is given a connection. Only a program of `bin/` connects.
+Its types and its domains are anyone's who is given a connection. Only a program of `bin/` connects, with
+`connect` of `lib/database/`.
 
 ### `domains.ts` — what makes a value of each of the database's domains
 

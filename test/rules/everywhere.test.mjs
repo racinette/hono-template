@@ -43,10 +43,16 @@ test('only a program reads the environment or makes a log', async () => {
 
 test("Kysely's sql is imported in shared/sql/ and by the migrator", async () => {
   const text = "import { sql } from 'kysely';";
-  for (const path of ['src/shared/sql/arrayOf.ts', 'src/database/migrate.ts'])
+  for (const path of [
+    'src/shared/sql/arrayOf.ts',
+    'src/lib/database/migrate.ts',
+  ])
     assert.deepEqual(await saidOf(sql, path, text), []);
   const others = "import { Kysely } from 'kysely';";
-  assert.deepEqual(await saidOf(sql, 'src/database/connect.ts', others), []);
+  assert.deepEqual(
+    await saidOf(sql, 'src/lib/database/connect.ts', others),
+    [],
+  );
   for (const each of [
     text,
     "import { sql as raw } from 'kysely';",
@@ -57,7 +63,7 @@ test("Kysely's sql is imported in shared/sql/ and by the migrator", async () => 
 });
 
 test('a file is imported by its path from src/, and named for what it holds', async () => {
-  const ways = "import '#src/http/page.ts';\nimport './summaryOf.ts';";
+  const ways = "import '#src/lib/http/page.ts';\nimport './summaryOf.ts';";
   assert.deepEqual(await saidOf(written, FILE, ways), []);
   says(
     await saidOf(written, FILE, "import '../queries/orderOf.ts';"),

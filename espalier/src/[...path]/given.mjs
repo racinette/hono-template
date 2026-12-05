@@ -5,8 +5,8 @@ export const targets = ['**/*.ts'];
 export const description =
   'only a program reads the environment or makes a log';
 export const guidance = `
-\`process.env\` and \`pino\` are used in \`bin/\` alone. A program reads its environment once, whole, by
-\`envOf(schema, process.env)\` of \`src/env.ts\`, with its own schema of \`src/envs/\`, and makes its logger, and gives everything else what it needs of
+\`process.env\` is used in \`bin/\` alone, and \`pino\` there and in \`lib/programs/\`, which makes a program's logger. A program reads its environment once, whole, by
+\`envOf(schema, process.env)\` of \`src/lib/settings/env.ts\`, with its own schema of \`src/envs/\`, and makes its logger, and gives everything else what it needs of
 them.
 `;
 
@@ -25,6 +25,15 @@ const isEnvironment = (node) =>
 
 export async function lint(ctx) {
   const file = await sourceOf(ctx);
+  // What every program does is the library's, and reads no environment either.
+  if (ctx.path.startsWith('src/lib/programs/'))
+    return requireNone(
+      ctx,
+      file,
+      isEnvironment,
+      'environment',
+      'A program in src/bin/ reads the environment, and gives what is in it.',
+    );
   if (ctx.path.startsWith('src/bin/'))
     return requireNone(
       ctx,
@@ -37,7 +46,7 @@ export async function lint(ctx) {
           node.parent.arguments[1] === node
         ),
       'environment',
-      'A program reads its environment whole and once: envOf(schema, process.env), of src/env.ts.',
+      'A program reads its environment whole and once: envOf(schema, process.env), of src/lib/settings/env.ts.',
     );
   requireNone(
     ctx,

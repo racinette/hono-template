@@ -106,6 +106,8 @@ after(() => rm(copy, { recursive: true, force: true }));
 const found = async () =>
   (await check({ cwd: copy, base: 'HEAD' }))
     .map((issue) => `${issue.code} ${issue.path}`)
+    // In a project the library is frozen, so what breaks a rule in it is found a second time, as a change.
+    .filter((found) => !found.startsWith('frozen_file_changed src/lib/'))
     .sort();
 
 /** Ways to break a file: its text, or undefined where there was none, made into another or into none. */
@@ -198,9 +200,8 @@ const BROKEN = [
   ['import', FUNCTION, importing('#src/app.ts')],
   ['import', QUERY, importing('hono')],
   ['import', SCHEMA, importing('node:zlib')],
-  ['import', SQL, importing('#src/database/connect.ts')],
-  ['import', 'src/shared/methods/POST.ts', importing('#src/app.ts')],
-  ['one-export', 'src/shared/methods/PUT.ts', adding('export const a = 1;')],
+  ['import', SQL, importing('#src/lib/database/connect.ts')],
+  ['import', 'src/methods.ts', importing('#src/app.ts')],
   // A client.
   ['import', `${CLIENT}/client.ts`, importing('#src/app.ts')],
   ['timeout', `${CLIENT}/client.ts`, putting('', ', { signal }')],
@@ -231,7 +232,7 @@ const BROKEN = [
   [
     'import',
     'src/shared/schemas/stored.ts',
-    importing('#src/database/connect.ts'),
+    importing('#src/lib/database/connect.ts'),
   ],
   [
     'shared-use',
@@ -239,10 +240,15 @@ const BROKEN = [
     adding('export const unused = 1;'),
   ],
   // The library, the database, the API and the programs.
-  ['import', 'src/http/page.ts', importing(`#${FUNCTION}`)],
-  ['unexpected_path', 'src/http/cache/store.ts', adding('')],
-  ['import', 'src/database/connect.ts', importing('#src/http/page.ts')],
-  ['import', 'src/app.ts', importing('#src/database/migrate.ts')],
+  ['import', 'src/lib/http/page.ts', importing(`#${FUNCTION}`)],
+  ['unexpected_path', 'src/lib/http/cache/store.ts', adding('')],
+  [
+    'import',
+    'src/lib/database/connect.ts',
+    importing('#src/database/domains.ts'),
+  ],
+  ['import', 'src/database/domains.ts', importing('#src/lib/http/page.ts')],
+  ['import', 'src/app.ts', importing('#src/lib/database/migrate.ts')],
   ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
   // Every file.
   [
@@ -250,19 +256,23 @@ const BROKEN = [
     `${LIST}/route.ts`,
     adding('const all = ({ db }) => db.transaction().execute(() => TODO(db));'),
   ],
-  ['type-place', 'src/http/reply.ts', adding('export type A = 1;')],
-  ['types-alone', 'src/http/types.ts', adding('export const a = 1;')],
-  ['connection', 'src/http/canonical.ts', adding("fetch('/');")],
+  ['type-place', 'src/lib/http/reply.ts', adding('export type A = 1;')],
+  ['types-alone', 'src/lib/http/types.ts', adding('export const a = 1;')],
+  ['connection', 'src/lib/http/canonical.ts', adding("fetch('/');")],
   [
     'import',
     'src/types.ts',
     adding("import type * as a from './http/types.ts';"),
   ],
-  ['environment', 'src/database/migrate.ts', adding('process.env.URL;')],
+  ['environment', 'src/lib/database/migrate.ts', adding('process.env.URL;')],
   ['environment', 'src/bin/migrate.ts', adding('process.env.URL;')],
-  ['log', 'src/database/connect.ts', importing('pino')],
-  ['sql', 'src/database/connect.ts', adding("import { sql } from 'kysely';")],
-  ['import-path', 'src/http/server.ts', importing('../http/page.ts')],
+  ['log', 'src/lib/database/connect.ts', importing('pino')],
+  [
+    'sql',
+    'src/lib/database/connect.ts',
+    adding("import { sql } from 'kysely';"),
+  ],
+  ['import-path', 'src/lib/http/server.ts', importing('../http/page.ts')],
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
   ['migration-number', 'migrations/9999_late.sql', adding('SELECT 1;')],
