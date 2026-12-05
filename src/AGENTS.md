@@ -129,7 +129,8 @@ or it does not compile. One of a URL's parameters ends in `satisfies UrlSchema`:
 Nothing is of `z.coerce`, which reads `0x10` as 16 and an empty text as 0. Both types are of `src/http/types.ts`.
 
 An object is a constant of its own, and never written inside another schema: `z.array(itemSchema)`, with
-`const itemSchema = z.object({ ... })` above it. One no other file uses is not exported.
+`const itemSchema = z.object({ ... })` above it. One no other file uses is not exported. None is
+changed afterwards by `.strip()`, which makes a strict one drop what it does not know.
 
 ### sql — a query is written with the builder
 

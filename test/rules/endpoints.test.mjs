@@ -79,6 +79,10 @@ test('an exported schema says what it is written as', async () => {
     /^status is a schema: name it statusSchema\.$/,
   );
   says(
+    await ofSchema('const bodySchema = z.strictObject({}).strip();'),
+    /^An object that drops what it does not know is made with z\.object/,
+  );
+  says(
     await ofSchema('const limit = z.coerce.number().int();'),
     /^Say how it is written: a number of a URL is wholeNumber/,
   );
