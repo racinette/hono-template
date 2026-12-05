@@ -51,7 +51,7 @@ try {
       customImports: Object.fromEntries(
         rows.map(({ domain }) => [
           typeOf(domain),
-          `./types.ts#${typeOf(domain)}`,
+          `./types.js#${typeOf(domain)}`,
         ]),
       ),
       outFile: null,

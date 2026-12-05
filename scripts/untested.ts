@@ -34,9 +34,18 @@ const WITHOUT: readonly (readonly [
   [
     'ask a service, and are tested in test/integration/',
     (file) =>
-      /^src\/(bin\/.*|clients\/[^/]+\/client|lib\/database\/connect)\.ts$/.test(
+      /^src\/(bin\/.*|clients\/[^/]+\/client|lib\/database\/(connect|migrate))\.ts$/.test(
         file,
       ),
+  ],
+  [
+    'are of a program as it starts, logs and ends, and are tested in test/integration/',
+    (file) =>
+      /^src\/lib\/programs\/(crashing|log|stopping|tracing)\.ts$/.test(file),
+  ],
+  [
+    'only name what the others act on',
+    (file) => file === 'src/lib/programs/probes.ts',
   ],
 ];
 
