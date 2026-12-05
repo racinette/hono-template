@@ -1,5 +1,6 @@
 import { configSchema } from '../../src/config.ts';
 
+export const abstract = true;
 export const description = 'the settings of an environment';
 
 export async function lint({ read, emit }) {

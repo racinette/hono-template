@@ -6,14 +6,38 @@ A file for each environment the project runs in, named as `ENVIRONMENT` names it
 developer's machine, `test.json` for the tests. Each has every setting `src/config.ts` says, and no other.
 None has a secret or an address: those are the machine's, in its environment variables.
 
+Every environment is declared, `espalier/configs/<environment>.json.mjs`, with a line that says what it is, so
+the environments are read in one place. Which there are is a person's to decide: a new one, as for a
+deployment, is asked for and not added with other work.
+
 ## Project layout
 
     configs/
-    └─ [environment@kebab].json 0+  the settings of an environment
+    ├─ local.json ❗                   a developer’s machine, with the services
+    │                                  of compose.yaml (instance of
+    │                                  [environment@kebab].json)
+    │
+    ├─ test.json ❗                    the tests, where the program listens on
+    │                                  any port that is free (instance of
+    │                                  [environment@kebab].json)
+    │
+    └─ [environment@kebab].json 📋 0+  the settings of an environment
 
-A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+📋 marks an abstract contract: every match must be declared in the espalier, and an undeclared one is reported. ❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[environment@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
+
+## `[environment@kebab].json` — the settings of an environment
+
+Concrete instances, each bound by this contract and by its own section:
+
+### `local.json` — a developer’s machine, with the services of compose.yaml
+
+### `test.json` — the tests, where the program listens on any port that is free
+
+### Adding new instances
+
+Every `[environment@kebab].json` here is declared, and an undeclared one is reported. See `espalier help instances`.
 
 ## Other repository paths
 

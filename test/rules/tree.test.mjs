@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   appendFile,
   cp,
@@ -290,6 +290,11 @@ const BROKEN = [
   ['exact-version', 'package.json', putting('"espalier": "^', '"espalier": "')],
   ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
   ['unexpected_path', 'configs/notes.md', adding('')],
+  [
+    'undeclared_instance',
+    'configs/staging.json',
+    () => readFileSync(path.join(here, 'configs/local.json'), 'utf8'),
+  ],
   ['unexpected_path', 'src/notes.md', adding('')],
 ];
 

@@ -151,6 +151,12 @@ describe('npm run init', () => {
         "export const description = 'notes';\n",
         /locked_directory_changed/,
       ],
+      // An environment is declared, which a person lets.
+      [
+        'espalier/configs/staging.json.mjs',
+        "export const instanceOf = '[environment@kebab].json.mjs';\nexport const description = 'another';\n",
+        /locked_directory_changed/,
+      ],
       ['analysis/checks.mjs', '// Another.\n', /locked_module_changed/],
       ['.githooks/pre-commit', '# Another.\n', /frozen_file_changed/],
       ['scripts/lint.ts', '// Another.\n', /frozen_file_changed/],
