@@ -35,7 +35,7 @@ Nothing of the project is in it, so another API can have it as it is.
     ├─ reply.ts ❗        an answer, typed by what its endpoint declares
     │
     ├─ server.ts ❗       serves the routes: parameters read, answers written,
-    │                     ETag and 304, any origin
+    │                     ETag and 304, the origins that may ask
     │
     ├─ types.ts ❗        what an endpoint declares, and JsonSchema and
     │                     UrlSchema, which every schema satisfies

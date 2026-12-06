@@ -81,9 +81,11 @@ const serving = <Given extends object = object>(
   routes: Routes<Given>,
   proxies = 0,
   given = {} as Given,
+  origins?: readonly string[],
 ) =>
   server({
     proxies,
+    ...(origins && { origins }),
     info: { title: 'Odd', version: '1', description: '' },
     routes,
     given,
@@ -687,6 +689,39 @@ describe('a request to an endpoint behind middlewares', () => {
     };
     assert.ok(!('security' in (described.paths['/api/open']?.get ?? {})));
     assert.equal(described.components?.securitySchemes, undefined);
+  });
+
+  test('is of a page of an origin that may ask, which may send what a middleware knows a caller by, and of no other', async () => {
+    const { GET: behind } = methods<object>().through(named);
+    const app = serving(
+      {
+        '/api/behind': {
+          GET: behind({
+            ...said,
+            answers: { 204: null },
+            handle: () => Promise.resolve(reply(204, null)),
+          }),
+        },
+      },
+      0,
+      {},
+      ['https://app.example.com'],
+    );
+    const from = async (origin: string) => {
+      const { headers } = await app.request('/api/behind', {
+        method: 'OPTIONS',
+        headers: { Origin: origin },
+      });
+      return [
+        headers.get('access-control-allow-origin'),
+        headers.get('access-control-allow-headers'),
+      ];
+    };
+    assert.deepEqual(await from('https://app.example.com'), [
+      'https://app.example.com',
+      'Content-Type,X-Request-Id,who',
+    ]);
+    assert.equal((await from('https://other.example.com'))[0], null);
   });
 
   test('is not served where two middlewares have one name for how a caller says who they are', () => {

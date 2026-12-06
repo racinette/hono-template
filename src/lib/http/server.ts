@@ -65,6 +65,11 @@ export function server<Given extends object>(options: {
    * the API is asked directly, which is so where this is left out.
    */
   readonly proxies?: number;
+  /**
+   * The origins whose pages may ask the API, or `*` for those of any, which is so where this is left out: right
+   * only while no cookie says who asks, as a page of any site could then ask in the name of whoever looks at it.
+   */
+  readonly origins?: '*' | readonly string[];
   /** The API's own headers, which a page of another origin may read and a 304 keeps. */
   readonly headers: readonly string[];
   /** Told of each request once it is answered, as a program that measures them would be. */
@@ -102,14 +107,27 @@ export function server<Given extends object>(options: {
       log.info({ method, route, path, status, ms }, 'answered');
     options.answered?.({ method, route, status, ms });
   });
-  // Any origin may ask, which is right only while no cookie says who does: then a page of any site could
-  // ask in the name of whoever looks at it.
+  const endpoints = Object.values(routes).flatMap(
+    (verbs) => Object.values(verbs) as AnyEndpoint<Method, Given>[],
+  );
+  // The headers a caller says who they are by, as the middlewares say: a page of another origin may send them.
+  const saying = endpoints
+    .flatMap(({ through = [] }) => through)
+    .flatMap(({ security = {} }) => Object.values(security))
+    .flatMap((scheme) =>
+      scheme.type === 'http'
+        ? ['Authorization']
+        : scheme.in === 'header'
+          ? [scheme.name]
+          : [],
+    );
+  const { origins = '*' } = options;
   app.use(
     '/api/*',
     cors({
-      origin: '*',
+      origin: origins === '*' ? '*' : [...origins],
       allowMethods: [...new Set(Object.values(routes).flatMap(Object.keys))],
-      allowHeaders: ['Content-Type', REQUEST_ID],
+      allowHeaders: [...new Set(['Content-Type', REQUEST_ID, ...saying])],
       exposeHeaders: [...options.headers, 'ETag', REQUEST_ID],
     }),
   );

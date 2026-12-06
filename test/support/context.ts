@@ -91,6 +91,7 @@ export async function context<Added extends object = object>(
     db,
     mostBodyBytes: 100_000,
     proxies: 0,
+    origins: '*',
   } as unknown as Dependencies;
   return { context: given, dependencies, db, logged };
 }

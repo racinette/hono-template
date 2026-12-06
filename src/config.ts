@@ -25,6 +25,21 @@ const httpSchema = z
       .describe(
         'How many proxies are in front of the API, each of which says in X-Forwarded-For where it was asked from: 0 where it is asked directly. It is what a middleware knows a caller by, so one too many lets a caller say any address.',
       ),
+    origins: z
+      .union([
+        z.literal('*'),
+        z
+          .array(
+            z.string().refine((url) => URL.parse(url)?.origin === url, {
+              error:
+                'An origin is a scheme, a host and a port where it has one, and nothing after.',
+            }),
+          )
+          .readonly(),
+      ])
+      .describe(
+        'The origins whose pages may ask the API, each as a browser says it, https://app.example.com, or "*" for those of any: right only while no cookie says who asks.',
+      ),
   })
   .readonly()
   .describe('How the API is served.');

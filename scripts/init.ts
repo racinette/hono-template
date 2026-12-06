@@ -309,7 +309,7 @@ An HTTP API with Hono, Zod and Kysely over PostgreSQL. What belongs where is in 
 generated from \`espalier/\` and checked.
 
 **Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a middleware of
-\`src/middlewares/\` checks who may, which \`src/methods.ts\` puts the endpoints behind. Pages of any origin may ask it, which is right only while no cookie identifies anybody.
+\`src/middlewares/\` checks who may, which \`src/methods.ts\` puts the endpoints behind. Pages of any origin may ask it, \`http.origins\` of the configuration, which is right only while no cookie identifies anybody.
 
 It needs the Node \`.nvmrc\` says, and Docker for the database.
 

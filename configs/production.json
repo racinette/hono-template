@@ -4,7 +4,8 @@
     "host": "0.0.0.0",
     "port": 8797,
     "mostBodyBytes": 100000,
-    "proxies": 0
+    "proxies": 0,
+    "origins": "*"
   },
   "metrics": { "host": "0.0.0.0", "port": 9464 },
   "database": { "pool": 20, "silenceMs": 15000 },

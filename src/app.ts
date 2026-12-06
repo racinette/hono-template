@@ -22,7 +22,7 @@ export function api(
   /** The project's own, where this is left out: a test may have others. */
   routes: Routes<Context> = own,
 ): OpenAPIHono {
-  const { mostBodyBytes, proxies, answered, ...given } = dependencies;
+  const { mostBodyBytes, proxies, origins, answered, ...given } = dependencies;
   return server({
     info: {
       title: 'hono-template',
@@ -33,6 +33,7 @@ export function api(
     given,
     mostBytes: mostBodyBytes,
     proxies,
+    origins,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>
       reply(
         400,

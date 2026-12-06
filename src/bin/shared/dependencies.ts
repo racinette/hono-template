@@ -61,6 +61,7 @@ export function dependenciesOf(
       },
       mostBodyBytes: http.mostBodyBytes,
       proxies: http.proxies,
+      origins: http.origins,
       ...clients,
     },
     close: () =>

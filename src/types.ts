@@ -36,4 +36,6 @@ export type Dependencies = Context & {
   readonly mostBodyBytes: number;
   /** How many proxies are in front, which say where a request was asked from. */
   readonly proxies: number;
+  /** The origins whose pages may ask, or `*` for those of any. */
+  readonly origins: '*' | readonly string[];
 };
