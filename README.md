@@ -222,6 +222,37 @@ however it must, and a handler has `{ output }`, as the schema reads it, or `{ e
 store of files is one too. `src/clients/AGENTS.md` says where its settings go. Every client has a
 `close`, which the program calls as it stops. The API starts without the service, and an endpoint that asks it declares what it answers while the service is away or wrong.
 
+## A schema that is another project's
+
+The API asks PostgreSQL by Kysely, and that is all it assumes of the database: who writes the migrations, and
+what runs them, may be another project of the same repository, with a tool of its own. `database.config.ts`
+says where the schema comes from:
+
+```ts
+export default {
+  // The files, in the order of their names, without those of the way down.
+  migrations: ['../../packages/db/migrations/*.sql', '!**/*.down.sql'],
+  // What of a file is run, where it has the way down too.
+  up: (text) => text.split('-- migrate:down')[0] ?? '',
+  // What PostgreSQL in the process of a unit test cannot run, and nothing depends on.
+  statement: ({ ast }, engine) =>
+    engine === 'pglite' && 'GrantStmt' in ast ? [] : undefined,
+  // What the API has types for, and so may name in a query.
+  tables: ['public.films', 'billing.*'],
+} satisfies Source;
+```
+
+The tests give an empty database all of it, every table, constraint and trigger, whatever `tables` names:
+the unit tests in their own process, and the integration tests on the server of `compose.yaml`. `tables`
+says only what `npm run db:types` writes types for, so a table the API does not name there does not compile
+in a query. `statement` is given each statement as PostgreSQL's own parser reads it, and the engine it is to
+run on; one it leaves alone is run as it is written. It is for a grant to a role that is not there, or an
+extension nothing uses, and never for a table: a schema with less is another database than the one deployed.
+
+With migrations of another project, what runs this template's own is that project's no more: `src/bin/migrate.ts`,
+`src/envs/migrate.ts`, `envs/migrate.env.example`, the migrations' step of `docker/Dockerfile` and `migrations/`
+with its rule, `espalier/migrations/`.
+
 ## The example
 
 A cinema, under `/api/films`. Each pattern is in it once:

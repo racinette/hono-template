@@ -74,7 +74,8 @@ describe('the image', { timeout: 300_000 }, () => {
       IMAGE,
       '.',
     );
-    database = await testDatabase();
+    // With nothing in it: the image's migrations make what the image's API asks.
+    database = await testDatabase({ empty: true });
     const published = new URL(database.url).port;
     const [server] = done('ps', '--quiet', '--filter', `publish=${published}`)
       .split('\n')
@@ -99,12 +100,15 @@ describe('the image', { timeout: 300_000 }, () => {
     await database.drop();
   });
 
-  test('runs the migrations, which the database has already', () => {
-    const said = done(
-      ...run({ DATABASE_URL: database.url }, '--rm', IMAGE),
-      'dist/bin/migrate.js',
-    );
-    assert.match(said, /The database is at the latest migration\./);
+  test('runs the migrations, and once more changes nothing', () => {
+    const migrating = () =>
+      done(
+        ...run({ DATABASE_URL: database.url }, '--rm', IMAGE),
+        'dist/bin/migrate.js',
+      );
+    // Where there is a migration: a project that has none yet is at the latest from the first.
+    assert.match(migrating(), /Migrated\.|at the latest migration\./);
+    assert.match(migrating(), /The database is at the latest migration\./);
   });
 
   test('serves the API as another user than root, and ends when it is told to stop', async () => {

@@ -5,7 +5,7 @@
  */
 import { after } from 'node:test';
 import type { Database } from '../../src/database/types.js';
-import { migrations, start } from './inProcess.js';
+import { migrated, start } from './inProcess.js';
 
 let started: ReturnType<typeof start> | undefined;
 
@@ -18,8 +18,6 @@ after(async () => {
 export async function emptyDatabase(): Promise<Database> {
   started ??= start();
   const { pglite, db } = await started;
-  await pglite.exec(
-    `DROP SCHEMA public CASCADE; CREATE SCHEMA public;\n${migrations()}`,
-  );
+  await migrated(pglite);
   return db;
 }

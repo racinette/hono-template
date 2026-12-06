@@ -75,6 +75,7 @@
     "eslint": "10.12.0",
     "espalier": "0.12.0",
     "kysely-codegen": "0.20.0",
+    "pgsql-parser": "18.4.9",
     "prettier": "3.9.10",
     "tsx": "4.23.15",
     "typescript": "5.9.3",

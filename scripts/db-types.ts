@@ -1,5 +1,5 @@
 /**
- * Generates src/database/types.gen.ts, the database's types for Kysely, from the migrations: they are run on
+ * Generates src/database/types.gen.ts, the database's types for Kysely, of the tables `database.config.ts` names, from the migrations it names: they are run on
  * a PostgreSQL in this process, PGlite, of the version compose.yaml has, which kysely-codegen then reads. A column of a domain has the type
  * src/database/types.ts exports under the domain's name in Pascal case, and a bigint is a `bigint`,
  * as src/lib/database/connect.ts reads it. With `--check` it writes nothing and fails when the committed
@@ -7,6 +7,7 @@
  */
 import { sql } from 'kysely';
 import { generate, getDialect } from 'kysely-codegen';
+import source from '../database.config.js';
 import { migratedDatabase } from '../test/support/inProcess.js';
 import { generated } from './generated.js';
 
@@ -18,12 +19,12 @@ try {
     nullable: boolean;
     defaulted: boolean;
   }>`
-    SELECT table_name || '.' || column_name AS "column", domain_name AS domain,
+    SELECT CASE table_schema WHEN 'public' THEN '' ELSE table_schema || '.' END
+        || table_name || '.' || column_name AS "column", domain_name AS domain,
       is_nullable = 'YES' AS nullable, column_default IS NOT NULL AS defaulted
     FROM information_schema.columns
-    WHERE table_schema = 'public' AND domain_name IS NOT NULL`.execute(
-    database.db,
-  );
+    WHERE table_schema NOT LIKE 'pg\_%' AND table_schema <> 'information_schema'
+      AND domain_name IS NOT NULL`.execute(database.db);
   const typeOf = (domain: string): string =>
     domain.replace(/(?:^|_)(\w)/g, (_, letter: string) => letter.toUpperCase());
   const columns = rows.map(({ column, domain, nullable, defaulted }) => {
@@ -35,7 +36,11 @@ try {
     db: database.db,
     dialect: getDialect('postgres'),
     defaultSchemas: ['public'],
-    includePattern: 'public.*',
+    // The tables `database.config.ts` names, and no other: what the API may name in a query.
+    includePattern:
+      source.tables.length === 1
+        ? (source.tables[0] ?? '')
+        : `{${source.tables.join(',')}}`,
     excludePattern: 'public.kysely_*',
     typeMapping: { int8: 'bigint' },
     overrides: { columns: Object.fromEntries(columns) },

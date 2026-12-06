@@ -1,12 +1,13 @@
 /**
- * A database of its own for a test, on the server of compose.yaml (`npm run db:up`): migrated, and
- * dropped afterwards.
+ * A database of its own for a test, on the server of compose.yaml (`npm run db:up`): with the schema
+ * `database.config.ts` says, all of it, and dropped afterwards.
  */
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { logger } from '../../src/lib/programs/log.js';
 import { connect } from '../../src/lib/database/connect.js';
-import { migrate } from '../../src/lib/database/migrate.js';
+import source from '../../database.config.js';
+import { schemaOf } from '../../scripts/schema.js';
 import type { DB } from '../../src/database/types.gen.js';
 import type { Database } from '../../src/database/types.js';
 
@@ -32,7 +33,10 @@ async function asAdmin(url: string, text: string): Promise<pg.QueryResult> {
   }
 }
 
-export async function testDatabase(): Promise<TestDatabase> {
+/** With the schema as `database.config.ts` has it; or with nothing, for a test of what makes it. */
+export async function testDatabase({
+  empty = false,
+}: { readonly empty?: boolean } = {}): Promise<TestDatabase> {
   const name = `test_${randomBytes(6).toString('hex')}`;
   await asAdmin(ADMIN_URL, `CREATE DATABASE ${name}`);
   const there = new URL(ADMIN_URL);
@@ -44,7 +48,7 @@ export async function testDatabase(): Promise<TestDatabase> {
     await asAdmin(ADMIN_URL, `DROP DATABASE ${name} WITH (FORCE)`);
   };
   try {
-    await migrate(db);
+    if (!empty) await asAdmin(url, await schemaOf(source, 'postgres'));
   } catch (error) {
     await drop();
     throw error;

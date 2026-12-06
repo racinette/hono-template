@@ -7,14 +7,15 @@
  * transaction for ever here, and on a pool it asks by another connection, which sees nothing the transaction
  * wrote.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { Kysely, PGliteDialect } from 'kysely';
 import type { Dialect, DialectAdapter, Driver } from 'kysely';
 import type { DB } from '../../src/database/types.gen.js';
 import type { Database } from '../../src/database/types.js';
-import { MIGRATIONS } from '../../src/lib/database/migrate.js';
+import source from '../../database.config.js';
+import { schemaOf } from '../../scripts/schema.js';
 
 const INT8 = 20;
 
@@ -102,13 +103,23 @@ export async function start(): Promise<{
   };
 }
 
-/** Every migration as one text, in the order of the files' names. */
-export const migrations = (): string =>
-  readdirSync(MIGRATIONS)
-    .filter((name) => name.endsWith('.sql'))
-    .sort()
-    .map((name) => readFileSync(path.join(MIGRATIONS, name), 'utf8'))
-    .join('\n');
+let read: Promise<string> | undefined;
+
+/** The schema as `database.config.ts` has it for this engine, read once. */
+export const schema = (): Promise<string> =>
+  (read ??= schemaOf(source, 'pglite'));
+
+/** Takes out all there is, and gives the database the schema anew. */
+export async function migrated(pglite: PGlite): Promise<void> {
+  await pglite.exec(`
+    DO $$ DECLARE name text; BEGIN
+      FOR name IN SELECT nspname FROM pg_namespace
+        WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'
+      LOOP EXECUTE format('DROP SCHEMA %I CASCADE', name); END LOOP;
+    END $$;
+    CREATE SCHEMA public;
+    ${await schema()}`);
+}
 
 /**
  * A database of its own with every migration run, for what is no test and reads what the migrations make:
@@ -119,6 +130,6 @@ export async function migratedDatabase(): Promise<{
   readonly close: () => Promise<void>;
 }> {
   const { pglite, db } = await start();
-  await pglite.exec(migrations());
+  await migrated(pglite);
   return { db, close: () => pglite.close() };
 }

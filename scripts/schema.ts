@@ -1,0 +1,108 @@
+/**
+ * How an empty database comes to have the schema, for what is no deployment: the tests, and `npm run db:types`.
+ * `database.config.ts` says where the migrations are and what of them is run; this reads them as it says, and
+ * gives the SQL. What runs the migrations on a database that is kept is no part of this.
+ */
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { deparse, parse } from 'pgsql-parser';
+
+/** What the SQL is run on: PostgreSQL in the process of a test, or the server of compose.yaml. */
+export type Engine = 'pglite' | 'postgres';
+
+type Parsed = NonNullable<Awaited<ReturnType<typeof parse>>['stmts']>[number];
+/** A statement as PostgreSQL’s own parser reads it: `{ GrantStmt: { ... } }`. */
+export type Ast = NonNullable<Parsed['stmt']>;
+
+/** A statement of a migration: as it is written, as it is parsed, and the file it is of. */
+export type Statement = {
+  readonly sql: string;
+  readonly ast: Ast;
+  readonly file: string;
+};
+
+/** Where the schema comes from, and what the API has of it: `database.config.ts`. */
+export type Source = {
+  /**
+   * The files of the migrations, as globs from the project’s folder, run in the order of their names; one that
+   * begins with `!` leaves out what it matches, as the way down where that is a file of its own.
+   */
+  readonly migrations: readonly string[];
+  /** What of a file is run, where it has more than the way up: the text before the mark of the way down. */
+  readonly up?: (text: string, file: string) => string;
+  /**
+   * Called with each statement, for what an engine cannot run and nothing depends on, as a grant to a role
+   * that is not there: undefined runs it as it is written, an empty list leaves it out, and a list of
+   * statements runs those in its place. Every table, constraint and trigger stays: a schema with less is
+   * another database than the one that is deployed.
+   */
+  readonly statement?: (
+    statement: Statement,
+    engine: Engine,
+  ) => readonly Ast[] | undefined;
+  /** The tables the API has types for, `schema.table`, with `*` for any: what it may name in a query. */
+  readonly tables: readonly string[];
+};
+
+const PROJECT = path.resolve(import.meta.dirname, '..');
+
+/** The files of the migrations, in the order of their names. */
+export function filesOf(source: Source, root = PROJECT): readonly string[] {
+  const [out, those] = [true, false].map((left) =>
+    source.migrations
+      .filter((glob) => glob.startsWith('!') === left)
+      .map((glob) => (left ? glob.slice(1) : glob)),
+  ) as [string[], string[]];
+  const left = new Set(
+    globSync(out, { cwd: root }).map((file) => path.resolve(root, file)),
+  );
+  return globSync(those, { cwd: root })
+    .map((file) => path.resolve(root, file))
+    .filter((file) => !left.has(file))
+    .sort((one, other) => {
+      const [a, b] = [path.basename(one), path.basename(other)];
+      return a < b ? -1 : a > b ? 1 : one < other ? -1 : 1;
+    });
+}
+
+/** A file’s statements as the source would have them run on an engine. */
+async function filtered(
+  text: string,
+  file: string,
+  engine: Engine,
+  statement: NonNullable<Source['statement']>,
+): Promise<string> {
+  const bytes = Buffer.from(text);
+  const run: string[] = [];
+  for (const each of (await parse(text)).stmts ?? []) {
+    if (each.stmt === undefined) continue;
+    const from = each.stmt_location ?? 0;
+    const to = each.stmt_len ? from + each.stmt_len : bytes.length;
+    const sql = bytes.subarray(from, to).toString().trim();
+    const instead = statement({ sql, ast: each.stmt, file }, engine);
+    // One that is left as it is runs as it is written, so nothing of it is read and written again.
+    if (instead === undefined) run.push(sql);
+    else for (const ast of instead) run.push(await deparse(ast));
+  }
+  return run.map((sql) => `${sql.replace(/;\s*$/, '')};\n`).join('');
+}
+
+/** The SQL that gives an empty database the schema, on an engine: none where there is no migration yet. */
+export async function schemaOf(
+  source: Source,
+  engine: Engine,
+  root = PROJECT,
+): Promise<string> {
+  const files = filesOf(source, root);
+  const texts: string[] = [];
+  for (const file of files) {
+    const all = readFileSync(file, 'utf8');
+    const up = source.up ? source.up(all, file) : all;
+    texts.push(
+      source.statement
+        ? await filtered(up, file, engine, source.statement)
+        : up,
+    );
+  }
+  return texts.join('\n');
+}

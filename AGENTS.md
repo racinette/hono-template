@@ -144,6 +144,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ├─ compose.yaml ❗                      the database for development and
     │                                       tests
     │
+    ├─ database.config.ts ❗                where the schema comes from, and
+    │                                       what of it the API has types for
+    │
     ├─ eslint.config.js ❗                  ESLint's rules: types and the
     │                                       language
     │
@@ -181,6 +184,13 @@ The image of `db` says its PostgreSQL to the minor version, `postgres:18.7-alpin
 tests run on, in their own process: that of the `@electric-sql/pglite` of `package.json`. So the two change
 together, a newer image with the PGlite that has its PostgreSQL. The rule knows which has which for the versions
 it lists; one it does not know is added to the list, with what `SELECT version()` says on it.
+
+## `database.config.ts` — where the schema comes from, and what of it the API has types for
+
+The migrations by their files, as globs, which may be another project's: what the tests give an empty
+PostgreSQL, all of it, and what `npm run db:types` reads. `tables` names the tables the API has types for,
+and so may name in a query; `up` and `statement` say what of a file, and of its statements, is run, for
+migrations of another tool's making. `scripts/schema.ts` reads it.
 
 ## `eslint.config.js` — ESLint's rules: types and the language
 
