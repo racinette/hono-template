@@ -66,6 +66,7 @@ test('verify runs every check and test, what needs no database through check, an
     'typecheck',
     'routes:check',
     'openapi:check',
+    'db:types:check',
     'guidance:check',
     'fmt:check',
     'test',
@@ -87,7 +88,7 @@ test('verify runs every check and test, what needs no database through check, an
       ),
     );
   }
-  for (const name of ['db:types:check', 'test:integration'])
+  for (const name of ['test:integration'])
     says(
       await said(({ scripts }) => {
         scripts.verify = without(scripts.verify, name);

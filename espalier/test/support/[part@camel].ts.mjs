@@ -5,7 +5,8 @@ export const guidance = `
 It makes and reads; what is asserted is the test's, so it declares no test and imports no \`assert\`. What every
 endpoint has is tested by endpoints of the tests' own, \`things.ts\`, whatever the project's are.
 
-\`context.ts\` and \`pglite.ts\` are what a unit test stands on, and need no service. \`database.ts\`, \`api.ts\`,
+\`context.ts\` and \`pglite.ts\` are what a unit test stands on, and need no service: PostgreSQL in the test's
+own process, \`inProcess.ts\`, which \`npm run db:types\` reads too. \`database.ts\`, \`api.ts\`,
 \`dependencies.ts\` and \`proxy.ts\` are an integration test's: a database of its own on the server of
 \`compose.yaml\`, the API over it, and a way to take a service away.
 `;

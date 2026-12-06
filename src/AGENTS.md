@@ -239,7 +239,9 @@ column would. It is there once there is a domain.
 
 ### `types.gen.ts` — the tables, generated
 
-Written by `npm run db:types` from the migrations, after one is added.
+Written by `npm run db:types` from the migrations, after one is added: they are run on a PostgreSQL in the
+script's own process, that of the unit tests, so it needs no service, and `npm run check` says where the
+file is not what the migrations make.
 
 ### `types.ts` — the connection's types, and a type for each domain of the database
 

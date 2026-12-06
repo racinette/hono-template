@@ -17,7 +17,7 @@ const runs = (scripts, name) =>
 
 const CHECKS = /^(lint|typecheck|test)(:|$)|:check$/;
 // These ask the database.
-const OF_THE_DATABASE = ['db:types:check', 'test:integration', 'test:init'];
+const OF_THE_DATABASE = ['test:integration', 'test:init'];
 
 export async function lint({ read, emit }) {
   const { scripts, imports, dependencies, devDependencies } = JSON.parse(
