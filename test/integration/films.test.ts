@@ -7,7 +7,7 @@ import { answerSchema as filmSchema } from '../../src/routes/api/films/[film]/GE
 import { answerSchema as screeningsSchema } from '../../src/routes/api/films/[film]/screenings/GET/schema.js';
 import { answerSchema as filmsSchema } from '../../src/routes/api/films/GET/schema.js';
 import { apiDatabase } from '../support/api.js';
-import { example } from '../support/dependencies.js';
+import { keyHash } from '../../src/shared/functions/keyHash.js';
 import type { ApiDatabase } from '../support/api.js';
 import type { Cache, KeptRating } from '../../src/clients/cache/types.js';
 import type { Reviews } from '../../src/clients/reviews/types.js';
@@ -16,7 +16,7 @@ const METROPOLIS = slug('metropolis');
 const SOLARIS = slug('solaris');
 const REMAKE = slug('solaris-2002');
 const HOUR_MS = 3_600_000;
-const [, KEY = ''] = (example.API_KEYS ?? '').split(':');
+const KEY = 'the-key-of-ann';
 const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 
 describe('the films', () => {
@@ -44,12 +44,20 @@ describe('the films', () => {
       return Promise.resolve(cacheAway ? away : { output: rating });
     },
     leftFor: () => Promise.resolve(cacheAway ? away : { output: left }),
+    // Whose a key is, is never kept here: the database is asked each time.
+    callerOf: () => Promise.resolve(cacheAway ? away : { output: null }),
+    keepCaller: (_, caller) =>
+      Promise.resolve(cacheAway ? away : { output: caller }),
   };
   const tonight = hence(5);
   const tomorrow = hence(29);
   before(async () => {
     world = await apiDatabase({ cache, reviews });
     const { db } = world.database;
+    await db
+      .insertInto('api_keys')
+      .values({ hash: keyHash(KEY), caller: 'ann' })
+      .execute();
     await db
       .insertInto('films')
       .values([
@@ -196,7 +204,7 @@ describe('the films', () => {
     assert.deepEqual(await refused('/no_film'), [400, 'badRequest']);
   });
 
-  /** Asks as one who may write, by the key the example of the environment has. */
+  /** Asks as one who may write, by a key the table has. */
   const write = (method: string, path: string, body?: unknown) =>
     world.ask(method, path, body, { Authorization: `Bearer ${KEY}` });
 

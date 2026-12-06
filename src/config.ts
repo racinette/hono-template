@@ -88,6 +88,13 @@ const cacheSchema = z
       .int()
       .positive()
       .describe('How many requests are answered from one address in a minute.'),
+    callerSeconds: z
+      .number()
+      .int()
+      .positive()
+      .describe(
+        'How long whose a key is is kept, and so how long a key that is taken back still lets its caller on.',
+      ),
   })
   .readonly()
   .describe('How the cache is asked.');

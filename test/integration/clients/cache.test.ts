@@ -25,6 +25,7 @@ function made(t: TestContext, settings: Partial<Parameters<typeof cache>[0]>) {
     timeoutMs: 300,
     keptSeconds: 300,
     asksPerMinute: 3,
+    callerSeconds: 300,
     ...settings,
   });
   t.after(() => own.close());
@@ -71,6 +72,16 @@ describe('the cache', { timeout: 30_000 }, () => {
       [1, 0, -1],
     );
     assert.equal(await left(other), 1);
+  });
+
+  test('keeps whose a key is, by its hash, for as long as it is set to', async (t) => {
+    const own = made(t, { callerSeconds: 1 });
+    const hash = film();
+    assert.deepEqual(await own.callerOf(hash), { output: null });
+    assert.deepEqual(await own.keepCaller(hash, 'ann'), { output: 'ann' });
+    assert.deepEqual(await own.callerOf(hash), { output: 'ann' });
+    await setTimeout(1100);
+    assert.deepEqual(await own.callerOf(hash), { output: null });
   });
 
   test('gives an error for what is kept and is not what it keeps', async (t) => {
@@ -141,6 +152,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       timeoutMs: 300,
       keptSeconds: 300,
       asksPerMinute: 3,
+      callerSeconds: 300,
     });
     const started = performance.now();
     assert.ok('error' in (await own.ratingOf(film())));
@@ -153,6 +165,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       timeoutMs: 300,
       keptSeconds: 300,
       asksPerMinute: 3,
+      callerSeconds: 300,
     }).close();
   });
 });

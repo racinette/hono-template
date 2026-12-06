@@ -27,16 +27,13 @@ describe('GET /api/films/{film}/rating', () => {
   /** A cache that keeps what it is given, or is away. */
   let kept: Map<string, KeptRating>;
   let cacheAway: boolean;
-  /** How many more requests the cache says anybody may make. */
-  const left = 100;
-  const cache: Omit<Cache, 'close'> = {
+  const cache: Pick<Cache, 'ratingOf' | 'keepRating'> = {
     ratingOf: (film) =>
       Promise.resolve(cacheAway ? away : { output: kept.get(film) ?? null }),
     keepRating: (film, rating) => {
       if (!cacheAway) kept.set(film, rating);
       return Promise.resolve(cacheAway ? away : { output: rating });
     },
-    leftFor: () => Promise.resolve(cacheAway ? away : { output: left }),
   };
   let given: Given;
   beforeEach(async () => {

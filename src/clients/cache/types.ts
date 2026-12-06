@@ -18,6 +18,10 @@ export type Cache = {
    * this minute: less than none where this one was too many.
    */
   readonly leftFor: ClientMethod<[who: string], number>;
+  /** Whose the key of a hash is, null where that is not kept, or no longer. */
+  readonly callerOf: ClientMethod<[hash: string], string | null>;
+  /** Keeps whose the key of a hash is, for as long as the client is set to. */
+  readonly keepCaller: ClientMethod<[hash: string, caller: string], string>;
   /** Ends the connection, where one was opened. */
   readonly close: () => Promise<void>;
 };

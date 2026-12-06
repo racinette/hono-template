@@ -1,7 +1,8 @@
 /**
  * What a handler or a middleware is given, for a unit test: the database of `pglite.ts`, a log that keeps its lines, and the
- * clients the test has of its own. A client it has none of fails where the handler asks it, so no endpoint
- * asks a service its test does not know of.
+ * clients the test has of its own, each with the methods the test says. A client it has none of fails where
+ * the handler asks it, and so does a method the test left out, so no endpoint asks of a service what its test
+ * does not know of.
  */
 import { pino } from 'pino';
 import type { Database, Reader, Writer } from '../../src/database/types.js';
@@ -41,21 +42,39 @@ const none = (name: string): object =>
     },
   );
 
-/** What is given, and for any other name a client that is not there. */
+/** What is given, and for any other name what is not there: a client, or a method of one. */
 const withClients = <Given extends object>(given: Given): Given =>
   new Proxy(given, {
-    get: (target, name, receiver) =>
-      typeof name === 'symbol' || name in target
-        ? (Reflect.get(target, name, receiver) as unknown)
-        : none(name),
+    get: (target, name, receiver) => {
+      if (typeof name === 'symbol') return Reflect.get(target, name, receiver);
+      if (!(name in target)) return none(name);
+      const own = Reflect.get(target, name, receiver) as unknown;
+      // A client is a plain object of the test's: the database and the log are of classes.
+      return typeof own === 'object' &&
+        own !== null &&
+        Object.getPrototypeOf(own) === Object.prototype
+        ? new Proxy(own, {
+            get: (client, method, self) =>
+              typeof method === 'symbol' || method in client
+                ? (Reflect.get(client, method, self) as unknown)
+                : (Reflect.get(none(name), method) as unknown),
+          })
+        : own;
+    },
   });
 
+/** What a test says of the context: of each part, what the handler asks of it. */
+type Own = {
+  readonly [Name in keyof Context<Reader>]?: Partial<Context<Reader>[Name]>;
+};
+
 /**
- * With the database migrated and empty; `own` are the clients the handler may ask, each by its name, and what
+ * With the database migrated and empty; `own` are the clients the handler may ask, each by its name, with
+ * the methods it may ask of it, and what
  * the middlewares it is behind add to its context, which here is the test's to say: `context({ user: ANN })`.
  */
 export async function context<Added extends object = object>(
-  own: Partial<Context<Reader>> & Added = {} as Added,
+  own: Own & Added = {} as Added,
 ): Promise<Given<Added>> {
   const db = await emptyDatabase();
   const logged: Line[] = [];

@@ -412,7 +412,7 @@ the version `compose.yaml` has, migrated and empty for each test that asks. It i
 at once and a database that goes away are an integration test's.
 
 An endpoint's test calls its handler, `route.handle(context, request)`, with what `test/support/context.ts`
-makes: `context()` gives the database, a log that keeps its lines and the clients the test passes it, each any
+makes: `context()` gives the database, a log that keeps its lines and the clients the test passes it, with the methods its handler asks, each any
 object of the client's type, and `asked({ params, body })` a request as it was read. The handler is typed by
 its endpoint: what it is given as its schemas read it, and its answer as one of its statuses, with that status's
 body, so a test reads the body without a cast once it has asserted the status. A client the test passes

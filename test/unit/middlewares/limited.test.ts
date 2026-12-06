@@ -20,8 +20,6 @@ describe('what counts requests', () => {
           counted.push(who);
           return Promise.resolve(said);
         },
-        ratingOf: () => Promise.resolve({ output: null }),
-        keepRating: (_, kept) => Promise.resolve({ output: kept }),
       },
     });
   });

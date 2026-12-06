@@ -1,6 +1,6 @@
 import { createClient } from 'redis';
 import { method } from '#src/lib/clients/method.js';
-import { keptRatingSchema, leftSchema } from './schema.js';
+import { callerSchema, keptRatingSchema, leftSchema } from './schema.js';
 import type { Cache } from './types.js';
 
 /**
@@ -12,11 +12,13 @@ export const cache = ({
   timeoutMs,
   keptSeconds,
   asksPerMinute,
+  callerSeconds,
 }: {
   readonly url: string;
   readonly timeoutMs: number;
   readonly keptSeconds: number;
   readonly asksPerMinute: number;
+  readonly callerSeconds: number;
 }): Cache => {
   const redis = createClient({
     url,
@@ -64,6 +66,22 @@ export const cache = ({
         const key = `asked:${who}:${String(Math.floor(Date.now() / 60_000))}`;
         const [count] = await redis.multi().incr(key).expire(key, 120).exec();
         return asksPerMinute - Number(count);
+      },
+    }),
+    callerOf: method({
+      output: callerSchema.nullable(),
+      run: async (hash: string) => {
+        await open();
+        return redis.get(`caller:${hash}`);
+      },
+    }),
+    keepCaller: method({
+      output: callerSchema,
+      run: async (hash: string, caller: unknown) => {
+        await open();
+        const expiration = { type: 'EX', value: callerSeconds } as const;
+        await redis.set(`caller:${hash}`, String(caller), { expiration });
+        return caller;
       },
     }),
     close: async () => {

@@ -15,6 +15,13 @@ export interface Actors {
   name: string;
 }
 
+export interface ApiKeys {
+  caller: string;
+  hash: string;
+  made_at: Generated<Timestamp>;
+  revoked_at: Timestamp | null;
+}
+
 export interface Films {
   film: Slug;
   minutes: number;
@@ -31,6 +38,7 @@ export interface Screenings {
 
 export interface DB {
   actors: Actors;
+  api_keys: ApiKeys;
   films: Films;
   screenings: Screenings;
 }

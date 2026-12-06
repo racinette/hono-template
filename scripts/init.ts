@@ -20,19 +20,26 @@ const TEMPLATE = 'hono-template';
 const REMOVED = [
   'espalier/migrations/0001_films.sql.mjs',
   'espalier/src/routes/api/films',
+  'envs/key.env.example',
   'migrations/0001_films.sql',
+  'migrations/0002_api_keys.sql',
+  'src/bin/key.ts',
   'src/clients/cache',
   'src/clients/reviews',
   'src/database/domains.ts',
+  'src/envs/key.ts',
   'src/middlewares/limited.ts',
   'src/middlewares/signedIn.ts',
   'src/routes/api/films',
+  'src/shared/functions/keyHash.ts',
   'src/shared/functions/noSuchFilm.ts',
   'src/shared/queries/filmNamed.ts',
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
   'test/integration/clients',
   'test/integration/films.test.ts',
+  'test/integration/key.test.ts',
+  'test/unit/envs/key.test.ts',
   'test/support/films.ts',
   'test/support/reviews.ts',
   'test/unit/database',
@@ -62,6 +69,11 @@ const NAMED = [
 const CUT: readonly (readonly [file: string, text: string, instead: string])[] =
   [
     ['package.json', '    "init": "tsx scripts/init.ts",\n', ''],
+    [
+      'package.json',
+      '    "key": "tsx --env-file-if-exists=envs/key.env src/bin/key.ts",\n',
+      '',
+    ],
     [
       'package.json',
       '    "test:init": "node --import tsx --test test/init/init.test.ts",\n',
@@ -117,7 +129,7 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'envs/serve.env.example',
-      'API_KEYS=ann:the-key-of-ann-on-this-machine\nREVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
+      'REVIEWS_URL=http://127.0.0.1:8798\nCACHE_URL=redis://127.0.0.1:6392\n',
       '',
     ],
     [
@@ -136,9 +148,7 @@ export type Slug = Brand<string, 'slug'>;
     ],
     [
       'src/envs/serve.ts',
-      `  /** Who may write, each by a key of their own: \`name:key\`, with a comma between two. */
-  API_KEYS: z.string().regex(/^[a-z]+:[^,:\\s]+(,[a-z]+:[^,:\\s]+)*$/),
-  /** The origin of the service that knows what the critics say. */
+      `  /** The origin of the service that knows what the critics say. */
   REVIEWS_URL: z.url(),
   /** The Redis that keeps for a while what the critics said. */
   CACHE_URL: z.url(),
@@ -157,7 +167,12 @@ export type Slug = Brand<string, 'slug'>;
           `configs/${environment}.json`,
           `,
   "reviews": { "timeoutMs": 2000 },
-  "cache": { "timeoutMs": 500, "keptSeconds": 300, "asksPerMinute": ${String(asks)} }`,
+  "cache": {
+    "timeoutMs": 500,
+    "keptSeconds": 300,
+    "asksPerMinute": ${String(asks)},
+    "callerSeconds": 60
+  }`,
           '',
         ] as const,
     ),
@@ -196,6 +211,13 @@ const cacheSchema = z
       .int()
       .positive()
       .describe('How many requests are answered from one address in a minute.'),
+    callerSeconds: z
+      .number()
+      .int()
+      .positive()
+      .describe(
+        'How long whose a key is is kept, and so how long a key that is taken back still lets its caller on.',
+      ),
   })
   .readonly()
   .describe('How the cache is asked.');
@@ -213,26 +235,6 @@ const cacheSchema = z
       '    cache: cache({ url: env.CACHE_URL, ...config.cache }),\n    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),\n',
       '',
     ],
-    [
-      'src/bin/shared/dependencies.ts',
-      `      keys: new Map(
-        env.API_KEYS.split(',').map((each) => {
-          const [name = '', key = ''] = each.split(':');
-          return [key, name];
-        }),
-      ),
-`,
-      '',
-    ],
-    [
-      'src/types.ts',
-      `/** Whose each key is, by the key: who may write. */
-export type Keys = ReadonlyMap<string, string>;
-
-`,
-      '',
-    ],
-    ['src/types.ts', '  readonly keys: Keys;\n', ''],
     [
       'src/methods.ts',
       "import { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
