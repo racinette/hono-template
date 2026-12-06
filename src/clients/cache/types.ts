@@ -22,6 +22,13 @@ export type Cache = {
   readonly callerOf: ClientMethod<[hash: string], string | null>;
   /** Keeps whose the key of a hash is, for as long as the client is set to. */
   readonly keepCaller: ClientMethod<[hash: string, caller: string], string>;
+  /**
+   * Takes the lock of a name, where nobody holds it, and gives what lets it go; null where somebody does. It
+   * is let go by itself after as long as the client is set to.
+   */
+  readonly lock: ClientMethod<[name: string], string | null>;
+  /** Lets the lock of a name go, by what taking it gave: false where it is not held by that any more. */
+  readonly unlock: ClientMethod<[name: string, holder: string], boolean>;
   /** Ends the connection, where one was opened. */
   readonly close: () => Promise<void>;
 };

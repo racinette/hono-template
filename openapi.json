@@ -748,6 +748,29 @@
               }
             }
           },
+          "423": {
+            "description": "Another request to this URL is being answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["locked"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Another request to this URL is being answered."
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too much was asked from this address in a minute.",
             "content": {
@@ -790,6 +813,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "The server failed to answer."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "What says whether another request to this URL is being answered is away.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noLock"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "What says whether another request to this URL is being answered is away."
                 }
               }
             }
@@ -1000,6 +1046,29 @@
               }
             }
           },
+          "423": {
+            "description": "Another request to this URL is being answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["locked"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Another request to this URL is being answered."
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too much was asked from this address in a minute.",
             "content": {
@@ -1042,6 +1111,29 @@
                   },
                   "required": ["error", "message"],
                   "description": "The server failed to answer."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "What says whether another request to this URL is being answered is away.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noLock"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "What says whether another request to this URL is being answered is away."
                 }
               }
             }

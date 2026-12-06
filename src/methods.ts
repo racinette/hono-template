@@ -9,6 +9,7 @@
  */
 import type { Reader, Writer } from './database/types.js';
 import { methods } from './lib/http/methods.js';
+import { alone } from './middlewares/alone.js';
 import { limited } from './middlewares/limited.js';
 import { signedIn } from './middlewares/signedIn.js';
 import type { Context } from './types.js';
@@ -19,4 +20,7 @@ export const open = methods<Context<Reader>, Context<Writer>>();
 /** Whoever asks is counted, and who writes is known. */
 const counted = open.through(limited);
 export const { GET } = counted;
-export const { POST, PUT, PATCH, DELETE } = counted.through(signedIn);
+const known = counted.through(signedIn);
+export const { POST } = known;
+/** What changes what a URL names is alone with it. */
+export const { PUT, PATCH, DELETE } = known.through(alone);

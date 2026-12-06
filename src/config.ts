@@ -95,6 +95,13 @@ const cacheSchema = z
       .describe(
         'How long whose a key is is kept, and so how long a key that is taken back still lets its caller on.',
       ),
+    lockSeconds: z
+      .number()
+      .int()
+      .positive()
+      .describe(
+        'How long a lock is held at most, after which it is let go, whatever holds it.',
+      ),
   })
   .readonly()
   .describe('How the cache is asked.');

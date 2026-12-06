@@ -26,6 +26,7 @@ function made(t: TestContext, settings: Partial<Parameters<typeof cache>[0]>) {
     keptSeconds: 300,
     asksPerMinute: 3,
     callerSeconds: 300,
+    lockSeconds: 300,
     ...settings,
   });
   t.after(() => own.close());
@@ -82,6 +83,31 @@ describe('the cache', { timeout: 30_000 }, () => {
     assert.deepEqual(await own.callerOf(hash), { output: 'ann' });
     await setTimeout(1100);
     assert.deepEqual(await own.callerOf(hash), { output: null });
+  });
+
+  test('gives the lock of a name to one at a time, who alone lets it go, and lets it go by itself', async (t) => {
+    const [own, other] = [made(t, { lockSeconds: 1 }), made(t, {})];
+    const [name, another] = [film(), film()];
+    const taken = async (cache: typeof own, of: string) => {
+      const lock = await cache.lock(of);
+      assert.ok('output' in lock);
+      return lock.output;
+    };
+    const holder = await taken(own, name);
+    assert.ok(holder !== null);
+    assert.equal(await taken(other, name), null);
+    assert.ok((await taken(other, another)) !== null);
+    assert.deepEqual(await other.unlock(name, 'another'), { output: false });
+    assert.equal(await taken(other, name), null);
+    assert.deepEqual(await own.unlock(name, holder), { output: true });
+    assert.deepEqual(await own.unlock(name, holder), { output: false });
+    // Held by one that never lets go, it is free after the second it is set to.
+    assert.ok((await taken(own, name)) !== null);
+    await setTimeout(1100);
+    const next = await taken(other, name);
+    assert.ok(next !== null);
+    assert.deepEqual(await own.unlock(name, holder), { output: false });
+    assert.equal(await taken(own, name), null);
   });
 
   test('gives an error for what is kept and is not what it keeps', async (t) => {
@@ -153,6 +179,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       keptSeconds: 300,
       asksPerMinute: 3,
       callerSeconds: 300,
+      lockSeconds: 300,
     });
     const started = performance.now();
     assert.ok('error' in (await own.ratingOf(film())));
@@ -166,6 +193,7 @@ describe('the cache', { timeout: 30_000 }, () => {
       keptSeconds: 300,
       asksPerMinute: 3,
       callerSeconds: 300,
+      lockSeconds: 300,
     }).close();
   });
 });

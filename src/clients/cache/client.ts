@@ -1,6 +1,12 @@
 import { createClient } from 'redis';
 import { method } from '#src/lib/clients/method.js';
-import { callerSchema, keptRatingSchema, leftSchema } from './schema.js';
+import {
+  callerSchema,
+  keptRatingSchema,
+  leftSchema,
+  lockSchema,
+  unlockedSchema,
+} from './schema.js';
 import type { Cache } from './types.js';
 
 /**
@@ -13,12 +19,14 @@ export const cache = ({
   keptSeconds,
   asksPerMinute,
   callerSeconds,
+  lockSeconds,
 }: {
   readonly url: string;
   readonly timeoutMs: number;
   readonly keptSeconds: number;
   readonly asksPerMinute: number;
   readonly callerSeconds: number;
+  readonly lockSeconds: number;
 }): Cache => {
   const redis = createClient({
     url,
@@ -82,6 +90,30 @@ export const cache = ({
         const expiration = { type: 'EX', value: callerSeconds } as const;
         await redis.set(`caller:${hash}`, String(caller), { expiration });
         return caller;
+      },
+    }),
+    lock: method({
+      output: lockSchema,
+      run: async (name: string) => {
+        await open();
+        const holder = crypto.randomUUID();
+        const taken = await redis.set(`lock:${name}`, holder, {
+          condition: 'NX',
+          expiration: { type: 'EX', value: lockSeconds },
+        });
+        return taken === null ? null : holder;
+      },
+    }),
+    unlock: method({
+      output: unlockedSchema,
+      run: async (name: string, holder: string) => {
+        await open();
+        // Only its holder's: one let go by itself may be another's by now.
+        const gone = await redis.eval(
+          "return redis.call('get', KEYS[1]) == ARGV[1] and redis.call('del', KEYS[1]) or 0",
+          { keys: [`lock:${name}`], arguments: [holder] },
+        );
+        return gone === 1;
       },
     }),
     close: async () => {

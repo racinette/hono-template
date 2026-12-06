@@ -13,5 +13,11 @@ export const keptRatingSchema = z
 /** Whose a key is. */
 export const callerSchema = z.string() satisfies JsonSchema;
 
+/** What holds a lock, which alone lets it go; null where another holds it. */
+export const lockSchema = z.string().nullable() satisfies JsonSchema;
+
+/** Whether a lock was let go: not where it was no longer its holder's. */
+export const unlockedSchema = z.boolean() satisfies JsonSchema;
+
 /** How many more requests somebody may make this minute. */
 export const leftSchema = z.number().int() satisfies JsonSchema;

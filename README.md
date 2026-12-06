@@ -186,7 +186,8 @@ export const signedIn = middleware({
   that is not behind it does not compile where it reads it. Under a name the context has already, it is there
   instead.
 - **It has the answer once `next` gives it**, to give back as it is or with other headers.
-- **What it holds around `next`**, a lock or a transaction, it holds for all of the request.
+- **What it holds around `next`**, a lock or a transaction, it holds for all of the request, and lets go in a
+  `finally`, whatever the handler does: `middlewares/alone.ts`.
 - **Who asks is `address`**: where the request came from, or behind proxies what the nearest says in
   `X-Forwarded-For`, as many back as `http.proxies` of the configuration says there are.
 
@@ -222,6 +223,7 @@ A cinema, under `/api/films`. Each pattern is in it once:
 | What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                                                                                                                                                                                                                              |
 | Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                                                                                                                                                                                                                           |
 | A middleware that refuses, and one whose handlers have what it adds             | `middlewares/limited.ts`, which counts in the cache, and `middlewares/signedIn.ts`, by the keys of the table `api_keys`, which the cache keeps a minute, and `npm run key -- --caller ann` makes; `methods.ts` puts every endpoint behind the first and those that write behind both |
+| A middleware that holds something while the request is answered                 | `middlewares/alone.ts`, which holds a lock of the URL in the cache, so that a film is changed by one request at a time, whichever process each reaches                                                                                                                               |
 | A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                                                                                                                |
 
 `scripts/init.ts` lists all that is the example's.

@@ -28,6 +28,7 @@ const REMOVED = [
   'src/clients/reviews',
   'src/database/domains.ts',
   'src/envs/key.ts',
+  'src/middlewares/alone.ts',
   'src/middlewares/limited.ts',
   'src/middlewares/signedIn.ts',
   'src/routes/api/films',
@@ -171,7 +172,8 @@ export type Slug = Brand<string, 'slug'>;
     "timeoutMs": 500,
     "keptSeconds": 300,
     "asksPerMinute": ${String(asks)},
-    "callerSeconds": 60
+    "callerSeconds": 60,
+    "lockSeconds": 30
   }`,
           '',
         ] as const,
@@ -218,6 +220,13 @@ const cacheSchema = z
       .describe(
         'How long whose a key is is kept, and so how long a key that is taken back still lets its caller on.',
       ),
+    lockSeconds: z
+      .number()
+      .int()
+      .positive()
+      .describe(
+        'How long a lock is held at most, after which it is let go, whatever holds it.',
+      ),
   })
   .readonly()
   .describe('How the cache is asked.');
@@ -237,7 +246,7 @@ const cacheSchema = z
     ],
     [
       'src/methods.ts',
-      "import { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
+      "import { alone } from './middlewares/alone.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
       '',
     ],
     [
@@ -245,7 +254,10 @@ const cacheSchema = z
       `/** Whoever asks is counted, and who writes is known. */
 const counted = open.through(limited);
 export const { GET } = counted;
-export const { POST, PUT, PATCH, DELETE } = counted.through(signedIn);
+const known = counted.through(signedIn);
+export const { POST } = known;
+/** What changes what a URL names is alone with it. */
+export const { PUT, PATCH, DELETE } = known.through(alone);
 `,
       'export const { GET, POST, PUT, PATCH, DELETE } = open;\n',
     ],

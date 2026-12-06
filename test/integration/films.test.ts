@@ -34,6 +34,8 @@ describe('the films', () => {
   const kept = new Map<string, KeptRating>();
   let cacheAway = false;
   const away = { error: new Error('The cache is away.') };
+  /** The locks that are held, by their names. */
+  const locks = new Set<string>();
   /** How many more requests the cache says anybody may make. */
   let left = 100;
   const cache: Omit<Cache, 'close'> = {
@@ -48,6 +50,14 @@ describe('the films', () => {
     callerOf: () => Promise.resolve(cacheAway ? away : { output: null }),
     keepCaller: (_, caller) =>
       Promise.resolve(cacheAway ? away : { output: caller }),
+    lock: (name) => {
+      if (cacheAway) return Promise.resolve(away);
+      if (locks.has(name)) return Promise.resolve({ output: null });
+      locks.add(name);
+      return Promise.resolve({ output: 'this' });
+    },
+    unlock: (name) =>
+      Promise.resolve(cacheAway ? away : { output: locks.delete(name) }),
   };
   const tonight = hence(5);
   const tomorrow = hence(29);
@@ -265,6 +275,28 @@ describe('the films', () => {
     assert.deepEqual(await refused('/nosferatu-1979'), [404, 'noSuchFilm']);
     // Whoever reads needs none.
     assert.equal((await world.ask('GET', '/api/films')).status, 200);
+  });
+
+  test('are changed by one request at a time, each film by itself, and by none while nothing says so', async () => {
+    locks.add('/api/films/solaris');
+    for (const path of ['/api/films/solaris', '/api/films/Solaris']) {
+      const refused = await write('PATCH', path, { minutes: 167 });
+      assert.equal(refused.status, 423);
+      assert.equal((refused.body as { error: string }).error, 'locked');
+    }
+    assert.equal((await write('DELETE', '/api/films/solaris')).status, 423);
+    // Another film is another lock, which is let go once it is answered; and who may not write holds none.
+    const other = '/api/films/solaris-2002';
+    assert.equal((await write('PATCH', other, { minutes: 99 })).status, 200);
+    assert.equal((await world.ask('PATCH', other, {})).status, 401);
+    assert.deepEqual([...locks], ['/api/films/solaris']);
+    locks.clear();
+    assert.equal((await write('PATCH', other, { minutes: 99 })).status, 200);
+    cacheAway = true;
+    const none = await write('PATCH', other, { minutes: 99 });
+    assert.equal(none.status, 503);
+    assert.equal((none.body as { error: string }).error, 'noLock');
+    cacheAway = false;
   });
 
   test('are asked for only so often from one address, and as ever while nothing counts', async () => {

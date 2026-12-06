@@ -13,6 +13,7 @@
     "timeoutMs": 500,
     "keptSeconds": 300,
     "asksPerMinute": 600,
-    "callerSeconds": 60
+    "callerSeconds": 60,
+    "lockSeconds": 30
   }
 }
