@@ -64,7 +64,14 @@ docker run --env ENVIRONMENT=production --env DATABASE_URL=... --publish 8797:87
 ```
 
 The database it is given has its schema already. **Nothing here runs a migration on a database that is
-kept**: that is a migration tool's, of the project's choice, run where the project deploys. This project has
+kept**: that is a migration tool's, run where the project deploys. The files of `migrations/` are in the form
+[goose](https://github.com/pressly/goose) reads, which is no dependency of this project:
+
+```sh
+goose -dir migrations postgres "$DATABASE_URL" up
+```
+
+This project has
 the migrations as files, reads them for its tests and its types, `database.config.ts`, and for the database
 of a developer's machine, `npm run db:reset`, which takes out all there is and runs them from the first.
 
@@ -257,9 +264,9 @@ server of `compose.yaml` instead: `engine: 'postgres'`. Each test then has a cop
 run on once, with no row, and nothing else changes for a test. `npm run check`, and so a commit, then needs the
 database started, `npm run db:up`, which without it only `npm run verify` does.
 
-The files of `migrations/` here are plain SQL, numbered, each the way up alone: a tool that takes them so runs
-them as they are, and one that wants another name or the way down in the file has `migrations/` in its own
-form, with `database.config.ts` and the rule of the folder, `espalier/migrations/`, changed to it.
+The files of `migrations/` here are goose's: numbered as `goose fix` numbers them, the way up under
+`-- +goose Up` and what undoes it under `-- +goose Down`. A project of another tool has `migrations/` in that
+tool's form, with `database.config.ts` and the rule of the folder, `espalier/migrations/`, changed to it.
 
 ## The example
 
@@ -284,6 +291,6 @@ A cinema, under `/api/films`. Each pattern is in it once:
 | A request that is done once, however often it is sent                           | `middlewares/keyed.ts`, which has the request name itself, `Idempotency-Key`, and says what it is, by a hash of its body; `routes/api/films/[film]/screenings/[screening]/bookings/POST/` keeps both with the booking, and answers with that again                                                                                                                                                                                                          |
 | A body that is no JSON, taken and given as it comes                             | `routes/api/films/[film]/poster/PUT/`, whose body is `streamed({ types, mostBytes })` of `lib/http/`: its handler has the bytes as a stream, and sends them on to `clients/posters/`, which writes them to a directory of the machine. `routes/api/films/[film]/poster/GET/` answers with them as they are read, `streaming([...])`. That store is the example’s: a project keeps its files where every machine that runs it reaches                        |
 | An answer that goes on, and what is done only once a transaction is kept        | `routes/api/films/[film]/screenings/[screening]/seats/GET/` sends how many seats are booked as server-sent events, `events(...)` of `lib/http/`, again after each booking. A booking is told of by Redis, `tell` and `told` of `clients/cache/`, once its transaction is kept: `middlewares/inTransaction.ts` gives the handler `afterCommit`, a list of what to do then. That is a showcase, as a program that stops between the two has kept and not told |
-| A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                                                                                                                                                                                                                                                                                       |
+| A domain of the database as a type                                              | `slug`, of `migrations/00001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                                                                                                                                                                                                                                                                                      |
 
 `scripts/init.ts` lists all that is the example's.

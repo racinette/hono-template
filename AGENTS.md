@@ -64,10 +64,10 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ├─ migrations/                          the database's schema, a step at a
     │                                       time
     │  │
-    │  ├─ 0001_films.sql                    the example's tables (instance of
-    │  │                                    [number=0000]_[subject@snake].sql)
+    │  ├─ 00001_films.sql                   the example's tables (instance of
+    │  │                                    [number=00000]_[subject@snake].sql)
     │  │
-    │  └─ [number=0000]_[subject@snake].sql ❄️ 0+
+    │  └─ [number=00000]_[subject@snake].sql ❄️ 0+
     │     a migration
     │
     ├─ scripts/                             what is run in development
@@ -164,7 +164,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels. Written with `(0..)`, the directory that holds it is a level too, so the contract's files may stand there.
 - A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
-In `[number=0000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
+In `[number=00000]`, the text after `=` is a mask: each character matches one character of the name. `0` matches a digit. `[part@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `[subject@snake]` accepts a snake_case name: lowercase words of letters and digits joined by underscores, starting with a letter. `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
 ## `.nvmrc` — the Node everything runs on
 
@@ -290,10 +290,18 @@ folder the `Dockerfile` copies. So no file of `envs/`, with a machine's addresse
 
 ## `migrations/` — the database's schema, a step at a time
 
-### `[number=0000]_[subject@snake].sql` ❄️ — a migration
+### `[number=00000]_[subject@snake].sql` ❄️ — a migration
 
-The database's next step, as SQL. A migration that is committed has been applied somewhere, so it is
-never changed: what it got wrong, the next one mends. Run `npm run db:types` after adding one.
+The database's next step, as SQL, in the form goose reads: the way up under `-- +goose Up`, and under
+`-- +goose Down` what undoes it, in the order that does. A statement that has a `;` inside it, as a function's
+body does, is between `-- +goose StatementBegin` and `-- +goose StatementEnd`. A migration that is committed
+has been applied somewhere, so it is never changed: what it got wrong, the next one mends. Run
+`npm run db:types` after adding one.
+
+Nothing here runs goose, nor any other tool, on a database that is kept: that is the deployment's. The tests
+and the types read the way up of each file, `database.config.ts`, and `test/integration/schema.test.ts` runs
+the ways down, so that one that undoes less than its way up made is found. A project of another tool has its
+files in that tool's form, and this rule and `database.config.ts` changed to it.
 
 A kind of value with a bound or a form of its own is a domain, and every column that holds one is of it.
 Each domain has its type in `src/database/domains.ts`.
@@ -303,15 +311,15 @@ replaces; any other read is a query.
 
 Concrete instances, each bound by this contract and by its own section:
 
-#### `0001_films.sql` — the example's tables
+#### `00001_films.sql` — the example's tables
 
 #### Adding new instances
 
-A `[number=0000]_[subject@snake].sql` needs no declaration. Declaring one gives it its own guidance; see `espalier help instances`.
+A `[number=00000]_[subject@snake].sql` needs no declaration. Declaring one gives it its own guidance; see `espalier help instances`.
 
 #### Together, all files in a directory — the order they run in
 
-Their numbers count from 0001, with none left out and none twice.
+Their numbers count from 00001, as `goose fix` numbers them, with none left out and none twice.
 
 ## `scripts/` — what is run in development
 

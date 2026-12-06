@@ -6,9 +6,12 @@
  * they are, `up` cuts the way down off a file that has both, `up: ways.dbmate` of `scripts/schema.ts`, and `statement` leaves out what the PostgreSQL of
  * the unit tests cannot run. `scripts/schema.ts` says what each is given.
  */
+import { ways } from './scripts/schema.js';
 import type { Source } from './scripts/schema.js';
 
 export default {
   migrations: ['migrations/*.sql'],
+  // The files are goose's, with the way down in each.
+  up: ways.goose,
   tables: ['public.*'],
 } satisfies Source;

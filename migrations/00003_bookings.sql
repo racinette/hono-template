@@ -1,3 +1,4 @@
+-- +goose Up
 -- The seats that are booked for a screening. Whoever books names the request, by a key of their own choosing,
 -- and a booking keeps the key it was made by: so the request sent again makes no second one, as no two
 -- bookings of a caller have one key. It keeps what the request was too, as its SHA-256, so that another
@@ -15,3 +16,6 @@ CREATE TABLE bookings (
   UNIQUE (caller, key)
 );
 CREATE INDEX bookings_screening_idx ON bookings (screening);
+
+-- +goose Down
+DROP TABLE bookings;

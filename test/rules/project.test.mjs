@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import * as migration from '../../espalier/migrations/[number=0000]_[subject@snake].sql.mjs';
+import * as migration from '../../espalier/migrations/[number=00000]_[subject@snake].sql.mjs';
 import * as example from '../../espalier/envs/[program@kebab].env.example.mjs';
 import * as config from '../../espalier/configs/[environment@kebab].json.mjs';
 import * as commands from '../../espalier/package.json.mjs';
@@ -19,7 +19,7 @@ import * as tested from '../../espalier/[...path]/tested.mjs';
 import * as together from '../../espalier/test/integration/[subject@kebab].test.ts.mjs';
 import { saidOf, saidOfAll, saidOfGroup, says } from './rules.mjs';
 
-test('the migrations are numbered from 0001, with none left out and none twice', async () => {
+test('the migrations are numbered from 00001, with none left out and none twice', async () => {
   const numbered = (...numbers) =>
     saidOfGroup(
       migration,
@@ -29,13 +29,13 @@ test('the migrations are numbered from 0001, with none left out and none twice',
         captures: { number },
       })),
     );
-  assert.deepEqual(await numbered('0001', '0002', '0003'), []);
+  assert.deepEqual(await numbered('00001', '00002', '00003'), []);
   says(
-    await numbered('0001', '0003'),
-    /0003_step_1\.sql: This is the migration after 1 others: its number is 0002\.$/,
+    await numbered('00001', '00003'),
+    /00003_step_1\.sql: This is the migration after 1 others: its number is 00002\.$/,
   );
-  says(await numbered('0001', '0001'), /its number is 0002\.$/);
-  says(await numbered('0002'), /its number is 0001\.$/);
+  says(await numbered('00001', '00001'), /its number is 00002\.$/);
+  says(await numbered('00002'), /its number is 00001\.$/);
   assert.equal(migration.frozen, true);
 });
 

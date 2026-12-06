@@ -18,12 +18,12 @@ const TEMPLATE = 'hono-template';
 
 /** The example's files and folders, and this script's. */
 const REMOVED = [
-  'espalier/migrations/0001_films.sql.mjs',
+  'espalier/migrations/00001_films.sql.mjs',
   'espalier/src/routes/api/films',
   'envs/key.env.example',
-  'migrations/0001_films.sql',
-  'migrations/0002_api_keys.sql',
-  'migrations/0003_bookings.sql',
+  'migrations/00001_films.sql',
+  'migrations/00002_api_keys.sql',
+  'migrations/00003_bookings.sql',
   'src/bin/key.ts',
   'src/clients/cache',
   'src/clients/posters',
@@ -355,7 +355,8 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 \`npm run build\` writes \`dist/\`, the JavaScript of \`src/\`; everything above runs the TypeScript itself, by
 \`tsx\`. \`npm run image\` builds the image of the API, \`docker/Dockerfile\`, which a deployment runs
 with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`. Nothing here runs a migration on a database that is
-kept: that is a migration tool's, of the project's choice, and \`database.config.ts\` says where its files are.
+kept: the files of \`migrations/\` are in the form goose reads, \`goose -dir migrations postgres "$DATABASE_URL" up\`,
+and \`database.config.ts\` says where they are, and how the tests read them.
 
 The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are
 frozen, as is the library, \`src/lib/\`, with its tests. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.

@@ -46,7 +46,7 @@ const SHARED = ['functions', 'queries', 'schemas'].map(
 );
 const SQL = 'src/shared/sql/rulesExample.ts';
 const CLIENT = 'src/clients/rules-example';
-const numbered = (number) => String(number).padStart(4, '0');
+const numbered = (number) => String(number).padStart(5, '0');
 const migrations = (await readdir(path.join(here, 'migrations'))).filter(
   (name) => name.endsWith('.sql'),
 );
@@ -95,7 +95,10 @@ before(async () => {
   run('node_modules/.bin/espalier', 'create', `${CLIENT}/`);
   for (const shared of [...SHARED, SQL])
     await write(shared, 'export const rulesExample = 1;\n');
-  await write(MIGRATION, 'SELECT 1;\n');
+  await write(
+    MIGRATION,
+    '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
+  );
   // Nothing of the repository this is run in, as a hook of its would pass on.
   for (const name of Object.keys(process.env))
     if (name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name);
@@ -286,7 +289,16 @@ const BROKEN = [
   ['import-path', 'src/lib/http/server.ts', importing('../http/page.js')],
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
-  ['migration-number', 'migrations/9999_late.sql', adding('SELECT 1;')],
+  [
+    'migration-number',
+    'migrations/99999_late.sql',
+    () => '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
+  ],
+  [
+    'migration-ways',
+    MIGRATION,
+    putting('SELECT 1;\n', '-- +goose Down\nSELECT 1;\n'),
+  ],
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],

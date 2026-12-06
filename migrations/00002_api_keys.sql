@@ -1,3 +1,4 @@
+-- +goose Up
 -- Who may write, each by a key of their own. A key is said once, where it is made, `npm run key`, and only
 -- its SHA-256 is kept, so nobody who reads this table has a key.
 CREATE TABLE api_keys (
@@ -8,3 +9,6 @@ CREATE TABLE api_keys (
   -- null while it is good
   revoked_at timestamptz
 );
+
+-- +goose Down
+DROP TABLE api_keys;

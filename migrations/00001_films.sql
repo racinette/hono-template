@@ -1,3 +1,4 @@
+-- +goose Up
 -- The films, who is in them, and when they are shown.
 
 -- A name as a URL has it: lower case, with dashes.
@@ -29,3 +30,9 @@ CREATE TABLE screenings (
   UNIQUE (auditorium, starts_at)
 );
 CREATE INDEX screenings_film_idx ON screenings (film, starts_at);
+
+-- +goose Down
+DROP TABLE screenings;
+DROP TABLE actors;
+DROP TABLE films;
+DROP DOMAIN slug;
