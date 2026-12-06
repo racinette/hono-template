@@ -124,6 +124,7 @@ const there: Arrived = {
   path: '/',
   params: {},
   address: '192.0.2.1',
+  body: () => Promise.resolve(new Uint8Array()),
 };
 
 /** A request as a middleware is given it, as it arrived: the parts the test says, and of the others none. */

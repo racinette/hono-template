@@ -5,7 +5,7 @@ import type { Slug } from '#src/database/types.js';
 export const screeningsOf = (db: Db, film: Slug, most: number) =>
   db
     .selectFrom('screenings')
-    .select(['starts_at as startsAt', 'auditorium'])
+    .select(['id as screening', 'starts_at as startsAt', 'auditorium'])
     .where('film', '=', film)
     .where('starts_at', '>', (eb) => eb.fn<Date>('now'))
     .orderBy('starts_at')

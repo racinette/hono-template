@@ -77,8 +77,7 @@ type Described<Verb extends Method, Declared extends Answers> = {
 };
 
 /**
- * A request as it arrives, before its body is read or a schema reads anything of it: what a middleware is
- * given of it.
+ * A request as it arrives, before a schema reads anything of it: what a middleware is given of it.
  */
 export type Arrived = {
   readonly method: Method;
@@ -90,6 +89,12 @@ export type Arrived = {
   readonly params: { readonly [name: string]: string };
   /** Where it was asked from: the address it came from, or the one the proxies in front say it did. */
   readonly address: string;
+  /**
+   * Its body as it arrived, byte for byte, which no schema has read: empty where it has none, and null where
+   * it is longer than a body may be, which the server answers once the endpoint is reached. It is read when
+   * this is first asked, and once.
+   */
+  readonly body: () => Promise<Uint8Array | null>;
 };
 
 /** An answer as it is sent: its body is written already, by the schema of its status. */
@@ -146,6 +151,8 @@ export type Middleware<
   readonly removes?: { readonly [Name in Removes]: true };
   /** How a caller says who they are to it, by the name the description has it under. */
   readonly security?: { readonly [name: string]: Scheme };
+  /** The headers of the request it reads, each with what it is: the description has them of every endpoint behind it. */
+  readonly headers?: { readonly [name: string]: string };
   readonly run: (
     context: Needs,
     request: Arrived,

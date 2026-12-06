@@ -23,6 +23,7 @@ const REMOVED = [
   'envs/key.env.example',
   'migrations/0001_films.sql',
   'migrations/0002_api_keys.sql',
+  'migrations/0003_bookings.sql',
   'src/bin/key.ts',
   'src/clients/cache',
   'src/clients/reviews',
@@ -30,6 +31,7 @@ const REMOVED = [
   'src/envs/key.ts',
   'src/middlewares/alone.ts',
   'src/middlewares/inTransaction.ts',
+  'src/middlewares/keyed.ts',
   'src/middlewares/limited.ts',
   'src/middlewares/signedIn.ts',
   'src/routes/api/films',
@@ -249,7 +251,7 @@ const cacheSchema = z
     ],
     [
       'src/methods.ts',
-      "import { alone } from './middlewares/alone.js';\nimport { inTransaction } from './middlewares/inTransaction.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
+      "import { alone } from './middlewares/alone.js';\nimport { inTransaction } from './middlewares/inTransaction.js';\nimport { keyed } from './middlewares/keyed.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
       '',
     ],
     [
@@ -259,7 +261,10 @@ const counted = open.through(limited);
 export const { GET } = counted;
 const known = counted.through(signedIn).through(limited);
 /** What adds something does all of it or none: its handler has \`tx\`, and no \`db\`. */
-export const { POST } = known.through(inTransaction);
+const whole = known.through(inTransaction);
+export const { POST } = whole;
+/** What must not be done twice where it is sent twice is named by its caller: its handler has \`key\`. */
+export const once = whole.through(keyed);
 /** What changes what a URL names is alone with it. */
 export const { PUT, PATCH, DELETE } = known.through(alone);
 `,

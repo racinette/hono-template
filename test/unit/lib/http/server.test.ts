@@ -691,6 +691,64 @@ describe('a request to an endpoint behind middlewares', () => {
     assert.equal(described.components?.securitySchemes, undefined);
   });
 
+  test('has its body for a middleware as it arrived, which the endpoint reads after, and the headers a middleware reads in the description', async () => {
+    const arrivedAs: (string | null)[] = [];
+    const reading = middleware({
+      answers: {},
+      headers: { 'X-Named': 'What names the request.' },
+      run: async (_: object, { body }, next: Next) => {
+        const bytes = await body();
+        arrivedAs.push(bytes && Buffer.from(bytes).toString());
+        return next();
+      },
+    });
+    const { POST: read } = methods<object>().through(reading);
+    const taken = z.strictObject({ a: z.string() });
+    const app = serving({
+      '/api/read': {
+        POST: read({
+          summary: 'Takes',
+          description: 'And gives it back',
+          body: taken,
+          answers: { 200: taken },
+          handle: (_, { body }) => Promise.resolve(reply(200, body)),
+        }),
+      },
+    });
+    const sent = (body: string) =>
+      app.request('/api/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    const answer = await sent('{ "a": "b" }');
+    assert.deepEqual([answer.status, await answer.text()], [200, '{"a":"b"}']);
+    // One that is longer than a body may be is none for the middleware, and the server's to refuse.
+    assert.equal((await sent(`{"a":"${'b'.repeat(20)}"}`)).status, 413);
+    assert.deepEqual(arrivedAs, ['{ "a": "b" }', null]);
+    const described = (await (
+      await app.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<string, Record<string, { parameters?: object[] }>>;
+    };
+    assert.partialDeepStrictEqual(
+      described.paths['/api/read']?.post?.parameters,
+      [
+        {
+          name: 'X-Named',
+          in: 'header',
+          required: true,
+          description: 'What names the request.',
+        },
+      ],
+    );
+    const { headers } = await app.request('/api/read', { method: 'OPTIONS' });
+    assert.equal(
+      headers.get('access-control-allow-headers'),
+      'Content-Type,X-Request-Id,X-Named',
+    );
+  });
+
   test('is of a page of an origin that may ask, which may send what a middleware knows a caller by, and of no other', async () => {
     const { GET: behind } = methods<object>().through(named);
     const app = serving(

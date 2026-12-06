@@ -5,7 +5,10 @@ import type { Answers, AnyEndpoint, Method } from './types.js';
 
 /** An answer as the description has it: what its schema says of itself, or the status's own name. */
 function response(status: string, schemas: readonly Answers[number][]) {
-  const [schema = null, ...others] = schemas.filter((each) => each !== null);
+  // One schema is said once, whoever else answers by it.
+  const [schema = null, ...others] = [
+    ...new Set(schemas.filter((each) => each !== null)),
+  ];
   const named = STATUS_CODES[status] ?? status;
   if (schema === null) return { description: named };
   const { description = named } = z.globalRegistry.get(schema) ?? {};
@@ -33,7 +36,8 @@ function withDefaults({ shape }: z.ZodObject): z.ZodObject {
 /**
  * An endpoint as the API's description has it, grouped with its neighbours by the first folder under
  * api/: every status it declares and every one the server may answer it with, with both schemas where
- * they share one, and how a caller says who they are to the middlewares it is behind, all of them at once.
+ * they share one, how a caller says who they are to the middlewares it is behind, all of them at once, and the
+ * headers those read.
  */
 export function describe<Given>(
   path: string,
@@ -49,6 +53,18 @@ export function describe<Given>(
   const schemes = (endpoint.through ?? []).flatMap(({ security = {} }) =>
     Object.keys(security),
   );
+  const read = Object.assign(
+    {},
+    ...(endpoint.through ?? []).map((each) => each.headers ?? {}),
+  ) as { readonly [name: string]: string };
+  const headersSchema = z.object(
+    Object.fromEntries(
+      Object.entries(read).map(([name, what]) => [
+        name,
+        z.string().describe(what),
+      ]),
+    ),
+  );
   return createRoute({
     method: method.toLowerCase() as Lowercase<Method>,
     path,
@@ -61,6 +77,7 @@ export function describe<Given>(
     request: {
       params,
       query: withDefaults(query),
+      ...(Object.keys(read).length > 0 && { headers: headersSchema }),
       ...(body !== null && {
         body: {
           required: true,

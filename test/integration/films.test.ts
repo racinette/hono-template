@@ -165,10 +165,13 @@ describe('the films', () => {
       '/metropolis/screenings',
       screeningsSchema,
     );
-    assert.deepEqual(screenings, [
-      { startsAt: tonight, auditorium: 'Two' },
-      { startsAt: tomorrow, auditorium: 'One' },
-    ]);
+    assert.deepEqual(
+      screenings.map(({ startsAt, auditorium }) => ({ startsAt, auditorium })),
+      [
+        { startsAt: tonight, auditorium: 'Two' },
+        { startsAt: tomorrow, auditorium: 'One' },
+      ],
+    );
     const none = await read('/solaris/screenings', screeningsSchema);
     assert.deepEqual(none, { screenings: [] });
   });
@@ -300,6 +303,54 @@ describe('the films', () => {
     assert.equal(none.status, 503);
     assert.equal((none.body as { error: string }).error, 'noLock');
     cacheAway = false;
+  });
+
+  test('book seats once for each key, whoever sends it how often, and at once', async () => {
+    // A screening of its own, of a film no test before this takes out.
+    const { id } = await world.database.db
+      .insertInto('screenings')
+      .values({ film: REMAKE, starts_at: hence(50), auditorium: 'Three' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const path = `/api/films/${REMAKE}/screenings/${String(id)}/bookings`;
+    const book = (key: string | undefined, seats: number) =>
+      world.ask(
+        'POST',
+        path,
+        { seats },
+        {
+          Authorization: `Bearer ${KEY}`,
+          ...(key !== undefined && { 'Idempotency-Key': key }),
+        },
+      );
+    assert.equal((await book(undefined, 2)).status, 400);
+    // Of four at once under one key, one books, and the others wait for it and have its booking.
+    const answers = await Promise.all([1, 2, 3, 4].map(() => book('one', 2)));
+    assert.deepEqual(
+      answers.map(({ status }) => status),
+      [201, 201, 201, 201],
+    );
+    assert.equal(
+      new Set(answers.map(({ body }) => JSON.stringify(body))).size,
+      1,
+    );
+    const again = answers.filter(
+      ({ headers }) => headers.get('Idempotent-Replayed') === 'true',
+    );
+    assert.equal(again.length, 3);
+    const other = await book('one', 3);
+    assert.equal(other.status, 422);
+    assert.equal((other.body as { error: string }).error, 'keyUsed');
+    assert.equal((await book('two', 3)).status, 201);
+    const booked = await world.database.db
+      .selectFrom('bookings')
+      .select(['seats', 'caller', 'key'])
+      .orderBy('id')
+      .execute();
+    assert.deepEqual(booked, [
+      { seats: 2, caller: 'ann', key: 'one' },
+      { seats: 3, caller: 'ann', key: 'two' },
+    ]);
   });
 
   test('are asked for only so often from one address and by one caller, and as ever while nothing counts', async () => {

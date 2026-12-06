@@ -22,6 +22,16 @@ export interface ApiKeys {
   revoked_at: Timestamp | null;
 }
 
+export interface Bookings {
+  caller: string;
+  fingerprint: string;
+  id: Generated<bigint>;
+  key: string;
+  made_at: Generated<Timestamp>;
+  screening: bigint;
+  seats: number;
+}
+
 export interface Films {
   film: Slug;
   minutes: number;
@@ -39,6 +49,7 @@ export interface Screenings {
 export interface DB {
   actors: Actors;
   api_keys: ApiKeys;
+  bookings: Bookings;
   films: Films;
   screenings: Screenings;
 }

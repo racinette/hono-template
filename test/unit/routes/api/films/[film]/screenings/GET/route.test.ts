@@ -25,8 +25,16 @@ describe('GET /api/films/{film}/screenings', () => {
     assert.equal(answer.status, 200);
     assert.deepEqual(answer.body, {
       screenings: [
-        { startsAt: shown.tonight, auditorium: 'Two' },
-        { startsAt: shown.tomorrow, auditorium: 'One' },
+        {
+          screening: shown.numbers[0],
+          startsAt: shown.tonight,
+          auditorium: 'Two',
+        },
+        {
+          screening: shown.numbers[1],
+          startsAt: shown.tomorrow,
+          auditorium: 'One',
+        },
       ],
     });
     assert.equal(answer.headers['Cache-Control'], 'public, max-age=60');

@@ -13,6 +13,16 @@ export const momentSchema = z.codec(z.iso.datetime(), z.date(), {
   encode: (moment) => moment.toISOString(),
 }) satisfies JsonSchema;
 
+/**
+ * A number the database gave a row: its digits as text, as it may be more than a number of JSON holds, and
+ * a bigint where it is held.
+ */
+export const idSchema = z.codec(
+  z.string().regex(/^[1-9][0-9]{0,17}$/),
+  z.bigint(),
+  { decode: (text) => BigInt(text), encode: (id) => String(id) },
+) satisfies JsonSchema;
+
 /** A name as a URL has it: written in lower case, and read in any. */
 export const slugSchema = z.codec(
   z

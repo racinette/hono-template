@@ -7,8 +7,7 @@ The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree
 **The example's endpoints count who asks and know who writes, and a project made of the template has neither:**
 there anyone who reaches the API may ask and write, until an endpoint is put behind a middleware that checks
 who may. Pages of any origin may ask the API (`http.origins` of the configuration is `"*"`), which is right only
-while no cookie identifies anybody. Nor is there a pattern here for idempotency keys, file uploads or
-background jobs.
+while no cookie identifies anybody. Nor is there a pattern here for file uploads or background jobs.
 
 ## Setup
 
@@ -190,6 +189,10 @@ export const signedIn = middleware({
   has it, by its type and in fact.
 - **How a caller says who they are it declares**, `security: { key: { type: 'http', scheme: 'bearer' } }`, for
   the API's description alone: `/api/docs` then takes the key, and sends it to each endpoint behind it.
+- **Another header it reads it declares too**, `headers: { 'Idempotency-Key': '...' }`: the description has it
+  of each endpoint behind it, and a page of another origin may send it.
+- **It has the body as it arrived**, `await request.body()`, byte for byte and before any schema reads it, to
+  hash or to check a signature of: `middlewares/keyed.ts`.
 - **It has the answer once `next` gives it**, to give back as it is or with other headers.
 - **What it holds around `next`**, a lock or a transaction, it holds for all of the request, and lets go in a
   `finally`, whatever the handler does: `middlewares/alone.ts`.
@@ -231,6 +234,7 @@ A cinema, under `/api/films`. Each pattern is in it once:
 | A middleware that refuses, and one whose handlers have what it adds             | `middlewares/limited.ts`, which counts in the cache, and `middlewares/signedIn.ts`, by the keys of the table `api_keys`, which the cache keeps a minute, and `npm run key -- --caller ann` makes; `methods.ts` puts every endpoint behind the first and those that write behind both |
 | A middleware that takes something out of the context, and gives another instead | `middlewares/inTransaction.ts`, which holds a transaction for the request, kept or undone by the status of the answer: the handler of `routes/api/films/POST/` has `tx`, and no `db`                                                                                                 |
 | A middleware that holds something while the request is answered                 | `middlewares/alone.ts`, which holds a lock of the URL in the cache, so that a film is changed by one request at a time, whichever process each reaches                                                                                                                               |
+| A request that is done once, however often it is sent                           | `middlewares/keyed.ts`, which has the request name itself, `Idempotency-Key`, and says what it is, by a hash of its body; `routes/api/films/[film]/screenings/[screening]/bookings/POST/` keeps both with the booking, and answers with that again                                   |
 | A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                                                                                                                |
 
 `scripts/init.ts` lists all that is the example's.

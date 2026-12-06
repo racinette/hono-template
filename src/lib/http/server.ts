@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { PROBES } from '#src/lib/programs/probes.js';
 import { underId } from '#src/lib/programs/requestId.js';
 import { traceId } from '#src/lib/programs/traced.js';
-import { bodyOf } from './body.js';
+import { bodyOf, bytesOf } from './body.js';
 import { describe } from './describe.js';
 import { textOf } from './json.js';
 import type {
@@ -110,17 +110,19 @@ export function server<Given extends object>(options: {
   const endpoints = Object.values(routes).flatMap(
     (verbs) => Object.values(verbs) as AnyEndpoint<Method, Given>[],
   );
-  // The headers a caller says who they are by, as the middlewares say: a page of another origin may send them.
+  // The headers the middlewares read, a caller's key among them: a page of another origin may send them.
   const saying = endpoints
     .flatMap(({ through = [] }) => through)
-    .flatMap(({ security = {} }) => Object.values(security))
-    .flatMap((scheme) =>
-      scheme.type === 'http'
-        ? ['Authorization']
-        : scheme.in === 'header'
-          ? [scheme.name]
-          : [],
-    );
+    .flatMap(({ security = {}, headers = {} }) => [
+      ...Object.values(security).flatMap((scheme) =>
+        scheme.type === 'http'
+          ? ['Authorization']
+          : scheme.in === 'header'
+            ? [scheme.name]
+            : [],
+      ),
+      ...Object.keys(headers),
+    ]);
   const { origins = '*' } = options;
   app.use(
     '/api/*',
@@ -224,6 +226,10 @@ export function server<Given extends object>(options: {
         path,
         params: c.req.param(),
         address: addressOf(c, options.proxies ?? 0),
+        body: async () => {
+          const bytes = await bytesOf(request, mostBytes);
+          return bytes === 'tooLarge' ? null : bytes;
+        },
       };
       // Each middleware around what comes after it, the endpoint innermost.
       const run = through.reduceRight<(context: object) => Promise<Sent>>(

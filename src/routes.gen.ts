@@ -8,6 +8,7 @@ import { route as filmsFilmGET } from '#src/routes/api/films/[film]/GET/route.js
 import { route as filmsFilmPATCH } from '#src/routes/api/films/[film]/PATCH/route.js';
 import { route as filmsFilmRatingGET } from '#src/routes/api/films/[film]/rating/GET/route.js';
 import { route as filmsFilmScreeningsGET } from '#src/routes/api/films/[film]/screenings/GET/route.js';
+import { route as filmsFilmScreeningsScreeningBookingsPOST } from '#src/routes/api/films/[film]/screenings/[screening]/bookings/POST/route.js';
 import { route as statusGET } from '#src/routes/api/status/GET/route.js';
 
 export const routes = {
@@ -28,6 +29,9 @@ export const routes = {
   },
   '/api/films/{film}/screenings': {
     GET: filmsFilmScreeningsGET,
+  },
+  '/api/films/{film}/screenings/{screening}/bookings': {
+    POST: filmsFilmScreeningsScreeningBookingsPOST,
   },
   '/api/status': {
     GET: statusGET,

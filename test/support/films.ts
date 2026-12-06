@@ -14,6 +14,8 @@ export const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 export async function putFilms(db: Database): Promise<{
   readonly tonight: Date;
   readonly tomorrow: Date;
+  /** The numbers of the screenings of tonight and tomorrow. */
+  readonly numbers: readonly [bigint, bigint];
 }> {
   const tonight = hence(5);
   const tomorrow = hence(29);
@@ -33,7 +35,7 @@ export async function putFilms(db: Database): Promise<{
       { film: SOLARIS, billing: 1, name: 'Natalya Bondarchuk' },
     ])
     .execute();
-  await db
+  const [later, sooner] = await db
     .insertInto('screenings')
     .values([
       { film: METROPOLIS, starts_at: tomorrow, auditorium: 'One' },
@@ -41,6 +43,9 @@ export async function putFilms(db: Database): Promise<{
       { film: METROPOLIS, starts_at: hence(-1), auditorium: 'Two' },
       { film: SOLARIS, starts_at: hence(-30), auditorium: 'One' },
     ])
+    .returning('id')
     .execute();
-  return { tonight, tomorrow };
+  if (later === undefined || sooner === undefined)
+    throw new Error('The screenings were not put.');
+  return { tonight, tomorrow, numbers: [sooner.id, later.id] };
 }

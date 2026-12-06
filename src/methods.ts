@@ -10,6 +10,7 @@
 import { methods } from './lib/http/methods.js';
 import { alone } from './middlewares/alone.js';
 import { inTransaction } from './middlewares/inTransaction.js';
+import { keyed } from './middlewares/keyed.js';
 import { limited } from './middlewares/limited.js';
 import { signedIn } from './middlewares/signedIn.js';
 import type { Context } from './types.js';
@@ -22,6 +23,9 @@ const counted = open.through(limited);
 export const { GET } = counted;
 const known = counted.through(signedIn).through(limited);
 /** What adds something does all of it or none: its handler has `tx`, and no `db`. */
-export const { POST } = known.through(inTransaction);
+const whole = known.through(inTransaction);
+export const { POST } = whole;
+/** What must not be done twice where it is sent twice is named by its caller: its handler has `key`. */
+export const once = whole.through(keyed);
 /** What changes what a URL names is alone with it. */
 export const { PUT, PATCH, DELETE } = known.through(alone);
