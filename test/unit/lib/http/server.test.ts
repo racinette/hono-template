@@ -534,6 +534,28 @@ describe('a request to an endpoint behind middlewares', () => {
     ]);
   });
 
+  test('is answered by a middleware before anything of it is read by a schema', async () => {
+    const number = z.object({ thing: z.string().regex(/^\d+$/) });
+    const strict = z.strictObject({});
+    const behind = serving({
+      '/api/numbers/{thing}': {
+        GET: GET({
+          ...said,
+          params: number,
+          query: strict,
+          answers: { 204: null },
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      },
+    });
+    const statusOf = async (path: string, headers = {}) =>
+      (await behind.request(path, { headers })).status;
+    assert.equal(await statusOf('/api/numbers/seven?more=1'), 401);
+    assert.equal(await statusOf('/api/numbers/seven', { who: 'ann' }), 400);
+    assert.equal(await statusOf('/api/numbers/7?more=1', { who: 'ann' }), 400);
+    assert.equal(await statusOf('/api/numbers/7', { who: 'ann' }), 204);
+  });
+
   test('is answered by a middleware instead, by the schema of its status, and goes no further, nor is its body read', async () => {
     assert.deepEqual(await post({}, '{"a"'), [
       401,

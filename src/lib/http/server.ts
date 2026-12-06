@@ -84,12 +84,7 @@ export function server<
 }): OpenAPIHono {
   const { given, log, routes, thrown, unknownPath, unreadable } = options;
   const { mostBytes, otherMethod, otherType, tooLarge } = options;
-  const app = new OpenAPIHono({
-    defaultHook: (result) =>
-      result.success
-        ? undefined
-        : send(unreadable.answers, unreadable.read(result.error)),
-  });
+  const app = new OpenAPIHono();
 
   app.use('/api/*', (c, next) =>
     underId(c.req.header(REQUEST_ID), async (id) => {
@@ -148,17 +143,22 @@ export function server<
       thrown.answers,
     ]);
     app.openAPIRegistry.registerPath(described);
-    // Its body is read here, so what is left to @hono/zod-openapi is the URL.
-    const { params, query } = endpoint;
-    const read = { ...described, hide: true, request: { params, query } };
+    // The request is read here, behind the middlewares, so that one of them answers before anything of it
+    // is: who may not ask is not told what of the request does not read.
     const { through = [] } = endpoint;
-    app.openapi(read, async (c) => {
+    app.on(method, path.replaceAll(/\{(\w+)\}/g, ':$1'), async (c) => {
       const request = c.req.raw;
       routeOf.set(request, path);
       const url = new URL(c.req.url);
       const { headers } = request;
-      /** The endpoint itself, behind its middlewares: the body read, the handler's answer written. */
+      /** The endpoint itself, behind its middlewares: the request read, the handler's answer written. */
       const handled = async (context: object): Promise<Sent> => {
+        const params = await z.safeParseAsync(endpoint.params, c.req.param());
+        if (params.error)
+          return sentOf(unreadable.answers, unreadable.read(params.error));
+        const query = await z.safeParseAsync(endpoint.query, queryOf(url));
+        if (query.error)
+          return sentOf(unreadable.answers, unreadable.read(query.error));
         let body: unknown = null;
         if (endpoint.body !== null) {
           const found = await bodyOf(request, mostBytes);
@@ -177,8 +177,8 @@ export function server<
           url,
           headers,
           path,
-          params: c.req.valid('param'),
-          query: c.req.valid('query'),
+          params: params.data,
+          query: query.data,
           body,
         };
         // Read by the endpoint's own schemas and given what its own middlewares add, so of the types its
@@ -250,6 +250,16 @@ const notJson = new z.ZodError([
     input: null,
   },
 ]);
+
+/** What a URL asks, by name: a name it has twice is a list, which no schema of a URL reads. */
+function queryOf(url: URL): { readonly [name: string]: string | string[] } {
+  return Object.fromEntries(
+    [...new Set(url.searchParams.keys())].map((name) => {
+      const all = url.searchParams.getAll(name);
+      return [name, all.length === 1 ? (all[0] ?? '') : all];
+    }),
+  );
+}
 
 /** An answer as it is sent: its body written by the schema of its status, which is one of those declared. */
 function sentOf(answers: Answers, answer: Reply<Answers>): Sent {

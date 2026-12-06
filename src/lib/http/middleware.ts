@@ -18,7 +18,7 @@ import type {
  *       return user ? next({ user }) : reply(401, unauthorized);
  *     }
  *
- * Before `next` nothing of the body is read; after it the answer is there, to give back as it is or with other
+ * Before `next` nothing of the request is read by a schema, neither a parameter nor the body; after it the answer is there, to give back as it is or with other
  * headers, `{ ...answer, headers }`. What is done around `next`, inside a function that holds something while
  * it runs, holds it for all of the request.
  */

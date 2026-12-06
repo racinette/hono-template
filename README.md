@@ -178,7 +178,7 @@ export const signedIn = middleware({
 ```
 
 - **It answers by itself, or lets the request on.** What it answers is a status it declares, which every
-  endpoint behind it then has in the API's description. No body is read before it lets the request on.
+  endpoint behind it then has in the API's description. Nothing of the request is read by a schema before it lets the request on: neither a parameter nor the body.
 - **What it gives `next` is added to the context**, so a handler behind it has `user`, by its type, and one
   that is not behind it does not compile where it reads it. Under a name the context has already, it is there
   instead.
