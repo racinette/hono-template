@@ -37,8 +37,8 @@ Nothing of the project is in it, so another API can have it as it is.
     ├─ server.ts ❗       serves the routes: parameters read, answers written,
     │                     ETag and 304, the origins that may ask
     │
-    ├─ streamed.ts ❗     declares a body that is no JSON, and gives its bytes
-    │                     as they come, so many at most
+    ├─ streamed.ts ❗     declares a body that is no JSON, of a request or of an
+    │                     answer: its bytes as they come
     │
     ├─ types.ts ❗        what an endpoint declares, and JsonSchema and
     │                     UrlSchema, which every schema satisfies

@@ -1,8 +1,8 @@
 import { STATUS_CODES } from 'node:http';
 import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
-import { isStreamed } from './streamed.js';
-import type { Answers, AnyEndpoint, Method } from './types.js';
+import { isStreamed, isStreaming } from './streamed.js';
+import type { Answers, AnyEndpoint, JsonSchema, Method } from './types.js';
 
 /** A body of bytes, as the description has it. */
 const bytesSchema = z.string().openapi({ type: 'string', format: 'binary' });
@@ -10,9 +10,17 @@ const bytesSchema = z.string().openapi({ type: 'string', format: 'binary' });
 /** An answer as the description has it: what its schema says of itself, or the status's own name. */
 function response(status: string, schemas: readonly Answers[number][]) {
   // One schema is said once, whoever else answers by it.
+  const sent = schemas.find(isStreaming);
+  if (sent)
+    return {
+      description: STATUS_CODES[status] ?? status,
+      content: Object.fromEntries(
+        sent.sends.map((type) => [type, { schema: bytesSchema }]),
+      ),
+    };
   const [schema = null, ...others] = [
-    ...new Set(schemas.filter((each) => each !== null)),
-  ];
+    ...new Set(schemas.filter((each) => each !== null && !isStreaming(each))),
+  ] as JsonSchema[];
   const named = STATUS_CODES[status] ?? status;
   if (schema === null) return { description: named };
   const { description = named } = z.globalRegistry.get(schema) ?? {};

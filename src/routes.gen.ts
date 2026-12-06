@@ -6,6 +6,7 @@ import { route as filmsPOST } from '#src/routes/api/films/POST/route.js';
 import { route as filmsFilmDELETE } from '#src/routes/api/films/[film]/DELETE/route.js';
 import { route as filmsFilmGET } from '#src/routes/api/films/[film]/GET/route.js';
 import { route as filmsFilmPATCH } from '#src/routes/api/films/[film]/PATCH/route.js';
+import { route as filmsFilmPosterGET } from '#src/routes/api/films/[film]/poster/GET/route.js';
 import { route as filmsFilmPosterPUT } from '#src/routes/api/films/[film]/poster/PUT/route.js';
 import { route as filmsFilmRatingGET } from '#src/routes/api/films/[film]/rating/GET/route.js';
 import { route as filmsFilmScreeningsGET } from '#src/routes/api/films/[film]/screenings/GET/route.js';
@@ -26,6 +27,7 @@ export const routes = {
     PATCH: filmsFilmPATCH,
   },
   '/api/films/{film}/poster': {
+    GET: filmsFilmPosterGET,
     PUT: filmsFilmPosterPUT,
   },
   '/api/films/{film}/rating': {

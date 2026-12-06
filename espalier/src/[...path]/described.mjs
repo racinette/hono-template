@@ -102,8 +102,12 @@ export async function lint(ctx) {
   const schemas = new Map();
   if (!ctx.path.endsWith('/stored.ts'))
     for (const { init, name } of exportsOf(file))
-      // A body that is no JSON is no schema: `streamed(...)` says its types and its bytes, and nothing reads it.
-      if (init && name.endsWith('Schema') && calledIn(init).by !== 'streamed')
+      // A body that is no JSON is no schema: `streamed(...)` and `streaming(...)` say its types, and nothing reads it.
+      if (
+        init &&
+        name.endsWith('Schema') &&
+        !['streamed', 'streaming'].includes(calledIn(init).by)
+      )
         schemas.set(bare(init), name);
   for (const node of seen.filter(isObject)) {
     const schema = chainOf(node);

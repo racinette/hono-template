@@ -341,6 +341,24 @@ describe('the films', () => {
     assert.equal(large.status, 413);
     assert.equal((await put(picture, 'image/png', 'no-key')).status, 401);
     assert.deepEqual(await readdir(posterDirectory), [`${REMAKE}.png`]);
+    // And it is given back as it was, and not again to who has it.
+    const path = `/api/films/${REMAKE}/poster`;
+    const given = await world.app.request(path);
+    assert.deepEqual(
+      [given.status, given.headers.get('content-type')],
+      [200, 'image/png'],
+    );
+    assert.equal(given.headers.get('content-length'), '200000');
+    assert.ok(picture.equals(Buffer.from(await given.arrayBuffer())));
+    const tag = given.headers.get('etag') ?? '';
+    const again = await world.app.request(path, {
+      headers: { 'If-None-Match': tag },
+    });
+    assert.equal(again.status, 304);
+    assert.equal(
+      (await world.app.request('/api/films/solaris/poster')).status,
+      404,
+    );
   });
 
   test('book seats once for each key, whoever sends it how often, and at once', async () => {

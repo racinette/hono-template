@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { ClientMethod } from '#src/lib/clients/types.js';
-import type { keptSchema, posterTypeSchema } from './schema.js';
+import type { ClientMethod, Streams } from '#src/lib/clients/types.js';
+import type { keptSchema, posterSchema, posterTypeSchema } from './schema.js';
 
 export type PosterType = z.infer<typeof posterTypeSchema>;
 
@@ -13,6 +13,11 @@ export type Posters = {
   readonly keep: ClientMethod<
     [film: string, type: PosterType, bytes: ReadableStream<Uint8Array>],
     z.infer<typeof keptSchema>
+  >;
+  /** A film's poster, null where it has none. Whoever asks reads its bytes to their end, or ends them. */
+  readonly of: ClientMethod<
+    [film: string],
+    Streams<z.infer<typeof posterSchema>> | null
   >;
   /** Ends what it keeps open, as the program stops: it keeps nothing. */
   readonly close: () => Promise<void>;

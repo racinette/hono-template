@@ -7,7 +7,7 @@ import { describe, test } from 'node:test';
 import { z } from 'zod';
 import { methods } from '../../../../src/lib/http/methods.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
-import { streamed } from '../../../../src/lib/http/streamed.js';
+import { streamed, streaming } from '../../../../src/lib/http/streamed.js';
 import { reply } from '../../../../src/lib/http/reply.js';
 import type {
   Answers,
@@ -825,6 +825,76 @@ describe('a request to an endpoint behind middlewares', () => {
         'text/csv': { schema: { type: 'string', format: 'binary' } },
       },
     });
+  });
+
+  test('is answered with a body that is no JSON as it comes, of a type its endpoint declares, with no ETag but its own', async () => {
+    let read = 0;
+    const bytes = () =>
+      new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            read += 1;
+            controller.enqueue(Buffer.from('a,b\n'));
+            controller.close();
+          },
+        },
+        // Nothing is read of it until somebody asks.
+        { highWaterMark: 0 },
+      );
+    const { GET: plain } = methods<object>();
+    const file = (type: 'text/csv' | 'text/plain', tag?: string) =>
+      plain({
+        summary: 'Gives',
+        description: 'A file',
+        answers: { 200: streaming(['text/csv']) },
+        handle: () =>
+          Promise.resolve(
+            reply(
+              200,
+              // A type it does not declare is a mistake of the endpoint's, which no type of its own stops here.
+              { type: type as 'text/csv', stream: bytes() },
+              tag === undefined ? {} : { ETag: tag },
+            ),
+          ),
+      });
+    const app = serving({
+      '/api/file': { GET: file('text/csv') },
+      '/api/tagged': { GET: file('text/csv', '"one"') },
+      '/api/other': { GET: file('text/plain') },
+    });
+    const answer = await app.request('/api/file');
+    assert.deepEqual(
+      [
+        answer.status,
+        answer.headers.get('content-type'),
+        answer.headers.get('etag'),
+      ],
+      [200, 'text/csv', null],
+    );
+    // Nothing has read it before whoever asked does.
+    assert.equal(read, 0);
+    assert.equal(await answer.text(), 'a,b\n');
+    const tagged = await app.request('/api/tagged');
+    assert.equal(tagged.headers.get('etag'), '"one"');
+    const same = await app.request('/api/tagged', {
+      headers: { 'If-None-Match': '"one"' },
+    });
+    assert.deepEqual([same.status, await same.text()], [304, '']);
+    assert.equal((await app.request('/api/other')).status, 500);
+    const described = (await (
+      await app.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<
+        string,
+        Record<string, { responses: Record<string, { content?: object }> }>
+      >;
+    };
+    assert.deepEqual(
+      described.paths['/api/file']?.get?.responses[200]?.content,
+      {
+        'text/csv': { schema: { type: 'string', format: 'binary' } },
+      },
+    );
   });
 
   test('is of a page of an origin that may ask, which may send what a middleware knows a caller by, and of no other', async () => {

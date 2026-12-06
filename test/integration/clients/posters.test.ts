@@ -32,6 +32,19 @@ describe('the posters', () => {
     assert.equal(held, 'the second');
   });
 
+  test('give a poster as it is kept, its bytes as they are read, and null where a film has none', async () => {
+    const found = await posters({ directory }).of('metropolis');
+    assert.ok('output' in found && found.output !== null);
+    const { stream, keptAtMs, ...said } = found.output;
+    assert.deepEqual(said, { type: 'image/png', bytes: 10 });
+    assert.ok(Math.abs(keptAtMs - Date.now()) < 60_000);
+    assert.equal(await new Response(stream).text(), 'the second');
+    for (const none of ['solaris', '../metropolis'])
+      assert.deepEqual(await posters({ directory }).of(none), {
+        output: null,
+      });
+  });
+
   test('keep nothing of bytes that end badly, and the one it had stays', async () => {
     const broken = new ReadableStream<Uint8Array>({
       start(controller) {

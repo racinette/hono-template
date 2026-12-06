@@ -15,7 +15,7 @@ import { PROBES } from '#src/lib/programs/probes.js';
 import { underId } from '#src/lib/programs/requestId.js';
 import { traceId } from '#src/lib/programs/traced.js';
 import { bodyOf, bytesOf } from './body.js';
-import { bounded, isStreamed } from './streamed.js';
+import { bounded, isStreamed, isStreaming } from './streamed.js';
 import { describe } from './describe.js';
 import { textOf } from './json.js';
 import type {
@@ -29,6 +29,7 @@ import type {
   Routes,
   Scheme,
   Sent,
+  Stream,
 } from './types.js';
 
 /** Declares an answer the server makes by itself: one of the statuses named, with its schema's body. */
@@ -134,15 +135,19 @@ export function server<Given extends object>(options: {
       exposeHeaders: [...options.headers, 'ETag', REQUEST_ID],
     }),
   );
-  app.use(
-    '/api/*',
-    etag({
-      retainedHeaders: [
-        ...RETAINED_304_HEADERS,
-        ...options.headers.map((name) => name.toLowerCase()),
-      ],
-    }),
-  );
+  const tagged = etag({
+    retainedHeaders: [
+      ...RETAINED_304_HEADERS,
+      ...options.headers.map((name) => name.toLowerCase()),
+    ],
+  });
+  // An answer that is sent as it comes has no ETag but its handler's: to make one, all of it would be read first.
+  app.use('/api/*', async (c, next) => {
+    await next();
+    const { body, headers } = c.res;
+    if (body === null || !streams.has(body) || headers.has('ETag'))
+      await tagged(c as Parameters<typeof tagged>[0], () => Promise.resolve());
+  });
 
   /** How a caller says who they are, by the name each middleware gave it. */
   const schemes = new Map<string, Scheme>();
@@ -286,7 +291,7 @@ export function server<Given extends object>(options: {
         handled,
       );
       const sent = await run(given);
-      return new Response(sent.text, sent);
+      return new Response(sent.stream ?? sent.text, sent);
     });
   };
   for (const [path, { GET, ...others }] of Object.entries(routes)) {
@@ -335,6 +340,21 @@ function queryOf(url: URL): { readonly [name: string]: string | string[] } {
 
 /** An answer as it is sent: its body written by the schema of its status, which is one of those declared. */
 function sentOf(answers: Answers, answer: Reply<Answers>): Sent {
+  const schema = answers[answer.status] ?? null;
+  if (isStreaming(schema)) {
+    const { type, stream } = answer.body as Stream;
+    if (!schema.sends.includes(type))
+      throw new Error(
+        `The status ${String(answer.status)} is not declared with the type ${type}.`,
+      );
+    streams.add(stream);
+    return {
+      status: answer.status,
+      headers: { 'Content-Type': type, ...answer.headers },
+      text: null,
+      stream,
+    };
+  }
   const text = textOf(answers, answer);
   return {
     status: answer.status,
@@ -350,6 +370,9 @@ function send(answers: Answers, answer: Reply<Answers>): Response {
   const sent = sentOf(answers, answer);
   return new Response(sent.text, sent);
 }
+
+/** The bodies that are sent as they come, which nothing reads before whoever asked. */
+const streams = new WeakSet<ReadableStream>();
 
 /**
  * Where a request was asked from. Behind proxies it is what the nearest of them says, in `X-Forwarded-For`,

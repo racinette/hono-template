@@ -33,7 +33,8 @@ what a column refuses is a 500. One of a PATCH is \`.partial()\`, and refuses to
 
 A body that is no JSON, a picture or any file, no schema reads: \`bodySchema\` is then
 \`streamed({ types: ['image/png'], mostBytes: 5_000_000 })\` of \`src/lib/http/\`, which says the types it may be of
-and the most bytes it may have, and the handler has its bytes as they come, \`body.stream\`.
+and the most bytes it may have, and the handler has its bytes as they come, \`body.stream\`. An answer that is
+none is \`answerSchema = streaming(['image/png'])\`, and the handler gives \`reply(200, { type, stream })\`.
 
 It imports zod and other schemas alone, and nothing of how an answer is read.
 `;

@@ -31,9 +31,12 @@ export type UrlSchema = z.core.$ZodType<
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** The statuses something answers with, each with the schema of its body, or null where it has none. */
+/**
+ * The statuses something answers with, each with the schema of its body, or null where it has none; or, of a
+ * body that is no JSON, the types it may be of, by `streaming` of the library.
+ */
 export type Answers = {
-  readonly [status: number]: JsonSchema | null;
+  readonly [status: number]: JsonSchema | Streaming | null;
 };
 
 export type Headers = { readonly [name: string]: string };
@@ -57,10 +60,18 @@ export type Stream<Type extends string = string> = {
   readonly stream: ReadableStream<Uint8Array>;
 };
 
+/**
+ * An answer's body that is no JSON, as an endpoint declares it, by `streaming` of the library: the types it may
+ * be of. The handler gives its bytes as they come, `reply(200, { type, stream })`, and none is held.
+ */
+export type Streaming<Type extends string = string> = {
+  readonly sends: readonly Type[];
+};
+
 /** What a body is as its schema holds it, written or read: null where there is no schema. */
 export type Body<Schema> = Schema extends JsonSchema
   ? z.output<Schema>
-  : Schema extends Streamed<infer Type>
+  : Schema extends Streamed<infer Type> | Streaming<infer Type>
     ? Stream<Type>
     : null;
 
@@ -128,8 +139,10 @@ export type Arrived = {
 export type Sent = {
   readonly status: number;
   readonly headers: Headers;
-  /** The body as JSON, or null where it has none. */
+  /** The body as JSON, or null where it has none, or it is no JSON. */
   readonly text: string | null;
+  /** The body where it is no JSON: its bytes as they come, of the type `Content-Type` says. */
+  readonly stream?: ReadableStream<Uint8Array>;
 };
 
 /**

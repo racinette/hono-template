@@ -1,4 +1,4 @@
-import type { Streamed } from './types.js';
+import type { Streamed, Streaming } from './types.js';
 
 /**
  * Declares a body that is no JSON: `body: streamed({ types: ['image/png'], mostBytes: 5_000_000 })`. A request
@@ -13,6 +13,19 @@ export const streamed = <const Type extends string>(
 /** Whether an endpoint takes its body so. */
 export const isStreamed = (body: object | null): body is Streamed =>
   body !== null && 'mostBytes' in body && 'types' in body;
+
+/**
+ * Declares an answer's body that is no JSON: `answers: { 200: streaming(['image/png']) }`. The handler gives the
+ * type it is of, one of these, and its bytes as they come: `reply(200, { type, stream })`. A GET's has no ETag
+ * but the one its handler gives it, as nothing reads the bytes to make one.
+ */
+export const streaming = <const Type extends string>(
+  sends: readonly Type[],
+): Streaming<Type> => ({ sends });
+
+/** Whether a status is answered so. */
+export const isStreaming = (schema: object | null): schema is Streaming =>
+  schema !== null && 'sends' in schema;
 
 /**
  * The bytes of a request as they come, and no more of them than so many: past that the stream fails, and

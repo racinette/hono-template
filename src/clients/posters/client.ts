@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { method } from '#src/lib/clients/method.js';
-import { keptSchema } from './schema.js';
+import { keptSchema, posterSchema, posterTypeSchema } from './schema.js';
 import type { PosterType, Posters } from './types.js';
 
 /** The ending of a file of each type. */
@@ -21,6 +21,21 @@ export const posters = ({
 }: {
   readonly directory: string;
 }): Posters => ({
+  of: method({
+    output: posterSchema.nullable(),
+    streams: true,
+    run: async (film: string) => {
+      if (!/^[a-z0-9-]+$/.test(film)) return null;
+      for (const type of posterTypeSchema.options) {
+        const path = join(directory, `${film}.${ENDINGS[type]}`);
+        const found = await stat(path).catch(() => null);
+        if (found === null) continue;
+        const stream = Readable.toWeb(createReadStream(path));
+        return { type, bytes: found.size, keptAtMs: found.mtimeMs, stream };
+      }
+      return null;
+    },
+  }),
   keep: method({
     output: keptSchema,
     run: async (

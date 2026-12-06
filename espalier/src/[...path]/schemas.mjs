@@ -135,8 +135,11 @@ export async function lint(ctx) {
   }
   for (const { name, node, init } of exportsOf(await sourceOf(ctx))) {
     if (!init) continue;
-    // A body that is no JSON is no schema: `streamed(...)` says its types and its bytes, and nothing reads it.
-    if (ts.isCallExpression(init) && init.expression.getText() === 'streamed')
+    // A body that is no JSON is no schema: `streamed(...)` and `streaming(...)` say its types, and nothing reads it.
+    if (
+      ts.isCallExpression(init) &&
+      ['streamed', 'streaming'].includes(init.expression.getText())
+    )
       continue;
     const isSchema =
       name.endsWith('Schema') ||
