@@ -31,6 +31,10 @@ A body is of \`z.strictObject\`, which refuses a field it does not know, where \
 misspelt one is lost, and so is each object in it. Its fields have the bounds of their columns, as
 what a column refuses is a 500. One of a PATCH is \`.partial()\`, and refuses to change nothing.
 
+A body that is no JSON, a picture or any file, no schema reads: \`bodySchema\` is then
+\`streamed({ types: ['image/png'], mostBytes: 5_000_000 })\` of \`src/lib/http/\`, which says the types it may be of
+and the most bytes it may have, and the handler has its bytes as they come, \`body.stream\`.
+
 It imports zod and other schemas alone, and nothing of how an answer is read.
 `;
 
@@ -166,6 +170,7 @@ export async function lint(ctx) {
       values: [
         'src/shared/schemas/*',
         'src/lib/http/cursor.ts',
+        'src/lib/http/streamed.ts',
         'src/lib/http/wholeNumber.ts',
       ],
       types: ['src/lib/http/types.ts'],

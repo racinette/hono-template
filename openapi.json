@@ -429,7 +429,7 @@
             }
           },
           "415": {
-            "description": "The body is not sent as JSON.",
+            "description": "The body is not sent as a type the endpoint takes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -446,7 +446,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "The body is not sent as JSON."
+                  "description": "The body is not sent as a type the endpoint takes."
                 }
               }
             }
@@ -1031,7 +1031,7 @@
             }
           },
           "415": {
-            "description": "The body is not sent as JSON.",
+            "description": "The body is not sent as a type the endpoint takes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1048,7 +1048,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "The body is not sent as JSON."
+                  "description": "The body is not sent as a type the endpoint takes."
                 }
               }
             }
@@ -1141,6 +1141,292 @@
                   },
                   "required": ["error", "message"],
                   "description": "What says whether another request to this URL is being answered is away."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films/{film}/poster": {
+      "put": {
+        "tags": ["Films"],
+        "summary": "Give a film its poster",
+        "description": "The picture is the body, as it is, of the type `Content-Type` says: it takes the place of the poster the film had.",
+        "security": [{ "key": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": { "type": "string", "format": "binary" }
+            },
+            "image/png": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The poster as it is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["image/jpeg", "image/png"],
+                      "description": "The type it was sent as."
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "description": "How many bytes are kept of it."
+                    }
+                  },
+                  "required": ["type", "bytes"],
+                  "description": "The poster as it is kept."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The request has no key, or one nobody has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["unauthorized"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The request has no key, or one nobody has."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No film has the name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchFilm"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "No film has the name."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooLarge"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is too large."
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body is not sent as a type the endpoint takes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["otherType"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The body is not sent as a type the endpoint takes."
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Another request to this URL is being answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["locked"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Another request to this URL is being answered."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "What says whether another request to this URL is being answered is away.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noLock"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "What says whether another request to this URL is being answered is away."
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "The poster could not be kept, and the film has the one it had.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["notKept"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The poster could not be kept, and the film has the one it had."
                 }
               }
             }
@@ -1657,7 +1943,7 @@
             }
           },
           "415": {
-            "description": "The body is not sent as JSON.",
+            "description": "The body is not sent as a type the endpoint takes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1674,7 +1960,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "The body is not sent as JSON."
+                  "description": "The body is not sent as a type the endpoint takes."
                 }
               }
             }

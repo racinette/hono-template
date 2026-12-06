@@ -1,5 +1,8 @@
 /** The films' endpoints, over a few films. */
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { z } from 'zod';
 import { slug } from '../../src/database/domains.js';
@@ -10,6 +13,7 @@ import { apiDatabase } from '../support/api.js';
 import { keyHash } from '../../src/shared/functions/keyHash.js';
 import type { ApiDatabase } from '../support/api.js';
 import type { Cache, KeptRating } from '../../src/clients/cache/types.js';
+import { posters } from '../../src/clients/posters/client.js';
 import type { Reviews } from '../../src/clients/reviews/types.js';
 
 const METROPOLIS = slug('metropolis');
@@ -21,6 +25,8 @@ const hence = (hours: number) => new Date(Date.now() + hours * HOUR_MS);
 
 describe('the films', () => {
   let world: ApiDatabase;
+  /** Where the posters of this test are kept, and nothing else is. */
+  let posterDirectory: string;
   /** What the critics say, and what they were asked. */
   let said: Awaited<ReturnType<Reviews['ratingOf']>> = { output: null };
   const asked: object[] = [];
@@ -65,7 +71,12 @@ describe('the films', () => {
   const tonight = hence(5);
   const tomorrow = hence(29);
   before(async () => {
-    world = await apiDatabase({ cache, reviews });
+    posterDirectory = await mkdtemp(join(tmpdir(), 'posters-'));
+    world = await apiDatabase({
+      cache,
+      reviews,
+      posters: posters({ directory: posterDirectory }),
+    });
     const { db } = world.database;
     await db
       .insertInto('api_keys')
@@ -97,7 +108,10 @@ describe('the films', () => {
       ])
       .execute();
   });
-  after(() => world.drop());
+  after(async () => {
+    await world.drop();
+    await rm(posterDirectory, { recursive: true });
+  });
 
   async function read<Schema extends z.ZodType>(
     path: string,
@@ -303,6 +317,30 @@ describe('the films', () => {
     assert.equal(none.status, 503);
     assert.equal((none.body as { error: string }).error, 'noLock');
     cacheAway = false;
+  });
+
+  test('are given a poster, which is sent as it is and kept as it came, of a type and a length a poster may have', async () => {
+    const put = (body: Uint8Array | string, type: string, key = KEY) =>
+      world.app.request(`/api/films/${REMAKE}/poster`, {
+        method: 'PUT',
+        headers: { 'Content-Type': type, Authorization: `Bearer ${key}` },
+        body,
+      });
+    // No picture: what the bytes are is no part of this.
+    const picture = Buffer.alloc(200_000, 7);
+    const answer = await put(picture, 'image/png');
+    assert.deepEqual(
+      [answer.status, await answer.json()],
+      [200, { type: 'image/png', bytes: 200_000 }],
+    );
+    const file = join(posterDirectory, `${REMAKE}.png`);
+    assert.ok(picture.equals(await readFile(file)));
+    const other = await put('{}', 'application/json');
+    assert.equal(other.status, 415);
+    const large = await put(Buffer.alloc(5_000_001), 'image/jpeg');
+    assert.equal(large.status, 413);
+    assert.equal((await put(picture, 'image/png', 'no-key')).status, 401);
+    assert.deepEqual(await readdir(posterDirectory), [`${REMAKE}.png`]);
   });
 
   test('book seats once for each key, whoever sends it how often, and at once', async () => {

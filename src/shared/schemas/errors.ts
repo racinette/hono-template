@@ -25,7 +25,7 @@ export const tooLargeSchema = errorNamed(
 ) satisfies JsonSchema;
 export const otherTypeSchema = errorNamed(
   'otherType',
-  'The body is not sent as JSON.',
+  'The body is not sent as a type the endpoint takes.',
 ) satisfies JsonSchema;
 export const otherMethodSchema = errorNamed(
   'otherMethod',

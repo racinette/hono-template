@@ -1,6 +1,7 @@
 import type { Logger } from 'pino';
 import type { DB } from '#src/database/types.gen.js';
 import { cache } from '#src/clients/cache/client.js';
+import { posters } from '#src/clients/posters/client.js';
 import { reviews } from '#src/clients/reviews/client.js';
 import { connect } from '#src/lib/database/connect.js';
 import { routed } from '#src/lib/programs/traced.js';
@@ -49,6 +50,7 @@ export function dependenciesOf(
   });
   const clients: Clients = {
     cache: cache({ url: env.CACHE_URL, ...config.cache }),
+    posters: posters(config.posters),
     reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),
   };
   return {

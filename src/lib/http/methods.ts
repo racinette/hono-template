@@ -7,6 +7,7 @@ import type {
   Declaration,
   Endpoint,
   JsonSchema,
+  Streamed,
   Method,
   Middleware,
   Reply,
@@ -97,14 +98,14 @@ function verbs<Base, Context extends object>(
     Given extends Context,
     Params extends z.ZodObject & UrlSchema,
     Query extends z.ZodObject & UrlSchema,
-    Taken extends JsonSchema | null,
+    Taken extends JsonSchema | Streamed | null,
     Statuses extends Answers,
     From,
   >(
     method: Verb,
     schemas: {
       readonly query: (z.ZodObject & UrlSchema) | undefined;
-      readonly body: JsonSchema | null;
+      readonly body: JsonSchema | Streamed | null;
     },
     {
       handle,
@@ -182,7 +183,7 @@ function verbs<Base, Context extends object>(
     POST: <
       Statuses extends Answers,
       Params extends z.ZodObject & UrlSchema = None,
-      Taken extends JsonSchema | null = null,
+      Taken extends JsonSchema | Streamed | null = null,
     >({
       body,
       ...declared
@@ -209,7 +210,7 @@ function verbs<Base, Context extends object>(
     /** Declares a PUT, which always has a body. */
     PUT: <
       Statuses extends Answers,
-      Taken extends JsonSchema,
+      Taken extends JsonSchema | Streamed,
       Params extends z.ZodObject & UrlSchema = None,
     >({
       body,
@@ -230,7 +231,7 @@ function verbs<Base, Context extends object>(
     /** Declares a PATCH, which always has a body. */
     PATCH: <
       Statuses extends Answers,
-      Taken extends JsonSchema,
+      Taken extends JsonSchema | Streamed,
       Params extends z.ZodObject & UrlSchema = None,
     >({
       body,

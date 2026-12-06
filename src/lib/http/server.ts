@@ -15,6 +15,7 @@ import { PROBES } from '#src/lib/programs/probes.js';
 import { underId } from '#src/lib/programs/requestId.js';
 import { traceId } from '#src/lib/programs/traced.js';
 import { bodyOf, bytesOf } from './body.js';
+import { bounded, isStreamed } from './streamed.js';
 import { describe } from './describe.js';
 import { textOf } from './json.js';
 import type {
@@ -50,10 +51,10 @@ export function server<Given extends object>(options: {
   readonly mostBytes: number;
   /** To parameters or a body their schemas do not read. */
   readonly unreadable: OwnAnswer<z.ZodError>;
-  /** To a body of more bytes. */
-  readonly tooLarge: OwnAnswer<void>;
-  /** To a body that says it is of another type than JSON, or does not say. */
-  readonly otherType: OwnAnswer<void>;
+  /** To a body of more bytes than it may have, which is so many. */
+  readonly tooLarge: OwnAnswer<number>;
+  /** To a body that says it is of another type than its endpoint takes, which are these, or does not say. */
+  readonly otherType: OwnAnswer<readonly string[]>;
   /** To a method its path does not have, of those it has. */
   readonly otherMethod: OwnAnswer<readonly string[]>;
   /** To a path that is no endpoint's. */
@@ -190,12 +191,43 @@ export function server<Given extends object>(options: {
         if (query.error)
           return sentOf(unreadable.answers, unreadable.read(query.error));
         let body: unknown = null;
+        if (isStreamed(endpoint.body)) {
+          // Bytes as they come, which no schema reads: the handler has them, and no more than it may.
+          const { types, mostBytes: most } = endpoint.body;
+          const [said = ''] = (headers.get('content-type') ?? '').split(';');
+          const type = said.trim().toLowerCase();
+          if (!types.includes(type))
+            return sentOf(otherType.answers, otherType.read(types));
+          const large = sentOf(tooLarge.answers, tooLarge.read(most));
+          if (Number(headers.get('content-length')) > most) return large;
+          const { stream, exceeded } = bounded(request.body, most);
+          const asked = {
+            url,
+            headers,
+            path,
+            params: params.data,
+            body: { type, stream },
+          };
+          try {
+            const answer = await endpoint.handle(
+              context as never,
+              { ...asked, query: query.data } as Asked<never, never, never>,
+            );
+            return exceeded() ? large : sentOf(answers, answer);
+          } catch (error) {
+            if (exceeded()) return large;
+            throw error;
+          }
+        }
         if (endpoint.body !== null) {
           const found = await bodyOf(request, mostBytes);
           if (found === 'otherType')
-            return sentOf(otherType.answers, otherType.read());
+            return sentOf(
+              otherType.answers,
+              otherType.read(['application/json']),
+            );
           if (found === 'tooLarge')
-            return sentOf(tooLarge.answers, tooLarge.read());
+            return sentOf(tooLarge.answers, tooLarge.read(mostBytes));
           const { error, data } =
             found === 'noJson'
               ? { error: notJson, data: null }
@@ -227,6 +259,7 @@ export function server<Given extends object>(options: {
         params: c.req.param(),
         address: addressOf(c, options.proxies ?? 0),
         body: async () => {
+          if (isStreamed(endpoint.body)) return null;
           const bytes = await bytesOf(request, mostBytes);
           return bytes === 'tooLarge' ? null : bytes;
         },

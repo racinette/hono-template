@@ -38,8 +38,31 @@ export type Answers = {
 
 export type Headers = { readonly [name: string]: string };
 
+/**
+ * A body that is no JSON, as an endpoint declares it, by `streamed` of the library: the types it may be of, as
+ * `Content-Type` says them, and the most bytes it may have. No schema reads it.
+ */
+export type Streamed<Type extends string = string> = {
+  readonly types: readonly Type[];
+  readonly mostBytes: number;
+};
+
+/**
+ * Such a body as a handler has it: the type it says it is of, one of those declared, and its bytes as they
+ * come, which nothing has read or kept. Past the most it may have the stream fails, and the server answers
+ * that it is too large, whatever the handler does then.
+ */
+export type Stream<Type extends string = string> = {
+  readonly type: Type;
+  readonly stream: ReadableStream<Uint8Array>;
+};
+
 /** What a body is as its schema holds it, written or read: null where there is no schema. */
-export type Body<Schema> = Schema extends JsonSchema ? z.output<Schema> : null;
+export type Body<Schema> = Schema extends JsonSchema
+  ? z.output<Schema>
+  : Schema extends Streamed<infer Type>
+    ? Stream<Type>
+    : null;
 
 /** One of the answers declared: its status, a body as its schema holds it, and any headers. */
 export type Reply<Declared extends Answers> = {
@@ -69,8 +92,11 @@ type Described<Verb extends Method, Declared extends Answers> = {
   /** The parameters of the path, one for each of its folders in brackets. */
   readonly params: z.ZodObject & UrlSchema;
   readonly query: z.ZodObject & UrlSchema;
-  /** The body it takes, which a request then has; null where it takes none, and none is read. */
-  readonly body: JsonSchema | null;
+  /**
+   * The body it takes, which a request then has: JSON its schema reads, or bytes of the types it names, as they
+   * come; null where it takes none, and none is read.
+   */
+  readonly body: JsonSchema | Streamed | null;
   readonly answers: Declared;
   /** The answers a request to it may be given instead of its own, which are of other statuses: those of its middlewares, and of what every endpoint of its method does. */
   readonly also?: Answers;
@@ -91,8 +117,9 @@ export type Arrived = {
   readonly address: string;
   /**
    * Its body as it arrived, byte for byte, which no schema has read: empty where it has none, and null where
-   * it is longer than a body may be, which the server answers once the endpoint is reached. It is read when
-   * this is first asked, and once.
+   * it is longer than a body may be, which the server answers once the endpoint is reached, or where the
+   * endpoint takes it as a stream, which is its handler's alone to read. It is read when this is first asked,
+   * and once.
    */
   readonly body: () => Promise<Uint8Array | null>;
 };
@@ -191,7 +218,7 @@ export type Endpoint<
   Given,
   Params extends z.ZodObject & UrlSchema = z.ZodObject & UrlSchema,
   Query extends z.ZodObject & UrlSchema = z.ZodObject & UrlSchema,
-  Taken extends JsonSchema | null = JsonSchema | null,
+  Taken extends JsonSchema | Streamed | null = JsonSchema | Streamed | null,
   Declared extends Answers = Answers,
   Instead = never,
   Base = Given,

@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { Answered } from './lib/programs/types.js';
 import type { z } from 'zod';
 import type { Cache } from './clients/cache/types.js';
+import type { Posters } from './clients/posters/types.js';
 import type { Reviews } from './clients/reviews/types.js';
 import type { configSchema } from './config.js';
 import type { Db, Pool } from './database/types.js';
@@ -17,6 +18,7 @@ export type ServeEnv = z.infer<typeof serveEnvSchema>;
 /** A client of each service the API asks, by the name a handler has it by. */
 export type Clients = {
   readonly cache: Cache;
+  readonly posters: Posters;
   readonly reviews: Reviews;
 };
 

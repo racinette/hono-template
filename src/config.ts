@@ -123,6 +123,18 @@ const cacheSchema = z
   .readonly()
   .describe('How the cache is asked.');
 
+const postersSchema = z
+  .strictObject({
+    directory: z
+      .string()
+      .min(1)
+      .describe(
+        'The directory the posters are files of, which is made where it is not there.',
+      ),
+  })
+  .readonly()
+  .describe('Where the posters are kept.');
+
 export const configSchema = z
   .strictObject({
     logLevel: z
@@ -133,6 +145,7 @@ export const configSchema = z
     database: databaseSchema,
     reviews: reviewsSchema,
     cache: cacheSchema,
+    posters: postersSchema,
   })
   .readonly()
   .describe('The settings of one environment.');

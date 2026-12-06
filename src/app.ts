@@ -41,20 +41,23 @@ export function api(
         uncached,
       ),
     ),
-    tooLarge: answering({ 413: tooLargeSchema }, () =>
+    tooLarge: answering({ 413: tooLargeSchema }, (most: number) =>
       reply(
         413,
         {
           error: 'tooLarge',
-          message: `A body has ${String(mostBodyBytes)} bytes at most.`,
+          message: `The body has ${String(most)} bytes at most.`,
         },
         uncached,
       ),
     ),
-    otherType: answering({ 415: otherTypeSchema }, () =>
+    otherType: answering({ 415: otherTypeSchema }, (types: readonly string[]) =>
       reply(
         415,
-        { error: 'otherType', message: 'Send the body as application/json.' },
+        {
+          error: 'otherType',
+          message: `Send the body as ${types.join(' or ')}.`,
+        },
         uncached,
       ),
     ),

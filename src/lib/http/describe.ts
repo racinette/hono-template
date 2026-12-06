@@ -1,7 +1,11 @@
 import { STATUS_CODES } from 'node:http';
 import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
+import { isStreamed } from './streamed.js';
 import type { Answers, AnyEndpoint, Method } from './types.js';
+
+/** A body of bytes, as the description has it. */
+const bytesSchema = z.string().openapi({ type: 'string', format: 'binary' });
 
 /** An answer as the description has it: what its schema says of itself, or the status's own name. */
 function response(status: string, schemas: readonly Answers[number][]) {
@@ -81,7 +85,11 @@ export function describe<Given>(
       ...(body !== null && {
         body: {
           required: true,
-          content: { 'application/json': { schema: body } },
+          content: isStreamed(body)
+            ? Object.fromEntries(
+                body.types.map((type) => [type, { schema: bytesSchema }]),
+              )
+            : { 'application/json': { schema: body } },
         },
       }),
     },

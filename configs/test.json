@@ -16,5 +16,6 @@
     "asksPerMinute": 1000000,
     "callerSeconds": 60,
     "lockSeconds": 30
-  }
+  },
+  "posters": { "directory": "var/posters" }
 }

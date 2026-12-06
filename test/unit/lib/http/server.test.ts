@@ -7,6 +7,7 @@ import { describe, test } from 'node:test';
 import { z } from 'zod';
 import { methods } from '../../../../src/lib/http/methods.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
+import { streamed } from '../../../../src/lib/http/streamed.js';
 import { reply } from '../../../../src/lib/http/reply.js';
 import type {
   Answers,
@@ -747,6 +748,83 @@ describe('a request to an endpoint behind middlewares', () => {
       headers.get('access-control-allow-headers'),
       'Content-Type,X-Request-Id,X-Named',
     );
+  });
+
+  test('has a body that is no JSON as it comes, for its handler alone, of a type its endpoint takes and no more bytes than it may', async () => {
+    const before: (Uint8Array | null)[] = [];
+    const looking = middleware({
+      answers: {},
+      run: async (_: object, { body }, next: Next) => {
+        before.push(await body());
+        return next();
+      },
+    });
+    const { PUT: sending } = methods<object>().through(looking);
+    const taken = z.object({ type: z.string(), text: z.string() });
+    let read = true;
+    const app = serving({
+      '/api/file': {
+        PUT: sending({
+          summary: 'Takes',
+          description: 'And says what it took',
+          body: streamed({ types: ['text/plain', 'text/csv'], mostBytes: 10 }),
+          answers: { 200: taken },
+          handle: async (_, { body: { type, stream } }) =>
+            reply(200, {
+              type,
+              text: read ? await new Response(stream).text() : 'unread',
+            }),
+        }),
+      },
+    });
+    const sent = (
+      body: string | ReadableStream<Uint8Array>,
+      type = 'text/csv; charset=utf-8',
+      length?: number,
+    ) =>
+      app.request('/api/file', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': type,
+          ...(length !== undefined && { 'Content-Length': String(length) }),
+        },
+        body,
+        duplex: 'half',
+      });
+    const answer = await sent('a,b\n1,2\n');
+    assert.deepEqual(
+      [answer.status, await answer.json()],
+      [200, { type: 'text/csv', text: 'a,b\n1,2\n' }],
+    );
+    assert.equal((await sent('{}', 'application/json')).status, 415);
+    // One that says it is longer is refused before it is read, and one that does not, as it is.
+    assert.equal((await sent('eleven bytes', 'text/csv', 12)).status, 413);
+    assert.equal((await sent('eleven bytes')).status, 413);
+    const unsaid = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Buffer.from('eleven'));
+        controller.enqueue(Buffer.from(' bytes'));
+        controller.close();
+      },
+    });
+    assert.equal((await sent(unsaid)).status, 413);
+    // What the handler does not read, nobody does: it is refused by the length it says, where it says one.
+    read = false;
+    assert.equal((await sent('eleven bytes', 'text/plain', 12)).status, 413);
+    assert.equal((await sent('ten bytes!', 'text/plain', 10)).status, 200);
+    assert.deepEqual([...new Set(before)], [null]);
+    const described = (await (
+      await app.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<string, Record<string, { requestBody?: object }>>;
+    };
+    assert.deepEqual(described.paths['/api/file']?.put?.requestBody, {
+      required: true,
+      content: {
+        'text/plain': { schema: { type: 'string', format: 'binary' } },
+        'text/csv': { schema: { type: 'string', format: 'binary' } },
+      },
+    });
   });
 
   test('is of a page of an origin that may ask, which may send what a middleware knows a caller by, and of no other', async () => {

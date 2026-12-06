@@ -96,6 +96,23 @@ To add one:
     │  │  │  │  └─ types.ts               the types of its schemas, where
     │  │  │  │                            something uses one
     │  │  │  │
+    │  │  │  ├─ poster/                   (level of [segment]+/)
+    │  │  │  │  │
+    │  │  │  │  └─ PUT/ ❗                keeps the picture a request has for
+    │  │  │  │                            its body as the film’s poster
+    │  │  │  │                            (instance of [segment]+/)
+    │  │  │  │     │
+    │  │  │  │     ├─ queries.ts          what it asks of the database, where it
+    │  │  │  │     │                      does
+    │  │  │  │     │
+    │  │  │  │     ├─ route.ts ❗         what it is, and how it is answered
+    │  │  │  │     │
+    │  │  │  │     ├─ schema.ts ❗        what it reads of a request, and what
+    │  │  │  │     │                      it answers
+    │  │  │  │     │
+    │  │  │  │     └─ types.ts            the types of its schemas, where
+    │  │  │  │                            something uses one
+    │  │  │  │
     │  │  │  ├─ rating/                   (level of [segment]+/)
     │  │  │  │  │
     │  │  │  │  └─ GET/ ❗                what the critics say of a film, whose
@@ -227,6 +244,7 @@ Concrete instances:
 - `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
 - `api/films/[film]/GET/` — a film by its name
 - `api/films/[film]/PATCH/` — changes what is said of a film
+- `api/films/[film]/poster/PUT/` — keeps the picture a request has for its body as the film’s poster
 - `api/films/[film]/rating/GET/` — what the critics say of a film, whose service may be away
 - `api/films/[film]/screenings/[screening]/bookings/POST/` — books seats for a screening, once for each key of the request
 - `api/films/[film]/screenings/GET/` — when a film is shown next
@@ -340,6 +358,10 @@ A body is of `z.strictObject`, which refuses a field it does not know, where `z.
 misspelt one is lost, and so is each object in it. Its fields have the bounds of their columns, as
 what a column refuses is a 500. One of a PATCH is `.partial()`, and refuses to change nothing.
 
+A body that is no JSON, a picture or any file, no schema reads: `bodySchema` is then
+`streamed({ types: ['image/png'], mostBytes: 5_000_000 })` of `src/lib/http/`, which says the types it may be of
+and the most bytes it may have, and the handler has its bytes as they come, `body.stream`.
+
 It imports zod and other schemas alone, and nothing of how an answer is read.
 
 ## `[segment]+/types.ts` — the types of its schemas, where something uses one
@@ -382,6 +404,12 @@ An instance of `src/routes/[segment]+/`, whose guidance in this document applies
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
 ## `api/films/[film]/PATCH/` — changes what is said of a film
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/films/[film]/poster/PUT/` — keeps the picture a request has for its body as the film’s poster
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 

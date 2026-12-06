@@ -3,5 +3,8 @@ node_modules/
 # Written by `npm run build`.
 dist/
 
+# What the example keeps on this machine: the posters.
+var/
+
 # What the programs read of their environment on this machine.
 envs/*.env

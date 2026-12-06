@@ -26,6 +26,7 @@ const REMOVED = [
   'migrations/0003_bookings.sql',
   'src/bin/key.ts',
   'src/clients/cache',
+  'src/clients/posters',
   'src/clients/reviews',
   'src/database/domains.ts',
   'src/envs/key.ts',
@@ -161,12 +162,12 @@ export type Slug = Brand<string, 'slug'>;
     ],
     ...(
       [
-        ['local', 600],
-        ['production', 600],
-        ['test', 1000000],
+        ['local', 600, 'var/posters'],
+        ['production', 600, '/tmp/posters'],
+        ['test', 1000000, 'var/posters'],
       ] as const
     ).map(
-      ([environment, asks]) =>
+      ([environment, asks, posters]) =>
         [
           `configs/${environment}.json`,
           `,
@@ -177,13 +178,19 @@ export type Slug = Brand<string, 'slug'>;
     "asksPerMinute": ${String(asks)},
     "callerSeconds": 60,
     "lockSeconds": 30
-  }`,
+  },
+  "posters": { "directory": "${posters}" }`,
           '',
         ] as const,
     ),
     [
+      '.gitignore',
+      '\n# What the example keeps on this machine: the posters.\nvar/\n',
+      '',
+    ],
+    [
       'src/config.ts',
-      '    reviews: reviewsSchema,\n    cache: cacheSchema,\n',
+      '    reviews: reviewsSchema,\n    cache: cacheSchema,\n    posters: postersSchema,\n',
       '',
     ],
     [
@@ -236,17 +243,29 @@ const cacheSchema = z
   .readonly()
   .describe('How the cache is asked.');
 
+const postersSchema = z
+  .strictObject({
+    directory: z
+      .string()
+      .min(1)
+      .describe(
+        'The directory the posters are files of, which is made where it is not there.',
+      ),
+  })
+  .readonly()
+  .describe('Where the posters are kept.');
+
 `,
       '',
     ],
     [
       'src/bin/shared/dependencies.ts',
-      "import { cache } from '#src/clients/cache/client.js';\nimport { reviews } from '#src/clients/reviews/client.js';\n",
+      "import { cache } from '#src/clients/cache/client.js';\nimport { posters } from '#src/clients/posters/client.js';\nimport { reviews } from '#src/clients/reviews/client.js';\n",
       '',
     ],
     [
       'src/bin/shared/dependencies.ts',
-      '    cache: cache({ url: env.CACHE_URL, ...config.cache }),\n    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),\n',
+      '    cache: cache({ url: env.CACHE_URL, ...config.cache }),\n    posters: posters(config.posters),\n    reviews: reviews({ url: env.REVIEWS_URL, ...config.reviews }),\n',
       '',
     ],
     [
@@ -272,7 +291,7 @@ export const { PUT, PATCH, DELETE } = known.through(alone);
     ],
     [
       'src/types.ts',
-      "import type { Cache } from './clients/cache/types.js';\nimport type { Reviews } from './clients/reviews/types.js';\n",
+      "import type { Cache } from './clients/cache/types.js';\nimport type { Posters } from './clients/posters/types.js';\nimport type { Reviews } from './clients/reviews/types.js';\n",
       '',
     ],
     [
@@ -280,6 +299,7 @@ export const { PUT, PATCH, DELETE } = known.through(alone);
       `/** A client of each service the API asks, by the name a handler has it by. */
 export type Clients = {
   readonly cache: Cache;
+  readonly posters: Posters;
   readonly reviews: Reviews;
 };
 `,
