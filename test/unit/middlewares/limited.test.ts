@@ -32,12 +32,12 @@ describe('what counts requests', () => {
       text: null,
     });
   };
-  const asked = () => {
+  const asked = (caller?: string, then = next) => {
     handled = 0;
     return limited.run(
-      given.context,
+      { ...given.context, ...(caller !== undefined && { caller }) },
       arrived({ address: '203.0.113.9' }),
-      next,
+      then,
     );
   };
 
@@ -51,7 +51,29 @@ describe('what counts requests', () => {
     assert.partialDeepStrictEqual(await asked(), {
       headers: { 'RateLimit-Remaining': '0' },
     });
-    assert.deepEqual([counted, handled], [['203.0.113.9', '203.0.113.9'], 1]);
+    assert.deepEqual(
+      [counted, handled],
+      [['address:203.0.113.9', 'address:203.0.113.9'], 1],
+    );
+  });
+
+  test('counts by who asks where that is known, wherever they ask from, and says the fewer left of what was counted after too', async () => {
+    assert.partialDeepStrictEqual(await asked('ann'), {
+      headers: { 'RateLimit-Remaining': '5' },
+    });
+    assert.deepEqual(counted, ['caller:ann']);
+    const after = (left: string) => (): Promise<Sent> =>
+      Promise.resolve({
+        status: 204,
+        headers: { 'RateLimit-Remaining': left },
+        text: null,
+      });
+    assert.partialDeepStrictEqual(await asked(undefined, after('2')), {
+      headers: { 'RateLimit-Remaining': '2' },
+    });
+    assert.partialDeepStrictEqual(await asked(undefined, after('9')), {
+      headers: { 'RateLimit-Remaining': '5' },
+    });
   });
 
   test('429: where this one was too many, and it goes no further', async () => {

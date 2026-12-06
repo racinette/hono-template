@@ -102,7 +102,9 @@ const cacheSchema = z
       .number()
       .int()
       .positive()
-      .describe('How many requests are answered from one address in a minute.'),
+      .describe(
+        'How many requests are answered from one address in a minute, and of one caller.',
+      ),
     callerSeconds: z
       .number()
       .int()

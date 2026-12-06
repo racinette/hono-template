@@ -198,7 +198,8 @@ export const signedIn = middleware({
 
 `src/methods.ts` says which endpoints are behind which, in what order, as sets of methods: `open` is behind
 none, and `open.through(limited).through(signedIn)` gives the methods of endpoints that are counted first and
-then known. A route is declared with the method of its folder, of the set it belongs to: `GET({ ... })`, or
+then known. One may be gone through twice: the example's writes are counted by where they come from before
+the caller is known, and by who the caller is after. A route is declared with the method of its folder, of the set it belongs to: `GET({ ... })`, or
 `open.GET({ ... })`. An endpoint's test calls its handler without them, and says itself what they would add:
 `context({ user: ANN })`. A middleware has a test of its own.
 

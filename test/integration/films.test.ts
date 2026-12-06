@@ -38,6 +38,8 @@ describe('the films', () => {
   const locks = new Set<string>();
   /** How many more requests the cache says anybody may make. */
   let left = 100;
+  /** Who has another count left than the others, by the name they are counted under. */
+  const leftOf = new Map<string, number>();
   const cache: Omit<Cache, 'close'> = {
     ratingOf: (film) =>
       Promise.resolve(cacheAway ? away : { output: kept.get(film) ?? null }),
@@ -45,7 +47,8 @@ describe('the films', () => {
       if (!cacheAway) kept.set(film, rating);
       return Promise.resolve(cacheAway ? away : { output: rating });
     },
-    leftFor: () => Promise.resolve(cacheAway ? away : { output: left }),
+    leftFor: (who) =>
+      Promise.resolve(cacheAway ? away : { output: leftOf.get(who) ?? left }),
     // Whose a key is, is never kept here: the database is asked each time.
     callerOf: () => Promise.resolve(cacheAway ? away : { output: null }),
     keepCaller: (_, caller) =>
@@ -299,7 +302,7 @@ describe('the films', () => {
     cacheAway = false;
   });
 
-  test('are asked for only so often from one address, and as ever while nothing counts', async () => {
+  test('are asked for only so often from one address and by one caller, and as ever while nothing counts', async () => {
     left = 7;
     const counted = await world.ask('GET', '/api/films');
     assert.equal(counted.headers.get('RateLimit-Remaining'), '7');
@@ -313,6 +316,21 @@ describe('the films', () => {
       assert.equal((refused.body as { error: string }).error, 'tooMany');
       assert.equal(refused.headers.get('Retry-After'), '60');
     }
+    // Who writes is counted as who they are too, and has the fewer left of the two counts.
+    left = 7;
+    leftOf.set('caller:ann', 3);
+    const known = await write('PATCH', '/api/films/solaris-2002', {
+      minutes: 98,
+    });
+    assert.equal(known.headers.get('RateLimit-Remaining'), '3');
+    leftOf.set('caller:ann', -1);
+    const over = await write('PATCH', '/api/films/solaris-2002', {
+      minutes: 97,
+    });
+    assert.equal(over.status, 429);
+    assert.equal((await world.ask('GET', '/api/films')).status, 200);
+    leftOf.clear();
+    left = -1;
     // What says whether the API is there is behind nothing.
     assert.equal((await world.ask('GET', '/api/alive')).status, 200);
     cacheAway = true;

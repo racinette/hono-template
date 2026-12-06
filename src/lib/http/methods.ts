@@ -76,10 +76,11 @@ function behind<Base, Given extends object>(
   return {
     ...verbs<Base, Given>(through, also),
     through: (next) => {
-      for (const status of Object.keys(next.answers))
-        if (status in also)
+      // One status has one schema: a middleware that is gone through twice has, and two that answer by one schema.
+      for (const [status, schema] of Object.entries(next.answers))
+        if (status in also && also[Number(status)] !== schema)
           throw new Error(
-            `Two middlewares of a set answer with the status ${status}: one of them does, or they share one middleware that does.`,
+            `Two middlewares of a set answer with the status ${status}, each by its own schema: one of them does, or both by one schema.`,
           );
       return behind([...through, next], { ...also, ...next.answers });
     },

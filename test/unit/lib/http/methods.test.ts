@@ -192,7 +192,21 @@ describe('the methods of endpoints behind middlewares', () => {
     assert.equal(wrong.length, 3);
   });
 
-  test('refuse two middlewares that answer with one status', () => {
+  test('refuse two middlewares that answer with one status, but by one schema, as one gone through twice does', () => {
+    const refused = z.object({ why: z.string() });
+    const once = middleware({
+      answers: { 418: refused },
+      run: (_: object, __, next: Next) => next(),
+    });
+    const twice = behind.through(once).through(once);
+    const route = twice.GET({
+      summary: 'Any',
+      description: 'At all',
+      answers: { 204: null },
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    assert.deepEqual(route.through?.slice(-2), [once, once]);
+    assert.equal(route.also?.[418], refused);
     const other = middleware({
       answers: { 401: null },
       run: (_: object, __, next: Next) => next(),

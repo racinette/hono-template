@@ -17,10 +17,10 @@ import type { Context } from './types.js';
 /** Behind nothing: for what says whether the API is there, which whatever runs it asks over and over. */
 export const open = methods<Context>();
 
-/** Whoever asks is counted, and who writes is known. */
+/** Whoever asks is counted by where they ask from, and who writes is known, and counted again as who they are. */
 const counted = open.through(limited);
 export const { GET } = counted;
-const known = counted.through(signedIn);
+const known = counted.through(signedIn).through(limited);
 /** What adds something does all of it or none: its handler has `tx`, and no `db`. */
 export const { POST } = known.through(inTransaction);
 /** What changes what a URL names is alone with it. */

@@ -196,7 +196,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -213,7 +213,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -452,7 +452,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -469,7 +469,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -617,7 +617,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -634,7 +634,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -778,7 +778,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -795,7 +795,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -1077,7 +1077,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1094,7 +1094,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -1245,7 +1245,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1262,7 +1262,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
@@ -1418,7 +1418,7 @@
             }
           },
           "429": {
-            "description": "Too much was asked from this address in a minute.",
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1435,7 +1435,7 @@
                     }
                   },
                   "required": ["error", "message"],
-                  "description": "Too much was asked from this address in a minute."
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
                 }
               }
             }
