@@ -11,44 +11,41 @@ Nothing of the project is in it, so another API can have it as it is.
 ## Project layout
 
     src/lib/http/
-    ├─ body.ts ❗         a request's body as JSON, and whether a schema of one
-    │                     loses fields
+    ├─ body.ts         a request's body as JSON, and whether a schema of one
+    │                  loses fields
     │
-    ├─ canonical.ts ❗    the one URL that writes each parameter as its schema
-    │                     does
+    ├─ canonical.ts    the one URL that writes each parameter as its schema does
     │
-    ├─ cursor.ts ❗       where a page of a list ended, as opaque text
+    ├─ cursor.ts       where a page of a list ended, as opaque text
     │
-    ├─ describe.ts ❗     an endpoint as the OpenAPI document has it
+    ├─ describe.ts     an endpoint as the OpenAPI document has it
     │
-    ├─ events.ts ❗       declares an answer that goes on, as server-sent
-    │                     events, each written by a schema
+    ├─ events.ts       declares an answer that goes on, as server-sent events,
+    │                  each written by a schema
     │
-    ├─ json.ts ❗         JSON as a request gives it, and as an answer is sent
+    ├─ json.ts         JSON as a request gives it, and as an answer is sent
     │
-    ├─ methods.ts ❗      makes GET, POST, PUT, PATCH and DELETE for a project’s
-    │                     context, and for what is behind its middlewares
+    ├─ methods.ts      makes GET, POST, PUT, PATCH and DELETE for a project’s
+    │                  context, and for what is behind its middlewares
     │
-    ├─ middleware.ts ❗   declares a middleware: what requests go through before
-    │                     their endpoints
+    ├─ middleware.ts   declares a middleware: what requests go through before
+    │                  their endpoints
     │
-    ├─ page.ts ❗         a page of a list, from any query and the columns it is
-    │                     ordered by
+    ├─ page.ts         a page of a list, from any query and the columns it is
+    │                  ordered by
     │
-    ├─ reply.ts ❗        an answer, typed by what its endpoint declares
+    ├─ reply.ts        an answer, typed by what its endpoint declares
     │
-    ├─ server.ts ❗       serves the routes: parameters read, answers written,
-    │                     ETag and 304, the origins that may ask
+    ├─ server.ts       serves the routes: parameters read, answers written, ETag
+    │                  and 304, the origins that may ask
     │
-    ├─ streamed.ts ❗     declares a body that is no JSON, of a request or of an
-    │                     answer: its bytes as they come
+    ├─ streamed.ts     declares a body that is no JSON, of a request or of an
+    │                  answer: its bytes as they come
     │
-    ├─ types.ts ❗        what an endpoint declares, and JsonSchema and
-    │                     UrlSchema, which every schema satisfies
+    ├─ types.ts        what an endpoint declares, and JsonSchema and UrlSchema,
+    │                  which every schema satisfies
     │
-    └─ wholeNumber.ts ❗  a whole number in a URL, in digits alone
-
-❗ marks a named file or directory that must exist; one without it may be absent.
+    └─ wholeNumber.ts  a whole number in a URL, in digits alone
 
 ## Constraints
 

@@ -32,11 +32,11 @@ the API is given what it stands on, and each handler its context.
     │                            types of its connection
     │  │
     │  ├─ domains.ts             what makes a value of each of the database's
-    │  │                         domains
+    │  │                         domains (optional)
     │  │
-    │  ├─ types.gen.ts ❗        the tables, generated
+    │  ├─ types.gen.ts           the tables, generated
     │  │
-    │  └─ types.ts ❗            the connection's types, and a type for each
+    │  └─ types.ts               the connection's types, and a type for each
     │                            domain of the database
     │
     ├─ envs/                     what the machine sets for each program
@@ -50,19 +50,19 @@ the API is given what it stands on, and each handler its context.
     │
     ├─ shared/                   what two or more endpoints need
     │
-    ├─ app.ts ❗                 the API, composed
+    ├─ app.ts                    the API, composed
     │
-    ├─ config.ts ❗              the schema of an environment's settings
+    ├─ config.ts                 the schema of an environment's settings
     │
-    ├─ methods.ts ❗             what an endpoint is declared with, and what its
+    ├─ methods.ts                what an endpoint is declared with, and what its
     │                            requests go through first
     │
-    ├─ routes.gen.ts ❗          every endpoint by its path, generated
+    ├─ routes.gen.ts             every endpoint by its path, generated
     │
-    └─ types.ts ❗               what a handler is given, and what the API is
+    └─ types.ts                  what a handler is given, and what the API is
                                  made of
 
-❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A named file or directory must exist unless it is tagged `(optional)`. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `[program@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
 

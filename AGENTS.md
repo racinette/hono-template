@@ -32,17 +32,17 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ./
     ├─ .githooks/                           what git runs
     │  │
-    │  └─ pre-commit ❗                     refuses a commit that does not pass
+    │  └─ pre-commit                        refuses a commit that does not pass
     │                                       `npm run check`
     │
     ├─ .github/                             what GitHub runs
     │  │
     │  ├─ workflows/
     │  │  │
-    │  │  └─ verify.yml ❗                  `npm run verify`, on every push and
+    │  │  └─ verify.yml                     `npm run verify`, on every push and
     │  │                                    pull request
     │  │
-    │  └─ dependabot.yml ❗                 what proposes newer versions of the
+    │  └─ dependabot.yml                    what proposes newer versions of the
     │                                       packages
     │
     ├─ analysis/                            what the rules of the espalier share
@@ -53,9 +53,9 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │
     ├─ docker/                              the API’s image
     │  │
-    │  ├─ Dockerfile ❗                     the image of the API
+    │  ├─ Dockerfile                        the image of the API
     │  │
-    │  └─ Dockerfile.dockerignore ❗        what is sent to the build of the
+    │  └─ Dockerfile.dockerignore           what is sent to the build of the
     │                                       image
     │
     ├─ envs/                                what each program reads of its
@@ -64,7 +64,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ├─ migrations/                          the database's schema, a step at a
     │                                       time
     │  │
-    │  ├─ 0001_films.sql ❗                 the example's tables (instance of
+    │  ├─ 0001_films.sql                    the example's tables (instance of
     │  │                                    [number=0000]_[subject@snake].sql)
     │  │
     │  └─ [number=0000]_[subject@snake].sql ❄️ 0+
@@ -72,10 +72,10 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │
     ├─ scripts/                             what is run in development
     │  │
-    │  ├─ init.ts ❗                        makes a project of the template,
+    │  ├─ init.ts                           makes a project of the template,
     │  │                                    once (instance of [script@kebab].ts)
     │  │
-    │  ├─ lint.ts ❗                        what breaks a rule, or changes what
+    │  ├─ lint.ts                           what breaks a rule, or changes what
     │  │                                    is locked or frozen (instance of
     │  │                                    [script@kebab].ts)
     │  │
@@ -88,7 +88,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │  │
     │  ├─ init/
     │  │  │
-    │  │  └─ init.test.ts ❗                the template made into a project,
+    │  │  └─ init.test.ts                   the template made into a project,
     │  │                                    which passes its own checks
     │  │
     │  ├─ integration/                      the integration tests: several files
@@ -105,7 +105,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │  │
     │  ├─ rules/
     │  │  │
-    │  │  ├─ rules.mjs ❗                   runs one rule over a few files
+    │  │  ├─ rules.mjs                      runs one rule over a few files
     │  │  │
     │  │  └─ [rule@kebab].test.mjs 0+       the rules of the espalier, each with
     │  │                                    what breaks it
@@ -132,36 +132,35 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │        └─ [module].test.ts 0+         the unit test of the file of src/ at
     │                                       its path
     │
-    ├─ .nvmrc ❗                            the Node everything runs on
+    ├─ .nvmrc                               the Node everything runs on
     │
-    ├─ .prettierignore ❗                   what Prettier leaves as it is
+    ├─ .prettierignore                      what Prettier leaves as it is
     │
-    ├─ LICENSE ❗                           what anyone may do with this
+    ├─ LICENSE                              what anyone may do with this
     │
-    ├─ README.md ❗                         what this is, and how it is started
+    ├─ README.md                            what this is, and how it is started
     │
-    ├─ compose.yaml ❗                      the database for development and
+    ├─ compose.yaml                         the database for development and
     │                                       tests
     │
-    ├─ database.config.ts ❗                where the schema comes from, and
+    ├─ database.config.ts                   where the schema comes from, and
     │                                       what of it the API has types for
     │
-    ├─ eslint.config.js ❗                  ESLint's rules: types and the
+    ├─ eslint.config.js                     ESLint's rules: types and the
     │                                       language
     │
-    ├─ openapi.json ❗                      the API as it describes itself,
+    ├─ openapi.json                         the API as it describes itself,
     │                                       generated
     │
-    ├─ package-lock.json ❗                 the exact version of every package
+    ├─ package-lock.json                    the exact version of every package
     │
-    ├─ package.json ❗                      the commands and the dependencies
+    ├─ package.json                         the commands and the dependencies
     │
-    ├─ tsconfig.build.json ❗               what `npm run build` makes of src/
+    ├─ tsconfig.build.json                  what `npm run build` makes of src/
     │
-    └─ tsconfig.json ❗                     TypeScript's settings
+    └─ tsconfig.json                        TypeScript's settings
 
 - ❄️ where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`).
-- ❗ a named file or directory that must exist; one without it may be absent.
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels. Written with `(0..)`, the directory that holds it is a level too, so the contract's files may stand there.
 - A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 

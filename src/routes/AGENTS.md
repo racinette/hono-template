@@ -30,234 +30,83 @@ To add one:
 ## Project layout
 
     src/routes/
-    ├─ api/                               everything the API serves (level of
-    │                                     [segment]+/)
+    ├─ api/                      everything the API serves (level of
+    │                            [segment]+/)
     │  │
-    │  ├─ alive/                          (level of [segment]+/)
+    │  ├─ alive/                 (level of [segment]+/)
     │  │  │
-    │  │  └─ GET/ ❗                      whether the API runs, whatever its
-    │  │                                  database does, for what restarts it
-    │  │                                  (instance of [segment]+/)
-    │  │     │
-    │  │     ├─ queries.ts                what it asks of the database, where it
-    │  │     │                            does
-    │  │     │
-    │  │     ├─ route.ts ❗               what it is, and how it is answered
-    │  │     │
-    │  │     ├─ schema.ts ❗              what it reads of a request, and what
-    │  │     │                            it answers
-    │  │     │
-    │  │     └─ types.ts                  the types of its schemas, where
-    │  │                                  something uses one
+    │  │  └─ GET/                whether the API runs, whatever its database
+    │  │                         does, for what restarts it (instance of
+    │  │                         [segment]+/)
     │  │
-    │  ├─ films/                          (level of [segment]+/)
+    │  ├─ films/                 (level of [segment]+/)
     │  │  │
-    │  │  ├─ [film]/                      (literal name, level of [segment]+/)
+    │  │  ├─ [film]/             (literal name, level of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ DELETE/ ❗                takes a film out, with its actors and
-    │  │  │  │                            screenings (instance of [segment]+/)
-    │  │  │  │  │
-    │  │  │  │  ├─ queries.ts             what it asks of the database, where it
-    │  │  │  │  │                         does
-    │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗            what it is, and how it is answered
-    │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗           what it reads of a request, and what
-    │  │  │  │  │                         it answers
-    │  │  │  │  │
-    │  │  │  │  └─ types.ts               the types of its schemas, where
-    │  │  │  │                            something uses one
+    │  │  │  ├─ DELETE/          takes a film out, with its actors and
+    │  │  │  │                   screenings (instance of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ GET/ ❗                   a film by its name (instance of
-    │  │  │  │                            [segment]+/)
-    │  │  │  │  │
-    │  │  │  │  ├─ queries.ts             what it asks of the database, where it
-    │  │  │  │  │                         does
-    │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗            what it is, and how it is answered
-    │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗           what it reads of a request, and what
-    │  │  │  │  │                         it answers
-    │  │  │  │  │
-    │  │  │  │  └─ types.ts               the types of its schemas, where
-    │  │  │  │                            something uses one
+    │  │  │  ├─ GET/             a film by its name (instance of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ PATCH/ ❗                 changes what is said of a film
-    │  │  │  │                            (instance of [segment]+/)
-    │  │  │  │  │
-    │  │  │  │  ├─ queries.ts             what it asks of the database, where it
-    │  │  │  │  │                         does
-    │  │  │  │  │
-    │  │  │  │  ├─ route.ts ❗            what it is, and how it is answered
-    │  │  │  │  │
-    │  │  │  │  ├─ schema.ts ❗           what it reads of a request, and what
-    │  │  │  │  │                         it answers
-    │  │  │  │  │
-    │  │  │  │  └─ types.ts               the types of its schemas, where
-    │  │  │  │                            something uses one
+    │  │  │  ├─ PATCH/           changes what is said of a film (instance of
+    │  │  │  │                   [segment]+/)
     │  │  │  │
-    │  │  │  ├─ poster/                   (level of [segment]+/)
+    │  │  │  ├─ poster/          (level of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  ├─ GET/ ❗                the film’s poster, its bytes as they
-    │  │  │  │  │                         are read (instance of [segment]+/)
-    │  │  │  │  │  │
-    │  │  │  │  │  ├─ queries.ts          what it asks of the database, where it
-    │  │  │  │  │  │                      does
-    │  │  │  │  │  │
-    │  │  │  │  │  ├─ route.ts ❗         what it is, and how it is answered
-    │  │  │  │  │  │
-    │  │  │  │  │  ├─ schema.ts ❗        what it reads of a request, and what
-    │  │  │  │  │  │                      it answers
-    │  │  │  │  │  │
-    │  │  │  │  │  └─ types.ts            the types of its schemas, where
-    │  │  │  │  │                         something uses one
+    │  │  │  │  ├─ GET/          the film’s poster, its bytes as they are read
+    │  │  │  │  │                (instance of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  └─ PUT/ ❗                keeps the picture a request has for
-    │  │  │  │                            its body as the film’s poster
-    │  │  │  │                            (instance of [segment]+/)
-    │  │  │  │     │
-    │  │  │  │     ├─ queries.ts          what it asks of the database, where it
-    │  │  │  │     │                      does
-    │  │  │  │     │
-    │  │  │  │     ├─ route.ts ❗         what it is, and how it is answered
-    │  │  │  │     │
-    │  │  │  │     ├─ schema.ts ❗        what it reads of a request, and what
-    │  │  │  │     │                      it answers
-    │  │  │  │     │
-    │  │  │  │     └─ types.ts            the types of its schemas, where
-    │  │  │  │                            something uses one
+    │  │  │  │  └─ PUT/          keeps the picture a request has for its body as
+    │  │  │  │                   the film’s poster (instance of [segment]+/)
     │  │  │  │
-    │  │  │  ├─ rating/                   (level of [segment]+/)
+    │  │  │  ├─ rating/          (level of [segment]+/)
     │  │  │  │  │
-    │  │  │  │  └─ GET/ ❗                what the critics say of a film, whose
-    │  │  │  │                            service may be away (instance of
-    │  │  │  │                            [segment]+/)
-    │  │  │  │     │
-    │  │  │  │     ├─ queries.ts          what it asks of the database, where it
-    │  │  │  │     │                      does
-    │  │  │  │     │
-    │  │  │  │     ├─ route.ts ❗         what it is, and how it is answered
-    │  │  │  │     │
-    │  │  │  │     ├─ schema.ts ❗        what it reads of a request, and what
-    │  │  │  │     │                      it answers
-    │  │  │  │     │
-    │  │  │  │     └─ types.ts            the types of its schemas, where
-    │  │  │  │                            something uses one
+    │  │  │  │  └─ GET/          what the critics say of a film, whose service
+    │  │  │  │                   may be away (instance of [segment]+/)
     │  │  │  │
-    │  │  │  └─ screenings/               (level of [segment]+/)
+    │  │  │  └─ screenings/      (level of [segment]+/)
     │  │  │     │
-    │  │  │     ├─ [screening]/           (literal name, level of [segment]+/)
+    │  │  │     ├─ [screening]/  (literal name, level of [segment]+/)
     │  │  │     │  │
-    │  │  │     │  ├─ bookings/           (level of [segment]+/)
+    │  │  │     │  ├─ bookings/  (level of [segment]+/)
     │  │  │     │  │  │
-    │  │  │     │  │  └─ POST/ ❗         books seats for a screening, once for
-    │  │  │     │  │                      each key of the request (instance of
-    │  │  │     │  │                      [segment]+/)
-    │  │  │     │  │     │
-    │  │  │     │  │     ├─ queries.ts    what it asks of the database, where it
-    │  │  │     │  │     │                does
-    │  │  │     │  │     │
-    │  │  │     │  │     ├─ route.ts ❗   what it is, and how it is answered
-    │  │  │     │  │     │
-    │  │  │     │  │     ├─ schema.ts ❗  what it reads of a request, and what
-    │  │  │     │  │     │                it answers
-    │  │  │     │  │     │
-    │  │  │     │  │     └─ types.ts      the types of its schemas, where
-    │  │  │     │  │                      something uses one
+    │  │  │     │  │  └─ POST/   books seats for a screening, once for each key
+    │  │  │     │  │             of the request (instance of [segment]+/)
     │  │  │     │  │
-    │  │  │     │  └─ seats/              (level of [segment]+/)
+    │  │  │     │  └─ seats/     (level of [segment]+/)
     │  │  │     │     │
-    │  │  │     │     └─ GET/ ❗          how many seats are booked for a
-    │  │  │     │                         screening, as events for as long as
-    │  │  │     │                         they are listened to (instance of
-    │  │  │     │                         [segment]+/)
-    │  │  │     │        │
-    │  │  │     │        ├─ queries.ts    what it asks of the database, where it
-    │  │  │     │        │                does
-    │  │  │     │        │
-    │  │  │     │        ├─ route.ts ❗   what it is, and how it is answered
-    │  │  │     │        │
-    │  │  │     │        ├─ schema.ts ❗  what it reads of a request, and what
-    │  │  │     │        │                it answers
-    │  │  │     │        │
-    │  │  │     │        └─ types.ts      the types of its schemas, where
-    │  │  │     │                         something uses one
+    │  │  │     │     └─ GET/    how many seats are booked for a screening, as
+    │  │  │     │                events for as long as they are listened to
+    │  │  │     │                (instance of [segment]+/)
     │  │  │     │
-    │  │  │     └─ GET/ ❗                when a film is shown next (instance of
-    │  │  │                               [segment]+/)
-    │  │  │        │
-    │  │  │        ├─ queries.ts          what it asks of the database, where it
-    │  │  │        │                      does
-    │  │  │        │
-    │  │  │        ├─ route.ts ❗         what it is, and how it is answered
-    │  │  │        │
-    │  │  │        ├─ schema.ts ❗        what it reads of a request, and what
-    │  │  │        │                      it answers
-    │  │  │        │
-    │  │  │        └─ types.ts            the types of its schemas, where
-    │  │  │                               something uses one
+    │  │  │     └─ GET/          when a film is shown next (instance of
+    │  │  │                      [segment]+/)
     │  │  │
-    │  │  ├─ GET/ ❗                      the films by title, a page at a time
-    │  │  │                               (instance of [segment]+/)
-    │  │  │  │
-    │  │  │  ├─ queries.ts                what it asks of the database, where it
-    │  │  │  │                            does
-    │  │  │  │
-    │  │  │  ├─ route.ts ❗               what it is, and how it is answered
-    │  │  │  │
-    │  │  │  ├─ schema.ts ❗              what it reads of a request, and what
-    │  │  │  │                            it answers
-    │  │  │  │
-    │  │  │  └─ types.ts                  the types of its schemas, where
-    │  │  │                               something uses one
+    │  │  ├─ GET/                the films by title, a page at a time (instance
+    │  │  │                      of [segment]+/)
     │  │  │
-    │  │  └─ POST/ ❗                     adds a film with its actors, unless
-    │  │                                  its name is taken (instance of
-    │  │                                  [segment]+/)
-    │  │     │
-    │  │     ├─ queries.ts                what it asks of the database, where it
-    │  │     │                            does
-    │  │     │
-    │  │     ├─ route.ts ❗               what it is, and how it is answered
-    │  │     │
-    │  │     ├─ schema.ts ❗              what it reads of a request, and what
-    │  │     │                            it answers
-    │  │     │
-    │  │     └─ types.ts                  the types of its schemas, where
-    │  │                                  something uses one
+    │  │  └─ POST/               adds a film with its actors, unless its name is
+    │  │                         taken (instance of [segment]+/)
     │  │
-    │  └─ status/                         (level of [segment]+/)
+    │  └─ status/                (level of [segment]+/)
     │     │
-    │     └─ GET/ ❗                      whether the API and its database
-    │                                     answer, for whatever watches them
-    │                                     (instance of [segment]+/)
-    │        │
-    │        ├─ queries.ts                what it asks of the database, where it
-    │        │                            does
-    │        │
-    │        ├─ route.ts ❗               what it is, and how it is answered
-    │        │
-    │        ├─ schema.ts ❗              what it reads of a request, and what
-    │        │                            it answers
-    │        │
-    │        └─ types.ts                  the types of its schemas, where
-    │                                     something uses one
+    │     └─ GET/                whether the API and its database answer, for
+    │                            whatever watches them (instance of [segment]+/)
     │
-    └─ [segment]+/ 📋🔁                   an endpoint: a method of a path
+    └─ [segment]+/ 📋🔁          an endpoint: a method of a path
        │
-       ├─ queries.ts                      what it asks of the database, where it
-       │                                  does
+       ├─ queries.ts             what it asks of the database, where it does
+       │                         (optional)
        │
-       ├─ route.ts ❗                     what it is, and how it is answered
+       ├─ route.ts               what it is, and how it is answered
        │
-       ├─ schema.ts ❗                    what it reads of a request, and what
-       │                                  it answers
+       ├─ schema.ts              what it reads of a request, and what it answers
        │
-       └─ types.ts                        the types of its schemas, where
-                                          something uses one
+       └─ types.ts               the types of its schemas, where something uses
+                                 one (optional)
 
 - 📋 an abstract contract: every match must be declared in the espalier, and an undeclared one is reported.
-- ❗ a named file or directory that must exist; one without it may be absent.
+- A named file or directory must exist unless it is tagged `(optional)`.
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels.
 
 ## `[segment]+/` — an endpoint: a method of a path
@@ -285,6 +134,8 @@ Concrete instances:
 - `api/films/GET/` — the films by title, a page at a time
 - `api/films/POST/` — adds a film with its actors, unless its name is taken
 - `api/status/GET/` — whether the API and its database answer, for whatever watches them
+
+An instance listed without a section of its own has exactly the contract's files.
 
 ### Adding new instances
 
@@ -415,90 +266,6 @@ rule.
 
 Each type an endpoint's `types.ts` exports is imported by another file. One that is not goes, and the file with
 the last of them.
-
-## `api/` — everything the API serves
-
-A named level of `src/routes/[segment]+/`, whose guidance is in this document. None of the contract's files is required in it until it holds one, which makes it an instance.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/alive/GET/` — whether the API runs, whatever its database does, for what restarts it
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/DELETE/` — takes a film out, with its actors and screenings
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/GET/` — a film by its name
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/PATCH/` — changes what is said of a film
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/poster/GET/` — the film’s poster, its bytes as they are read
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/poster/PUT/` — keeps the picture a request has for its body as the film’s poster
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/rating/GET/` — what the critics say of a film, whose service may be away
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/screenings/[screening]/bookings/POST/` — books seats for a screening, once for each key of the request
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/screenings/[screening]/seats/GET/` — how many seats are booked for a screening, as events for as long as they are listened to
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/[film]/screenings/GET/` — when a film is shown next
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/GET/` — the films by title, a page at a time
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/films/POST/` — adds a film with its actors, unless its name is taken
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
-
-## `api/status/GET/` — whether the API and its database answer, for whatever watches them
-
-An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
-
-Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
 ## Other repository paths
 

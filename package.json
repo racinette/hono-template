@@ -73,7 +73,7 @@
     "@types/node": "25.9.9",
     "@types/pg": "8.23.1",
     "eslint": "10.12.0",
-    "espalier": "0.12.0",
+    "espalier": "0.14.0",
     "kysely-codegen": "0.20.0",
     "pgsql-parser": "18.4.9",
     "prettier": "3.9.10",

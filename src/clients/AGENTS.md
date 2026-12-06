@@ -16,13 +16,13 @@ A test gives the client a service of its own, or a handler a client of its own, 
     src/clients/
     └─ [service@kebab]/ 0+  a service, by its name
        │
-       ├─ client.ts ❗      the calls, made of its configuration
+       ├─ client.ts         the calls, made of its configuration
        │
-       ├─ schema.ts ❗      what the service answers
+       ├─ schema.ts         what the service answers
        │
-       └─ types.ts ❗       the client as a handler has it, and what it gives
+       └─ types.ts          the client as a handler has it, and what it gives
 
-❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[service@kebab]` accepts a kebab-case name: lowercase words of letters and digits joined by dashes, starting with a letter. `espalier help matching` has the full grammar.
 

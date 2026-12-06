@@ -281,12 +281,10 @@ the group, and lint each group with its members:
 ```js
 export const groups = {
   set: {
-    by: ['num', 'group'],
-    description: 'a migration set',
-    guidance: 'Steps are numbered from 01 with no gaps.',
-    async lint({ captures, matches, emit }) {
-      /* one group at a time */
-    },
+    by: ["num", "group"],
+    description: "a migration set",
+    guidance: "Steps are numbered from 01 with no gaps.",
+    async lint({ captures, matches, emit }) { /* one group at a time */ },
   },
 };
 ```
@@ -342,7 +340,7 @@ Either kind of constraint may instead leave the extension off and export
 `targets`, a non-empty list of relative positive globs:
 
 ```js
-export const targets = ['*/queries.sql'];
+export const targets = ["*/queries.sql"];
 ```
 
 These use minimatch glob syntax: `**/*.ts` also matches `foo.d.ts`, unlike
@@ -377,7 +375,7 @@ A structural rule file has this shape; the check’s implementation is omitted
 here.
 
 ```js
-export const description = 'a button component';
+export const description = "a button component";
 
 export const guidance = `\`components/buttons/SubmitButton.tsx\` default-exports
 a function named \`SubmitButton\` and provides a named export for the interface
@@ -414,6 +412,11 @@ Escape embedded backticks and literal `${...}` sequences as JavaScript requires.
 
 A diagnostic can refer to a specific location with wording such as
 “This call …”.
+
+An issue's `severity` is `error` unless the rule says `warning` or `info`. A
+warning or info can be ignored where it is reported, by a marker in that file
+giving a reason; an error cannot. Report an error when no exception at the
+site is acceptable. See `espalier help lint`, "Ignoring a warning".
 
 `lint` runs once per file for structural rules and per-file constraints, or
 once over the selected files together for an aggregate. Its context provides
@@ -458,26 +461,22 @@ without specializing the shared architecture. Declare that file as an ordinary
 optional leaf. For example, `espalier/src/features/[feature]/AGENTS.md.mjs`:
 
 ```js
-import { createTemplate } from 'espalier';
+import { createTemplate } from "espalier";
 
-export const description = 'local feature notes';
+export const description = "local feature notes";
 export const optional = true;
 export const guidance = `Start with a level-one heading. Describe this feature's
 purpose, domain decisions, and maintenance considerations. Read these notes
 when working in this feature. They supplement the shared feature contract;
 they do not authorize changing or weakening it.`;
 
-export const template = createTemplate(
-  ({ captures }) =>
-    `# ${captures.feature}\n\nTODO: Describe this feature and its local decisions.\n`,
+export const template = createTemplate(({ captures }) =>
+  `# ${captures.feature}\n\nTODO: Describe this feature and its local decisions.\n`
 );
 
 export async function lint({ read, emit }) {
-  if (!(await read()).startsWith('# ')) {
-    emit({
-      code: 'notes_heading',
-      message: 'Start feature notes with a level-one heading.',
-    });
+  if (!(await read()).startsWith("# ")) {
+    emit({ code: "notes_heading", message: "Start feature notes with a level-one heading." });
   }
 }
 ```
@@ -515,7 +514,7 @@ owner's policy values.
 ```js
 export async function lint({ read, emit }) {
   const parsed = parseCase(await read());
-  if (!parsed.ok) emit({ code: 'malformed_case', message: parsed.error });
+  if (!parsed.ok) emit({ code: "malformed_case", message: parsed.error });
 }
 ```
 

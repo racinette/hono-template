@@ -14,16 +14,16 @@ project's as an argument: its tables as a type, its context, the schema of its s
     src/lib/
     ├─ clients/               what a client of a service is made with
     │  │
-    │  ├─ method.ts ❗        what makes a method of a client: its output is
+    │  ├─ method.ts           what makes a method of a client: its output is
     │  │                      read by a schema, and its error is a value
     │  │
-    │  └─ types.ts ❗         a method of a client, as a handler calls it
+    │  └─ types.ts            a method of a client, as a handler calls it
     │
     ├─ database/              the connection to PostgreSQL
     │  │
-    │  ├─ connect.ts ❗       the connection
+    │  ├─ connect.ts          the connection
     │  │
-    │  └─ types.ts ❗         a connection, a reader, a writer and a pool, of
+    │  └─ types.ts            a connection, a reader, a writer and a pool, of
     │                         whatever tables
     │
     ├─ http/                  the library that serves endpoints
@@ -35,13 +35,13 @@ project's as an argument: its tables as a type, its context, the schema of its s
     │
     └─ settings/              what reads the environment and the configuration
        │
-       ├─ config.ts ❗        reads the file of an environment in configs/ by
+       ├─ config.ts           reads the file of an environment in configs/ by
        │                      the project’s schema
        │
-       └─ env.ts ❗           what reads a program’s environment, and the
+       └─ env.ts              what reads a program’s environment, and the
                               variable every program has
 
-❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[part@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 

@@ -23,11 +23,11 @@ routes.
     ├─ schemas/                   the values stored, the errors, and what
     │                             several endpoints read or answer
     │  │
-    │  ├─ errors.ts ❗            what an error is written as, and those any
+    │  ├─ errors.ts               what an error is written as, and those any
     │  │                          request may meet (instance of
     │  │                          [subject@camel].ts)
     │  │
-    │  ├─ stored.ts ❗            the values the database holds, as JSON has
+    │  ├─ stored.ts               the values the database holds, as JSON has
     │  │                          them
     │  │
     │  └─ [subject@camel].ts 0+   the schemas of one subject
@@ -36,9 +36,9 @@ routes.
     │  │
     │  └─ [function@camel].ts 0+  what Kysely has no word for, by its name
     │
-    └─ types.ts                   the types several shared files have
+    └─ types.ts                   the types several shared files have (optional)
 
-❗ marks a named file or directory that must exist; one without it may be absent. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
+A named file or directory must exist unless it is tagged `(optional)`. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
 `[function@camel]` accepts a camelCase name: letters and digits starting with a lowercase letter. `espalier help matching` has the full grammar.
 
