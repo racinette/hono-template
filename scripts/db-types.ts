@@ -8,10 +8,17 @@
 import { sql } from 'kysely';
 import { generate, getDialect } from 'kysely-codegen';
 import source from '../database.config.js';
+import { testDatabase } from '../test/support/database.js';
 import { migratedDatabase } from '../test/support/inProcess.js';
+import { engineOf } from './schema.js';
 import { generated } from './generated.js';
 
-const database = await migratedDatabase();
+// On the engine the unit tests run on: PostgreSQL in this process, or a database of its own on the server.
+const onServer =
+  engineOf(source) === 'postgres' ? await testDatabase() : undefined;
+const database = onServer
+  ? { db: onServer.db, close: onServer.drop }
+  : await migratedDatabase();
 try {
   const { rows } = await sql<{
     column: string;

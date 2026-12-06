@@ -252,6 +252,11 @@ tool's is a function of the project's own, `(text, file) => ...`. `statement` is
 run on; one it leaves alone is run as it is written. It is for a grant to a role that is not there, or an
 extension nothing uses, and never for a table: a schema with less is another database than the one deployed.
 
+A schema that PostgreSQL in the tests' own process cannot run, whatever is left out, has the unit tests on the
+server of `compose.yaml` instead: `engine: 'postgres'`. Each test then has a copy of a database the schema was
+run on once, with no row, and nothing else changes for a test. `npm run check`, and so a commit, then needs the
+database started, `npm run db:up`, which without it only `npm run verify` does.
+
 The files of `migrations/` here are plain SQL, numbered, each the way up alone: a tool that takes them so runs
 them as they are, and one that wants another name or the way down in the file has `migrations/` in its own
 form, with `database.config.ts` and the rule of the folder, `espalier/migrations/`, changed to it.

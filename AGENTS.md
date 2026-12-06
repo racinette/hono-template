@@ -188,7 +188,9 @@ it lists; one it does not know is added to the list, with what `SELECT version()
 The migrations by their files, as globs, which may be another project's: what the tests give an empty
 PostgreSQL, all of it, and what `npm run db:types` reads. `tables` names the tables the API has types for,
 and so may name in a query; `up` and `statement` say what of a file, and of its statements, is run, for
-migrations of another tool's making. `scripts/schema.ts` reads it.
+migrations of another tool's making. `engine: 'postgres'` has the unit tests and the types on the server of
+`compose.yaml`, for a schema PostgreSQL in their own process cannot run: `npm run check` then needs it
+started. `scripts/schema.ts` reads it.
 
 ## `eslint.config.js` — ESLint's rules: types and the language
 
@@ -406,7 +408,9 @@ It makes and reads; what is asserted is the test's, so it declares no test and i
 endpoint has is tested by endpoints of the tests' own, `things.ts`, whatever the project's are.
 
 `context.ts` and `pglite.ts` are what a unit test stands on, and need no service: PostgreSQL in the test's
-own process, `inProcess.ts`, which `npm run db:types` reads too. `database.ts`, `api.ts`,
+own process, `inProcess.ts`, which `npm run db:types` reads too. Where `database.config.ts` says
+`engine: 'postgres'`, `pglite.ts` gives the database of `onServer.ts` instead, on the server of
+`compose.yaml`, and the unit tests need that started. `database.ts`, `api.ts`,
 `dependencies.ts` and `proxy.ts` are an integration test's: a database of its own on the server of
 `compose.yaml`, the API over it, and a way to take a service away.
 
@@ -438,7 +442,9 @@ through another endpoint. An endpoint's `queries.ts` has no test of its own: its
 It tests the file it is named for, `src/` for `test/unit/` and `.ts` for `.test.ts`, and reaches no service:
 it imports no client as a program has it, `src/clients/*/client.ts`, nor what connects to the database, nor
 Node's network or its processes, itself or through a file of `test/support/`. What needs one is an integration
-test.
+test. One file is the exception, and no test imports it: `test/support/onServer.ts`, the database of the unit
+tests on the server of `compose.yaml`, which `pglite.ts` gives where `database.config.ts` says
+`engine: 'postgres'`, as its schema is more than PostgreSQL in the tests' own process runs.
 
 An endpoint's is `route.test.ts`, in the folder of its method. Its group is named as the endpoint is asked,
 `describe('GET /api/orders/{order}', ...)`, and for each status the endpoint declares in `answers` it has a

@@ -12,7 +12,7 @@ import type { DB } from '../../src/database/types.gen.js';
 import type { Database } from '../../src/database/types.js';
 
 /** A connection to the server as a user that may make databases, as that of compose.yaml is. */
-const ADMIN_URL =
+export const ADMIN_URL =
   process.env.ADMIN_DATABASE_URL ?? 'postgres://api:api@127.0.0.1:5462/api';
 
 export type TestDatabase = {
@@ -23,7 +23,10 @@ export type TestDatabase = {
   readonly drop: () => Promise<void>;
 };
 
-async function asAdmin(url: string, text: string): Promise<pg.QueryResult> {
+export async function asAdmin(
+  url: string,
+  text: string,
+): Promise<pg.QueryResult> {
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {

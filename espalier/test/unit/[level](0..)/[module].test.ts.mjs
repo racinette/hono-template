@@ -20,7 +20,9 @@ export const guidance = `
 It tests the file it is named for, \`src/\` for \`test/unit/\` and \`.ts\` for \`.test.ts\`, and reaches no service:
 it imports no client as a program has it, \`src/clients/*/client.ts\`, nor what connects to the database, nor
 Node's network or its processes, itself or through a file of \`test/support/\`. What needs one is an integration
-test.
+test. One file is the exception, and no test imports it: \`test/support/onServer.ts\`, the database of the unit
+tests on the server of \`compose.yaml\`, which \`pglite.ts\` gives where \`database.config.ts\` says
+\`engine: 'postgres'\`, as its schema is more than PostgreSQL in the tests' own process runs.
 
 An endpoint's is \`route.test.ts\`, in the folder of its method. Its group is named as the endpoint is asked,
 \`describe('GET /api/orders/{order}', ...)\`, and for each status the endpoint declares in \`answers\` it has a
@@ -69,10 +71,17 @@ const reaches = ({ from, path, typeOnly }) =>
     ? isPackageOf(from, OF_A_SERVICE.packages)
     : isFileOf(path, OF_A_SERVICE.files));
 
+/**
+ * The database of the unit tests on the server, which test/support/pglite.ts gives where database.config.ts
+ * says `engine: 'postgres'`, and not otherwise: a project that says so has chosen that its unit tests need it.
+ */
+const BY_CHOICE = 'test/support/onServer.ts';
+
 /** What a file of the tests reaches of a service, through the files of test/support/ it imports. */
 async function reached(ctx, file, known = new Set()) {
   const found = [];
   for (const taken of importsOf(file)) {
+    if (taken.path === BY_CHOICE && ctx.path !== BY_CHOICE) continue;
     if (reaches(taken)) found.push(taken.path ?? taken.from);
     const { path } = taken;
     if (!path?.startsWith('test/support/') || known.has(path)) continue;

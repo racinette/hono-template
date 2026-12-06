@@ -42,7 +42,16 @@ export type Source = {
   ) => readonly Ast[] | undefined;
   /** The tables the API has types for, `schema.table`, with `*` for any: what it may name in a query. */
   readonly tables: readonly string[];
+  /**
+   * What the unit tests and `npm run db:types` run the schema on: PostgreSQL in their own process, which is so
+   * where this is left out and needs no service, or the server of compose.yaml, for a schema that the first
+   * cannot run even with `statement`. They then need it started, `npm run db:up`, and so does `npm run check`.
+   */
+  readonly engine?: Engine;
 };
+
+/** What the unit tests and the types run on, as a source says, or leaves unsaid. */
+export const engineOf = (source: Source): Engine => source.engine ?? 'pglite';
 
 /** What of a file is between the mark of the way up and that of the way down: all of it where it has neither. */
 const between =

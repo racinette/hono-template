@@ -329,6 +329,12 @@ const BROKEN = [
     'test/unit/app.test.ts',
     importing('../support/database.js'),
   ],
+  // What pglite.ts gives by the project's choice, no test asks for by itself.
+  [
+    'needs-service',
+    'test/unit/app.test.ts',
+    importing('../support/onServer.js'),
+  ],
   ['mirror', 'test/unit/orders.test.ts', () => TEST],
   ['mirror', 'test/integration/clients/rules-other.test.ts', () => TEST],
   ['mirror', 'test/scripts/rules-other.test.ts', () => TEST],
