@@ -1,4 +1,7 @@
-import { configSchema } from '../../src/config.ts';
+import { tsImport } from 'tsx/esm/api';
+
+// The schema is TypeScript, which tsx reads here as it does everywhere else that runs `src/` itself.
+const { configSchema } = await tsImport('../../src/config.ts', import.meta.url);
 
 export const abstract = true;
 export const description = 'the settings of an environment';

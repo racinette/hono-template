@@ -26,6 +26,7 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 
 cp envs/key.env.example envs/key.env
 npm run key -- --caller ann   # says a key, once: the example's writes need Authorization: Bearer <key>
+npm run key -- --revoke ann   # takes back every key of ann
 ```
 
 `npm run check` is all of `verify` that needs no database: the unit tests are in it, on a PostgreSQL in their own

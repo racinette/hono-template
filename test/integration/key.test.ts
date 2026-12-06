@@ -45,7 +45,22 @@ describe('what makes a key', { timeout: 60_000 }, () => {
 
   test('makes none without a caller, and says how it is run', async () => {
     await assert.rejects(run(), /Usage: npm run key -- --caller ann/);
+    await assert.rejects(run('--revoke'), /Usage: npm run key/);
     const rows = await database.db.selectFrom('api_keys').selectAll().execute();
     assert.equal(rows.length, 1);
+  });
+
+  test('takes back every key of a caller, and of no other, and says how many', async () => {
+    await run('--caller', 'ann');
+    await run('--caller', 'bob');
+    assert.equal((await run('--revoke', 'ann')).stdout, '2\n');
+    const good = await database.db
+      .selectFrom('api_keys')
+      .select('caller')
+      .where('revoked_at', 'is', null)
+      .execute();
+    assert.deepEqual(good, [{ caller: 'bob' }]);
+    // Those taken back already are not taken back again.
+    assert.equal((await run('--revoke', 'ann')).stdout, '0\n');
   });
 });
