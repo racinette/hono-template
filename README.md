@@ -19,8 +19,7 @@ npm run hooks          # once in a clone: git runs npm run check before each com
 npm run verify         # every check and test; it starts the database
 
 cp envs/serve.env.example envs/serve.env
-cp envs/migrate.env.example envs/migrate.env
-npm run migrate
+npm run db:reset       # the database of this machine has the schema, and no row
 npm run serve          # http://127.0.0.1:8797/api/docs
 
 cp envs/key.env.example envs/key.env
@@ -56,18 +55,21 @@ what is asked over HTTP, what happens at once, and what becomes of the API while
 ## Deploying
 
 Development and the tests run the TypeScript of `src/` itself, by `tsx`; what is deployed is built,
-`npm run build`, which writes its JavaScript to `dist/`. `npm run image` builds one image, of `docker/Dockerfile`, for the API and for its migrations. A deployment sets
-`ENVIRONMENT=production`, which is `configs/production.json`, and `DATABASE_URL`, and runs the migrations before
-the API:
+`npm run build`, which writes its JavaScript to `dist/`. `npm run image` builds the image of the API, of
+`docker/Dockerfile`. A deployment sets `ENVIRONMENT=production`, which is `configs/production.json`, and
+`DATABASE_URL`:
 
 ```sh
-docker run --env ENVIRONMENT=production --env DATABASE_URL=... hono-template dist/bin/migrate.js
 docker run --env ENVIRONMENT=production --env DATABASE_URL=... --publish 8797:8797 hono-template
 ```
 
-Which users the database has is the deployment's to say: the migrations need one that may change the schema,
-and the API one that reads and writes rows. `/api/alive` says that the program answers and `/api/status` that
-its database does.
+The database it is given has its schema already. **Nothing here runs a migration on a database that is
+kept**: that is a migration tool's, of the project's choice, run where the project deploys. This project has
+the migrations as files, reads them for its tests and its types, `database.config.ts`, and for the database
+of a developer's machine, `npm run db:reset`, which takes out all there is and runs them from the first.
+
+Which users the database has is the deployment's to say: the API needs one that reads and writes rows.
+`/api/alive` says that the program answers and `/api/status` that its database does.
 
 What it says of itself is of three kinds, none of which names who reads it:
 
@@ -155,7 +157,7 @@ with a 413. An answer that is no JSON is declared `200: streaming(['image/png'])
 schema and sent as it is yielded, and `signal` of the request says when nobody listens any more. A parameter or a field the schemas do not know is refused with a 400.
 
 The `db` of a handler reads and writes rows, whatever its method, and cannot change the schema, by its type. The API connects as the
-one user its `DATABASE_URL` names, and the migrations as theirs; what a user may is the deployment's to say. A handler is in no transaction unless a middleware it is behind holds one for the request, `middlewares/inTransaction.ts`, and it then has `tx` and no `db`. Another opens one around the statements that belong
+one user its `DATABASE_URL` names; what a user may is the deployment's to say. A handler is in no transaction unless a middleware it is behind holds one for the request, `middlewares/inTransaction.ts`, and it then has `tx` and no `db`. Another opens one around the statements that belong
 together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
 but `tx` in it. One that may be refused after it has
 written throws an error of its own, which the handler catches around the transaction and answers.
@@ -233,7 +235,7 @@ export default {
   // The files, in the order of their names, without those of the way down.
   migrations: ['../../packages/db/migrations/*.sql', '!**/*.down.sql'],
   // What of a file is run, where it has the way down too.
-  up: (text) => text.split('-- migrate:down')[0] ?? '',
+  up: ways.dbmate,
   // What PostgreSQL in the process of a unit test cannot run, and nothing depends on.
   statement: ({ ast }, engine) =>
     engine === 'pglite' && 'GrantStmt' in ast ? [] : undefined,
@@ -245,13 +247,14 @@ export default {
 The tests give an empty database all of it, every table, constraint and trigger, whatever `tables` names:
 the unit tests in their own process, and the integration tests on the server of `compose.yaml`. `tables`
 says only what `npm run db:types` writes types for, so a table the API does not name there does not compile
-in a query. `statement` is given each statement as PostgreSQL's own parser reads it, and the engine it is to
+in a query. `ways`, of `scripts/schema.ts`, has the way up as dbmate, goose and node-pg-migrate mark it; another
+tool's is a function of the project's own, `(text, file) => ...`. `statement` is given each statement as PostgreSQL's own parser reads it, and the engine it is to
 run on; one it leaves alone is run as it is written. It is for a grant to a role that is not there, or an
 extension nothing uses, and never for a table: a schema with less is another database than the one deployed.
 
-With migrations of another project, what runs this template's own is that project's no more: `src/bin/migrate.ts`,
-`src/envs/migrate.ts`, `envs/migrate.env.example`, the migrations' step of `docker/Dockerfile` and `migrations/`
-with its rule, `espalier/migrations/`.
+The files of `migrations/` here are plain SQL, numbered, each the way up alone: a tool that takes them so runs
+them as they are, and one that wants another name or the way down in the file has `migrations/` in its own
+form, with `database.config.ts` and the rule of the folder, `espalier/migrations/`, changed to it.
 
 ## The example
 

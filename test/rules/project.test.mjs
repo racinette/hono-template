@@ -202,7 +202,7 @@ test('the image is of one Node, runs what is built as another user than root, an
     ],
     [
       '["dist/bin/serve.js"]',
-      '["dist/bin/migrate.js"]',
+      '["dist/bin/other.js"]',
       /^It runs a program with what traces it/,
     ],
     [

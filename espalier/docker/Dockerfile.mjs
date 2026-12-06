@@ -1,10 +1,9 @@
-export const description = 'the image of the API and its migrations';
+export const description = 'the image of the API';
 export const guidance = `
 \`npm run image\` builds it, in two stages: the first builds \`src/\` into \`dist/\`, \`npm run build\`, and the
-second is Node of one exact version with the packages the API runs with and no other, \`configs/\`,
-\`migrations/\` and \`dist/\`. It runs as the user \`node\`, never as root, and by default it is the API; the
-migrations are the same image with \`dist/bin/migrate.js\`, run before it. Each is given its own \`DATABASE_URL\`, so a deployment may run the
-migrations as a user that may change the schema and the API as one that may not.
+second is Node of one exact version with the packages the API runs with and no other, \`configs/\` and
+\`dist/\`. It runs as the user \`node\`, never as root, and it is the API. The database it is given has its
+schema already: what runs the migrations is the tool of the project's choice, and no part of the image.
 
 It has no setting and no address: a deployment says \`ENVIRONMENT\`, the file of \`configs/\` it runs by, and
 what \`src/envs/\` says of each program. With \`OTEL_EXPORTER_OTLP_ENDPOINT\` it traces what it does, to the

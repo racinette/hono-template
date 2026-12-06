@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
-import { filesOf, schemaOf } from '../../scripts/schema.js';
+import { filesOf, schemaOf, ways } from '../../scripts/schema.js';
 import type { Source } from '../../scripts/schema.js';
 import { start } from '../support/inProcess.js';
 
@@ -60,6 +60,20 @@ describe('the schema as database.config.ts has it', () => {
     assert.doesNotMatch(cut, /DROP TABLE/);
     assert.ok(cut.indexOf('TABLE a') < cut.indexOf('TABLE b'));
     assert.ok(cut.indexOf('TABLE b') < cut.indexOf('TABLE c'));
+  });
+
+  test('knows the way up of a file as the tools mark it, and has all of a file that marks none', () => {
+    const made = 'CREATE TABLE c (c text);';
+    const files = {
+      dbmate: `-- migrate:up transaction:false\n${made}\n\n-- migrate:down\nDROP TABLE c;\n`,
+      goose: `-- +goose Up\n${made}\n-- +goose Down\nDROP TABLE c;\n`,
+      nodePgMigrate: `-- Up Migration\n${made}\n-- Down Migration\nDROP TABLE c;\n`,
+    };
+    for (const [tool, text] of Object.entries(files))
+      assert.equal(ways[tool as keyof typeof ways](text).trim(), made, tool);
+    // One with the way up alone, marked or not.
+    assert.equal(ways.dbmate(`-- migrate:up\n${made}`).trim(), made);
+    assert.equal(ways.goose(made), made);
   });
 
   test('is nothing where no file is a migration yet', async () => {

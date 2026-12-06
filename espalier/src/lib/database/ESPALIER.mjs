@@ -1,2 +1,2 @@
-export const description = 'the connection to PostgreSQL, and the migrations';
+export const description = 'the connection to PostgreSQL';
 export const fold = true;

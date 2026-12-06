@@ -44,6 +44,28 @@ export type Source = {
   readonly tables: readonly string[];
 };
 
+/** What of a file is between the mark of the way up and that of the way down: all of it where it has neither. */
+const between =
+  (up: RegExp, down: RegExp) =>
+  (text: string): string => {
+    const [, after = text] = text.split(up);
+    return after.split(down)[0] ?? '';
+  };
+
+/**
+ * The way up of a file that has the way down too, as the tools that write such files mark the two:
+ * `up: ways.dbmate` in `database.config.ts`. A tool that is not here marks them its own way, which a function
+ * of the project's own cuts by.
+ */
+export const ways = {
+  /** `-- migrate:up` and `-- migrate:down`. */
+  dbmate: between(/^-- migrate:up.*$/m, /^-- migrate:down.*$/m),
+  /** `-- +goose Up` and `-- +goose Down`. */
+  goose: between(/^-- \+goose Up.*$/m, /^-- \+goose Down.*$/m),
+  /** `-- Up Migration` and `-- Down Migration`. */
+  nodePgMigrate: between(/^-- Up Migration.*$/im, /^-- Down Migration.*$/im),
+} satisfies { readonly [tool: string]: NonNullable<Source['up']> };
+
 const PROJECT = path.resolve(import.meta.dirname, '..');
 
 /** The files of the migrations, in the order of their names. */

@@ -19,8 +19,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
 - `npm run guidance` writes the `AGENTS.md` files from `espalier/`. They are never edited.
 - `npm run routes` and `npm run db:types` write the `.gen.ts` files, and `npm run openapi` the API's
   description, `openapi.json`, each after what it is generated from has changed. `npm run fmt` formats the rest.
-- `npm run db:up` starts the database, `npm run migrate` runs the migrations on it, and `npm run serve` the
-  API. Each reads where its services are from its file of `envs/`, `envs/serve.env`, which begins as a copy of
+- `npm run db:up` starts the database, `npm run db:reset` gives it the schema anew, with no row, and
+  `npm run serve` runs the API. Each reads where its services are from its file of `envs/`, `envs/serve.env`, which begins as a copy of
   `envs/serve.env.example`, and
   everything else from `configs/local.json`, or the file `ENVIRONMENT` names.
 - `npm run build` writes `dist/`, the JavaScript of `src/`, and `npm run image` the image that runs it.
@@ -53,8 +53,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │
     ├─ docker/                              the API’s image
     │  │
-    │  ├─ Dockerfile ❗                     the image of the API and its
-    │  │                                    migrations
+    │  ├─ Dockerfile ❗                     the image of the API
     │  │
     │  └─ Dockerfile.dockerignore ❗        what is sent to the build of the
     │                                       image
@@ -268,13 +267,12 @@ a rule says what is allowed, in its own module.
 
 ## `docker/` — the API’s image
 
-### `Dockerfile` — the image of the API and its migrations
+### `Dockerfile` — the image of the API
 
 `npm run image` builds it, in two stages: the first builds `src/` into `dist/`, `npm run build`, and the
-second is Node of one exact version with the packages the API runs with and no other, `configs/`,
-`migrations/` and `dist/`. It runs as the user `node`, never as root, and by default it is the API; the
-migrations are the same image with `dist/bin/migrate.js`, run before it. Each is given its own `DATABASE_URL`, so a deployment may run the
-migrations as a user that may change the schema and the API as one that may not.
+second is Node of one exact version with the packages the API runs with and no other, `configs/` and
+`dist/`. It runs as the user `node`, never as root, and it is the API. The database it is given has its
+schema already: what runs the migrations is the tool of the project's choice, and no part of the image.
 
 It has no setting and no address: a deployment says `ENVIRONMENT`, the file of `configs/` it runs by, and
 what `src/envs/` says of each program. With `OTEL_EXPORTER_OTLP_ENDPOINT` it traces what it does, to the

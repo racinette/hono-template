@@ -41,7 +41,6 @@ try {
       source.tables.length === 1
         ? (source.tables[0] ?? '')
         : `{${source.tables.join(',')}}`,
-    excludePattern: 'public.kysely_*',
     typeMapping: { int8: 'bigint' },
     overrides: { columns: Object.fromEntries(columns) },
     customImports: Object.fromEntries(

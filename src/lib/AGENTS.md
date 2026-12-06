@@ -19,11 +19,9 @@ project's as an argument: its tables as a type, its context, the schema of its s
     │  │
     │  └─ types.ts ❗         a method of a client, as a handler calls it
     │
-    ├─ database/              the connection to PostgreSQL, and the migrations
+    ├─ database/              the connection to PostgreSQL
     │  │
     │  ├─ connect.ts ❗       the connection
-    │  │
-    │  ├─ migrate.ts ❗       runs the migrations there are
     │  │
     │  └─ types.ts ❗         a connection, a reader, a writer and a pool, of
     │                         whatever tables

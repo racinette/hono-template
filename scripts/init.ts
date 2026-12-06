@@ -348,14 +348,14 @@ npm run hooks          # once in a clone: git runs npm run check before each com
 npm run verify         # every check and test; it starts the database
 
 cp envs/serve.env.example envs/serve.env
-cp envs/migrate.env.example envs/migrate.env
-npm run migrate
+npm run db:reset       # the database of this machine has the schema, and no row
 npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
 
 \`npm run build\` writes \`dist/\`, the JavaScript of \`src/\`; everything above runs the TypeScript itself, by
-\`tsx\`. \`npm run image\` builds the image of the API and its migrations, \`docker/Dockerfile\`, which a deployment runs
-with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`.
+\`tsx\`. \`npm run image\` builds the image of the API, \`docker/Dockerfile\`, which a deployment runs
+with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`. Nothing here runs a migration on a database that is
+kept: that is a migration tool's, of the project's choice, and \`database.config.ts\` says where its files are.
 
 The rules in \`espalier/\` are locked, but for the declarations of endpoints, and the files that hold them up are
 frozen, as is the library, \`src/lib/\`, with its tests. \`npm run architecture:unlock\` lets the next commit change them. It is for a person to run.

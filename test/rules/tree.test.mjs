@@ -259,7 +259,7 @@ const BROKEN = [
     importing('#src/database/domains.js'),
   ],
   ['import', 'src/database/domains.ts', importing('#src/lib/http/page.js')],
-  ['import', 'src/app.ts', importing('#src/lib/database/migrate.js')],
+  ['import', 'src/app.ts', importing('#src/lib/database/connect.js')],
   ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
   // Every file.
   [
@@ -275,8 +275,8 @@ const BROKEN = [
     'src/types.ts',
     adding("import type * as a from './http/types.js';"),
   ],
-  ['environment', 'src/lib/database/migrate.ts', adding('process.env.URL;')],
-  ['environment', 'src/bin/migrate.ts', adding('process.env.URL;')],
+  ['environment', 'src/lib/database/connect.ts', adding('process.env.URL;')],
+  ['environment', 'src/bin/serve.ts', adding('process.env.URL;')],
   ['log', 'src/lib/database/connect.ts', importing('pino')],
   [
     'sql',
@@ -290,7 +290,7 @@ const BROKEN = [
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
-  ['image-program', 'docker/Dockerfile', putting('migrate.js"]', 'serve.js"]')],
+  ['image-program', 'docker/Dockerfile', putting('other.js"]', 'serve.js"]')],
   ['image-port', 'docker/Dockerfile', putting('EXPOSE 80', 'EXPOSE 8797')],
   ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   [
@@ -385,7 +385,7 @@ const BROKEN = [
       "import { z } from 'zod';\nexport const reportEnvSchema = z.object({});",
   ],
   ['env', 'src/envs/report.ts', (text) => text],
-  ['env-program', 'src/bin/migrate.ts', importing('#src/envs/serve.js')],
+  ['env-program', 'src/bin/serve.ts', importing('#src/envs/other.js')],
   ['config', 'configs/test.json', putting('"port": "0"', '"port": 0')],
   ['unexpected_path', 'configs/notes.md', adding('')],
   [

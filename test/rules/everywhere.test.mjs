@@ -41,13 +41,9 @@ test('only a program reads the environment or makes a log', async () => {
   says(await saidOf(given, FILE, logs), /^A program in src\/bin\/ makes the/);
 });
 
-test("Kysely's sql is imported in shared/sql/ and by the migrator", async () => {
+test("Kysely's sql is imported in shared/sql/ alone", async () => {
   const text = "import { sql } from 'kysely';";
-  for (const path of [
-    'src/shared/sql/arrayOf.ts',
-    'src/lib/database/migrate.ts',
-  ])
-    assert.deepEqual(await saidOf(sql, path, text), []);
+  assert.deepEqual(await saidOf(sql, 'src/shared/sql/arrayOf.ts', text), []);
   const others = "import { Kysely } from 'kysely';";
   assert.deepEqual(
     await saidOf(sql, 'src/lib/database/connect.ts', others),

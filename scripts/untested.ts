@@ -34,7 +34,7 @@ const WITHOUT: readonly (readonly [
   [
     'ask a service, and are tested in test/integration/',
     (file) =>
-      /^src\/(bin\/.*|clients\/[^/]+\/client|lib\/database\/(connect|migrate))\.ts$/.test(
+      /^src\/(bin\/.*|clients\/[^/]+\/client|lib\/database\/connect)\.ts$/.test(
         file,
       ),
   ],

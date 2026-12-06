@@ -6,8 +6,9 @@
 composes the API of `routes/` and `shared/`, as `lib/http/` serves it; `database/` and `clients/`, the other
 services it asks, are below it, and `bin/`, the programs themselves, above.
 
-The API connects to its database as the one user its environment gives it, and the migrations as theirs: which
-users there are, and what each may, is the deployment's and the migrations' to say, and nothing here names one.
+The API connects to its database as the one user its environment gives it: which users there are, and what
+each may, is the deployment's to say, and nothing here names one. Nor does anything here run a migration on
+a database that is kept: that is the tool of the project's choice.
 A handler has the database by a type that reads and writes rows, whatever its method, and never changes the schema.
 
 Each folder's rules say what it may import. Nothing imports a program, and only a program connects to anything:
@@ -16,7 +17,7 @@ the API is given what it stands on, and each handler its context.
 ## Project layout
 
     src/
-    ├─ bin/                      the programs: npm run serve and npm run migrate
+    ├─ bin/                      the programs: npm run serve
     │  │
     │  ├─ shared/                what the programs share
     │  │  │
@@ -179,8 +180,7 @@ an object of the same fields with other checks is made of the fields, not of the
 
 Each file whose name ends in `.ts` under `src/` must follow this rule.
 
-Kysely's `sql` is imported only in `shared/sql/`, and in `database/migrate.ts`, since the migrations are
-SQL. What is a function or an operator of Postgres needs none: `eb.fn('date_bin', ...)`,
+Kysely's `sql` is imported only in `shared/sql/`. What is a function or an operator of Postgres needs none: `eb.fn('date_bin', ...)`,
 `eb('title', '^@', start)`. What the builder has no word for at all is one small typed function in
 `shared/sql/`.
 
@@ -212,7 +212,7 @@ A file or a folder is named for what it holds. `utils`, `helpers` and `common` a
 constant or a helper stays in the file that uses it, and one that two need goes to `shared/` by its own
 name.
 
-## `bin/` — the programs: npm run serve and npm run migrate
+## `bin/` — the programs: npm run serve
 
 ### `[program@kebab].ts` — a program
 
