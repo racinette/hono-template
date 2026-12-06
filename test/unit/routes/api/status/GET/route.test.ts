@@ -12,7 +12,7 @@ describe('GET /api/status', () => {
 
   test('200: the time by the database’s clock, which no cache keeps', async () => {
     const before = Date.now();
-    const answer = await route.handle(given.reading, asked());
+    const answer = await route.handle(given.context, asked());
     assert.equal(answer.status, 200);
     const { now } = answer.body;
     assert.ok(Math.abs(now.getTime() - before) < 60_000);

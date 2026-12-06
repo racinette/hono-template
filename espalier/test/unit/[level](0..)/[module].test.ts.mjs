@@ -28,7 +28,7 @@ test named for it, which asserts it:
 
 \`\`\`ts
 test('404: where no order has the number', async () => {
-  const answer = await route.handle(given.reading, asked({ params: { order: 7n } }));
+  const answer = await route.handle(given.context, asked({ params: { order: 7n } }));
   assert.equal(answer.status, 404);
   assert.equal(answer.body.error, 'noSuchOrder');
 });
@@ -210,7 +210,7 @@ describe('${askedAs(level)}', () => {
   test('${status}: TODO what is answered, and of what', async () => {
     // TODO: the rows it reads, put in through given.db.
     const answer = await route.handle(
-      given.${method === 'GET' ? 'reading' : 'writing'},
+      given.context,
       // TODO: the request, each part as its schema reads it.
       asked(${request.length > 0 ? `{ ${request.join(', ')} }` : ''}),
     );

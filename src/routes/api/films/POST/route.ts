@@ -8,8 +8,8 @@ export const route = POST({
   description: 'With its actors, as they are billed, under a name no film has.',
   body: bodySchema,
   answers: { 201: answerSchema, 409: filmTakenSchema },
-  handle: async ({ db, log, caller }, { body }) => {
-    const film = await db.transaction().execute((tx) => addFilm(tx, body));
+  handle: async ({ tx, log, caller }, { body }) => {
+    const film = await addFilm(tx, body);
     if (film !== undefined) {
       log.info({ caller, film: film.film }, 'A film was added.');
       return reply(201, film);

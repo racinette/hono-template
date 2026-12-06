@@ -35,7 +35,7 @@ describe('what counts requests', () => {
   const asked = () => {
     handled = 0;
     return limited.run(
-      given.reading,
+      given.context,
       arrived({ address: '203.0.113.9' }),
       next,
     );

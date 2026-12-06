@@ -2,7 +2,6 @@ import { middleware } from '#src/lib/http/middleware.js';
 import { reply } from '#src/lib/http/reply.js';
 import type { JsonSchema, Next } from '#src/lib/http/types.js';
 import { errorNamed } from '#src/shared/schemas/errors.js';
-import type { Reader } from '#src/database/types.js';
 import type { Context } from '#src/types.js';
 
 const lockedSchema = errorNamed(
@@ -25,7 +24,7 @@ const noLockSchema = errorNamed(
 export const alone = middleware({
   answers: { 423: lockedSchema, 503: noLockSchema },
   run: async (
-    { cache, log }: Pick<Context<Reader>, 'cache' | 'log'>,
+    { cache, log }: Pick<Context, 'cache' | 'log'>,
     { url },
     next: Next,
   ) => {

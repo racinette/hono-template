@@ -77,12 +77,16 @@ const odd = declared(
 const errors: { readonly err?: unknown }[] = [];
 const answered: object[] = [];
 const measured: object[] = [];
-const serving = (routes: Routes<object, object>, proxies = 0) =>
+const serving = <Given extends object = object>(
+  routes: Routes<Given>,
+  proxies = 0,
+  given = {} as Given,
+) =>
   server({
     proxies,
     info: { title: 'Odd', version: '1', description: '' },
     routes,
-    given: { reading: {}, writing: {} },
+    given,
     mostBytes: 20,
     unreadable: answering({ 400: z.object({ bad: z.string() }) }, () =>
       reply(400, { bad: 'It does not read.' }),
@@ -473,7 +477,7 @@ describe('a request to an endpoint behind middlewares', () => {
       }
     },
   });
-  const { POST, GET } = methods<object, object>().through(named).through(held);
+  const { POST, GET } = methods<object>().through(named).through(held);
   const said = { summary: 'Any', description: 'At all' };
   const thing = z.object({ thing: z.string() });
   const app = serving(
@@ -532,6 +536,37 @@ describe('a request to an endpoint behind middlewares', () => {
       'let go',
       'named, after a 200',
     ]);
+  });
+
+  test('is handled without what a middleware removes of the context, which is not there', async () => {
+    const without = middleware({
+      answers: {},
+      removes: { secret: true },
+      run: (
+        { secret }: { readonly secret: string },
+        _,
+        next: Next<{ shown: number }>,
+      ) => next({ shown: secret.length }),
+    });
+    const { GET } = methods<{ secret: string; rest: string }>().through(
+      without,
+    );
+    const app = serving(
+      {
+        '/api/given': {
+          GET: GET({
+            ...said,
+            answers: { 200: z.array(z.string()) },
+            handle: (given) =>
+              Promise.resolve(reply(200, Object.keys(given).sort())),
+          }),
+        },
+      },
+      0,
+      { secret: 'four', rest: 'kept' },
+    );
+    const response = await app.request('/api/given');
+    assert.deepEqual(await response.json(), ['rest', 'shown']);
   });
 
   test('is answered by a middleware before anything of it is read by a schema', async () => {

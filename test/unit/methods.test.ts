@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import type { Pool, Reader, Writer } from '../../src/database/types.js';
+import type { Db, Pool } from '../../src/database/types.js';
 import { methods } from '../../src/lib/http/methods.js';
 import { reply } from '../../src/lib/http/reply.js';
 import type { Routes } from '../../src/lib/http/types.js';
@@ -50,26 +50,20 @@ describe('the methods', () => {
     } satisfies Routes;
     assert.equal(Object.keys(routes).length, 3);
     // Served with what it is given, and nothing less.
-    const { GET: writer } = methods<{ readonly writes: true }, object>();
-    const served: Routes<object, object> = {
-      // @ts-expect-error -- A GET that writes is given what only reads.
-      '/api/given': { GET: writer({ ...said, handle: done }) },
+    const { GET: more } = methods<{ readonly more: true }>();
+    const served: Routes<object> = {
+      // @ts-expect-error -- Its handler is given more than the server gives.
+      '/api/given': { GET: more({ ...said, handle: done }) },
     };
     assert.equal(Object.keys(served).length, 1);
   });
 
-  test('a GET is given nothing that writes, and the others nothing that changes the schema', () => {
-    const reads = (db: Reader) => given(typeof db);
-    const writes = (db: Writer) => given(typeof db);
-    // A query is given the pool or a transaction alike.
-    DELETE({ ...said, handle: ({ db }) => reads(db) });
-    DELETE({ ...said, handle: ({ db }) => db.transaction().execute(writes) });
-    GET({ ...said, handle: ({ db }) => db.transaction().execute(reads) });
-    // @ts-expect-error -- What writes is no query of a GET's.
-    GET({ ...said, handle: ({ db }) => writes(db) });
-    // @ts-expect-error -- Nor in a transaction.
-    GET({ ...said, handle: ({ db }) => db.transaction().execute(writes) });
-    const names: readonly (keyof Pool<Writer>)[] = [
+  test('a handler is given nothing that changes the schema, or ends the pool', () => {
+    const asks = (db: Db) => given(typeof db);
+    // A query is given the pool or a transaction alike, whatever the method.
+    GET({ ...said, handle: ({ db }) => asks(db) });
+    DELETE({ ...said, handle: ({ db }) => db.transaction().execute(asks) });
+    const names: readonly (keyof Pool<Db>)[] = [
       'insertInto',
       'transaction',
       // @ts-expect-error -- It changes the schema.
@@ -84,7 +78,7 @@ describe('the methods', () => {
 describe('what a handler is called with, and answers', () => {
   const named = z.object({ name: z.string() });
   const madeSchema = z.object({ a: z.string(), name: z.string() });
-  const route = methods<object, object>().POST({
+  const route = methods<object>().POST({
     ...said,
     params: named,
     body,

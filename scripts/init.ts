@@ -29,6 +29,7 @@ const REMOVED = [
   'src/database/domains.ts',
   'src/envs/key.ts',
   'src/middlewares/alone.ts',
+  'src/middlewares/inTransaction.ts',
   'src/middlewares/limited.ts',
   'src/middlewares/signedIn.ts',
   'src/routes/api/films',
@@ -246,7 +247,7 @@ const cacheSchema = z
     ],
     [
       'src/methods.ts',
-      "import { alone } from './middlewares/alone.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
+      "import { alone } from './middlewares/alone.js';\nimport { inTransaction } from './middlewares/inTransaction.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
       '',
     ],
     [
@@ -255,7 +256,8 @@ const cacheSchema = z
 const counted = open.through(limited);
 export const { GET } = counted;
 const known = counted.through(signedIn);
-export const { POST } = known;
+/** What adds something does all of it or none: its handler has \`tx\`, and no \`db\`. */
+export const { POST } = known.through(inTransaction);
 /** What changes what a URL names is alone with it. */
 export const { PUT, PATCH, DELETE } = known.through(alone);
 `,

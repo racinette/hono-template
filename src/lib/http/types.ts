@@ -103,6 +103,7 @@ export type Sent = {
 /**
  * What a middleware lets the request on with: it is given what the middleware adds to the context, which
  * whatever comes after has by that name, in place of what had it before; and gives the answer, as it is sent.
+ * What the middleware takes out of the context it declares, `removes`.
  */
 export type Next<Adds extends object = object> = (
   ...adds: object extends Adds ? [adds?: Adds] : [adds: Adds]
@@ -112,14 +113,18 @@ export type Next<Adds extends object = object> = (
  * What a request goes through before its endpoint, and its answer after: declared with `middleware`, with the
  * statuses it answers with by itself, and how it is run. `run` is given the context (`Needs` is what of it
  * this one reads), the request as it arrived, and `next`. It answers by itself, with a status it declares,
- * or lets the request on, by `next`, whose answer it gives back as it is or with other headers.
+ * or lets the request on, by `next`, whose answer it gives back as it is or with other headers. What comes
+ * after has the context without what `removes` names, and with what `next` was given.
  */
 export type Middleware<
   Needs,
   Adds extends object = object,
   Own extends Answers = Answers,
+  Removes extends PropertyKey = never,
 > = {
   readonly answers: Own;
+  /** What of the context nothing after it has: each name, with `true`. */
+  readonly removes?: { readonly [Name in Removes]: true };
   readonly run: (
     context: Needs,
     request: Arrived,
@@ -127,8 +132,12 @@ export type Middleware<
   ) => Promise<Reply<Own> | Sent>;
 };
 
-/** A context with what a middleware adds to it: under a name both have, what is added. */
-export type With<Given, Adds> = Omit<Given, keyof Adds> & Adds;
+/** A context after a middleware: without what it removes, and with what it adds, under a name both have too. */
+export type With<Given, Adds, Removes extends PropertyKey = never> = Omit<
+  Given,
+  keyof Adds | Removes
+> &
+  Adds;
 
 /**
  * The middlewares an endpoint's requests go through, in their order, from the context the server gives
@@ -184,14 +193,10 @@ export type AnyEndpoint<Verb extends Method, Base> = Described<
   ) => Promise<Reply<Answers>>;
 };
 
-/** The endpoints by their path and their method: a GET is given another thing than the methods that write. */
-export type Routes<Reading = never, Writing = never> = {
+/** The endpoints by their path and their method, each given `Given` by the server. */
+export type Routes<Given = never> = {
   readonly [path: string]: {
-    readonly GET?: AnyEndpoint<'GET', Reading>;
-    readonly POST?: AnyEndpoint<'POST', Writing>;
-    readonly PUT?: AnyEndpoint<'PUT', Writing>;
-    readonly PATCH?: AnyEndpoint<'PATCH', Writing>;
-    readonly DELETE?: AnyEndpoint<'DELETE', Writing>;
+    readonly [Verb in Method]?: AnyEndpoint<Verb, Given>;
   };
 };
 

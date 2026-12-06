@@ -45,7 +45,7 @@ describe('GET /api/films/{film}/rating', () => {
     await putFilms(given.db);
   });
   const of = (film = METROPOLIS) =>
-    route.handle(given.reading, asked({ params: { film } }));
+    route.handle(given.context, asked({ params: { film } }));
 
   test('200: what the critics say of the film as they know it, which is then kept', async () => {
     const answer = await of();

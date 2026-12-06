@@ -16,7 +16,7 @@ What it reads of the context and what it adds to it are the types of those param
 \`\`\`ts
 export const signedIn = middleware({
   answers: { 401: unauthorizedSchema },
-  run: async ({ db }: Pick<Context<Reader>, 'db'>, { headers }, next: Next<{ user: User }>) => {
+  run: async ({ db }: Pick<Context, 'db'>, { headers }, next: Next<{ user: User }>) => {
     const user = await userOf(db, headers);
     return user ? next({ user }) : reply(401, { error: 'unauthorized', message: 'Sign in.' });
   },
@@ -27,6 +27,10 @@ It answers by itself, and the request goes no further, or lets it on with \`next
 as it is or with other headers: \`{ ...answer, headers: { ...answer.headers, 'X-Left': left } }\`. No body is
 read before \`next\`, and of the path's parameters it has the text the URL wrote. What it does around \`next\`,
 inside a function that holds something while it runs, a lock or a transaction, it holds for all of the request.
+
+What nothing after it is to have of the context it names in \`removes\`, and the server takes out: what holds a
+transaction for the request says \`removes: { db: true }\` and \`next({ tx })\`, so a handler behind it has \`tx\`
+and no \`db\`, by its type and in fact, and cannot ask another connection by mistake.
 
 A handler behind it is tested without it, given what it adds as the test says it. Its own test,
 \`test/unit/middlewares/\`, calls \`run\` with a context, \`arrived({ headers })\` of \`test/support/context.ts\` and a
@@ -61,13 +65,12 @@ export const template = createTemplate(
     captures: { middleware },
   }) => `import { middleware } from '#src/lib/http/middleware.js';
 import type { Next } from '#src/lib/http/types.js';
-import type { Reader } from '#src/database/types.js';
 import type { Context } from '#src/types.js';
 
 /** TODO: what it lets on, and what it answers whoever it does not. */
 export const ${middleware} = middleware({
   answers: {},
-  run: (_: Context<Reader>, __, next: Next) => next(),
+  run: (_: Context, __, next: Next) => next(),
 });
 `,
 );

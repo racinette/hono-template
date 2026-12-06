@@ -28,13 +28,13 @@ type None = z.ZodObject<{ readonly [name: string]: never }, z.core.$strict>;
 
 /**
  * The functions a project declares its endpoints with, one for each method and typed for what the method has.
- * A GET's handler is given `Reading`, and any other's `Writing`.
+ * Each handler is given `Given`.
  *
  * `through` gives the same functions for endpoints whose requests go through a middleware first: what it adds
- * to the context their handlers have, and what it answers by itself they declare beside their own. One after
+ * to the context their handlers have, and takes out of it, and what it answers by itself they declare beside their own. One after
  * another is one inside the other, in that order, so a project has a set for each kind of endpoint it has:
  *
- *     const open = methods<Context<Reader>, Context<Writer>>();
+ *     const open = methods<Context>();
  *     export const { GET, POST, PUT, PATCH, DELETE } = open.through(limited).through(signedIn);
  *
  * A cache may keep the answer of a GET and asks each time whether it still holds, by its ETag, unless the
@@ -45,47 +45,36 @@ type None = z.ZodObject<{ readonly [name: string]: never }, z.core.$strict>;
  * what its schemas read, and answers with one of its statuses, or a GET with its 301. What its middlewares
  * do is no part of it.
  */
-export const methods = <
-  Reading extends object,
-  Writing extends object,
->(): Methods<Reading, Writing, Reading, Writing> => behind([], {});
+export const methods = <Given extends object>(): Methods<Given, Given> =>
+  behind([], {});
 
 /**
  * The methods of a set, and `through`, which gives those of the set one middleware further in: said by name,
  * as each is made of the other.
  */
-type Methods<
-  BaseReading,
-  BaseWriting,
-  Reading extends object,
-  Writing extends object,
-> = ReturnType<typeof verbs<BaseReading, BaseWriting, Reading, Writing>> & {
+type Methods<Base, Given extends object> = ReturnType<
+  typeof verbs<Base, Given>
+> & {
   /**
    * The same, for endpoints whose requests go through the middleware after those of this set: their handlers
-   * have what it adds, and they declare what it answers by itself.
+   * have what it adds and not what it removes, and they declare what it answers by itself.
    */
-  readonly through: <Adds extends object, Own extends Answers>(
-    next: Middleware<Reading | Writing, Adds, Own>,
-  ) => Methods<
-    BaseReading,
-    BaseWriting,
-    With<Reading, Adds>,
-    With<Writing, Adds>
-  >;
+  readonly through: <
+    Adds extends object,
+    Own extends Answers,
+    Removes extends PropertyKey = never,
+  >(
+    next: Middleware<Given, Adds, Own, Removes>,
+  ) => Methods<Base, With<Given, Adds, Removes>>;
 };
 
 /** The methods of endpoints behind these middlewares, which answer with `also` by themselves. */
-function behind<
-  BaseReading,
-  BaseWriting,
-  Reading extends object,
-  Writing extends object,
->(
+function behind<Base, Given extends object>(
   through: readonly Middleware<never>[],
   also: Answers,
-): Methods<BaseReading, BaseWriting, Reading, Writing> {
+): Methods<Base, Given> {
   return {
-    ...verbs<BaseReading, BaseWriting, Reading, Writing>(through, also),
+    ...verbs<Base, Given>(through, also),
     through: (next) => {
       for (const status of Object.keys(next.answers))
         if (status in also)
@@ -98,20 +87,18 @@ function behind<
 }
 
 /** A function for each method, which declares an endpoint behind these middlewares. */
-function verbs<
-  BaseReading,
-  BaseWriting,
-  Reading extends object,
-  Writing extends object,
->(through: readonly Middleware<never>[], also: Answers) {
+function verbs<Base, Context extends object>(
+  through: readonly Middleware<never>[],
+  also: Answers,
+) {
   const endpoint = <
     Verb extends Method,
-    Given extends Reading | Writing,
+    Given extends Context,
     Params extends z.ZodObject & UrlSchema,
     Query extends z.ZodObject & UrlSchema,
     Taken extends JsonSchema | null,
     Statuses extends Answers,
-    Base,
+    From,
   >(
     method: Verb,
     schemas: {
@@ -128,7 +115,7 @@ function verbs<
       Statuses,
       { readonly query: z.output<Query>; readonly body: Body<Taken> }
     >,
-  ): Endpoint<Verb, Given, Params, Query, Taken, Statuses, never, Base> => ({
+  ): Endpoint<Verb, Given, Params, Query, Taken, Statuses, never, From> => ({
     ...described,
     method,
     params: params ?? z.object({}),
@@ -157,7 +144,7 @@ function verbs<
       query,
       ...declared
     }: Declaration<
-      Reading,
+      Context,
       Params,
       Statuses,
       { readonly query: z.output<Query> }
@@ -166,23 +153,19 @@ function verbs<
       readonly query?: Query;
     }): Endpoint<
       'GET',
-      Reading,
+      Context,
       Params,
       Query,
       null,
       Statuses,
       Reply<typeof moves>,
-      BaseReading
+      Base
     > => {
-      const any = endpoint<
+      const any = endpoint<'GET', Context, Params, Query, null, Statuses, Base>(
         'GET',
-        Reading,
-        Params,
-        Query,
-        null,
-        Statuses,
-        BaseReading
-      >('GET', { query, body: null }, declared);
+        { query, body: null },
+        declared,
+      );
       return {
         ...any,
         also: { ...any.also, ...moves },
@@ -203,21 +186,21 @@ function verbs<
       body,
       ...declared
     }: Declaration<
-      Writing,
+      Context,
       Params,
       Statuses,
       { readonly body: Body<Taken> }
     > & { readonly body?: Taken }): Endpoint<
       'POST',
-      Writing,
+      Context,
       Params,
       None,
       Taken,
       Statuses,
       never,
-      BaseWriting
+      Base
     > =>
-      endpoint<'POST', Writing, Params, None, Taken, Statuses, BaseWriting>(
+      endpoint<'POST', Context, Params, None, Taken, Statuses, Base>(
         'POST',
         { query: undefined, body: body ?? null },
         declared,
@@ -231,23 +214,14 @@ function verbs<
       body,
       ...declared
     }: Declaration<
-      Writing,
+      Context,
       Params,
       Statuses,
       { readonly body: Body<Taken> }
     > & {
       readonly body: Taken;
-    }): Endpoint<
-      'PUT',
-      Writing,
-      Params,
-      None,
-      Taken,
-      Statuses,
-      never,
-      BaseWriting
-    > =>
-      endpoint<'PUT', Writing, Params, None, Taken, Statuses, BaseWriting>(
+    }): Endpoint<'PUT', Context, Params, None, Taken, Statuses, never, Base> =>
+      endpoint<'PUT', Context, Params, None, Taken, Statuses, Base>(
         'PUT',
         { query: undefined, body },
         declared,
@@ -261,7 +235,7 @@ function verbs<
       body,
       ...declared
     }: Declaration<
-      Writing,
+      Context,
       Params,
       Statuses,
       { readonly body: Body<Taken> }
@@ -269,15 +243,15 @@ function verbs<
       readonly body: Taken;
     }): Endpoint<
       'PATCH',
-      Writing,
+      Context,
       Params,
       None,
       Taken,
       Statuses,
       never,
-      BaseWriting
+      Base
     > =>
-      endpoint<'PATCH', Writing, Params, None, Taken, Statuses, BaseWriting>(
+      endpoint<'PATCH', Context, Params, None, Taken, Statuses, Base>(
         'PATCH',
         { query: undefined, body },
         declared,
@@ -287,18 +261,9 @@ function verbs<
       Statuses extends Answers,
       Params extends z.ZodObject & UrlSchema = None,
     >(
-      declared: Declaration<Writing, Params, Statuses>,
-    ): Endpoint<
-      'DELETE',
-      Writing,
-      Params,
-      None,
-      null,
-      Statuses,
-      never,
-      BaseWriting
-    > =>
-      endpoint<'DELETE', Writing, Params, None, null, Statuses, BaseWriting>(
+      declared: Declaration<Context, Params, Statuses>,
+    ): Endpoint<'DELETE', Context, Params, None, null, Statuses, never, Base> =>
+      endpoint<'DELETE', Context, Params, None, null, Statuses, Base>(
         'DELETE',
         { query: undefined, body: null },
         declared,

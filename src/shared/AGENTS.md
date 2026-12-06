@@ -67,7 +67,7 @@ It imports Node, Zod and no other package, `lib/http/`, `shared/`, the domains, 
 
 ### `[query@camel].ts` — a read of the database, by its name
 
-One exported function, named as the file is, which is given the connection, a `Reader` unless it writes. It
+One exported function, named as the file is, which is given the connection, a `Db`. It
 gives back the row or undefined, or a query for its callers to go on with.
 
 It imports Kysely and no other package, `shared/`, the domains, and the types of `database/` and `lib/http/`. It knows nothing of HTTP.

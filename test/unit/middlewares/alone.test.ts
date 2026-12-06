@@ -43,7 +43,7 @@ describe('what lets on one request to a URL at a time', () => {
   ) => {
     during = [];
     const url = new URL(path, 'http://localhost');
-    return alone.run(given.reading, arrived({ url }), next);
+    return alone.run(given.context, arrived({ url }), next);
   };
 
   test('holds the lock of the path while the request is answered, and lets it go after', async () => {

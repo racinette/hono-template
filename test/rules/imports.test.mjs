@@ -57,7 +57,7 @@ const FOLDERS = [
 
     accepts: [
       "import type { Body } from './types.js';",
-      "import type { Reader } from '#src/database/types.js';",
+      "import type { Db } from '#src/database/types.js';",
       "import { orderNumber } from '#src/database/domains.js';",
       "import { arrayOf } from '#src/shared/sql/arrayOf.js';",
       "import type { Headers } from '#src/lib/http/types.js';",
@@ -167,7 +167,7 @@ const FOLDERS = [
     accepts: [
       "import { server } from './lib/http/server.js';",
       "import { routes } from './routes.gen.js';",
-      "import type { Reader } from './database/types.js';",
+      "import type { Db } from './database/types.js';",
       "import type { Dependencies } from './types.js';",
     ],
     refuses: [
@@ -201,7 +201,7 @@ const FOLDERS = [
       "import { parse } from 'a-package';",
     ],
     refuses: [
-      "import type { Reader } from '#src/database/types.js';",
+      "import type { Db } from '#src/database/types.js';",
       "import type { Context } from '#src/types.js';",
       "import { GET } from '#src/methods.js';",
       "import { configSchema } from '#src/config.js';",
@@ -214,7 +214,7 @@ const FOLDERS = [
     accepts: [
       "import { methods } from './lib/http/methods.js';",
       "import type { Context } from './types.js';",
-      "import type { Writer } from './database/types.js';",
+      "import type { Db } from './database/types.js';",
       "import { orderOf } from '#src/shared/queries/orderOf.js';",
     ],
     refuses: [
@@ -251,7 +251,7 @@ const FOLDERS = [
     body: 'export function orderOf() {}',
     accepts: [
       "import { arrayOf } from '#src/shared/sql/arrayOf.js';",
-      "import type { Reader } from '#src/database/types.js';",
+      "import type { Db } from '#src/database/types.js';",
     ],
     refuses: [
       "import { reply } from '#src/lib/http/reply.js';",
@@ -303,7 +303,7 @@ const FOLDERS = [
     accepts: [
       "import pg from 'pg';",
       "import type { DB } from './types.gen.js';",
-      "import type { Reader } from '#src/lib/database/types.js';",
+      "import type { Db } from '#src/lib/database/types.js';",
     ],
     refuses: [
       "import { summaryOf } from '#src/shared/functions/summaryOf.js';",

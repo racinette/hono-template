@@ -135,11 +135,6 @@ const BROKEN = [
   ['one-export', `${LIST}/route.ts`, adding('export const a = 1;')],
   ['import', `${LIST}/queries.ts`, importing('hono')],
   ['throw', `${LIST}/queries.ts`, adding('throw new Error();')],
-  [
-    'write-in-with',
-    `${LIST}/queries.ts`,
-    adding("const moved = (db) => db.with('a', (qb) => qb.deleteFrom('b'));"),
-  ],
   ['coerce', `${LIST}/schema.ts`, adding('const limit = z.coerce.number();')],
   ['object-kind', `${LIST}/schema.ts`, adding('const e = itemSchema.strip();')],
   [

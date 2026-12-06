@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as connections from '../../espalier/src/[...path]/connections.mjs';
 import * as given from '../../espalier/src/[...path]/given.mjs';
-import * as reads from '../../espalier/src/[...path]/reads.mjs';
 import * as sql from '../../espalier/src/[...path]/sql.mjs';
 import * as transactions from '../../espalier/src/[...path]/transactions.mjs';
 import * as types from '../../espalier/src/[...path]/types.mjs';
@@ -40,40 +39,6 @@ test('only a program reads the environment or makes a log', async () => {
     /^process is for the programs in src\/bin\/\.$/,
   );
   says(await saidOf(given, FILE, logs), /^A program in src\/bin\/ makes the/);
-});
-
-test('no write is inside a with, where a GET could make one', async () => {
-  const said = (text) =>
-    saidOf(reads, 'src/routes/api/orders/GET/queries.ts', text);
-  for (const text of [
-    "db.with('open', (qb) => qb.selectFrom('orders').select('id')).selectFrom('open').selectAll()",
-    "db.insertInto('orders').values(order).returning('id')",
-    "tx.with('open', (qb) => qb.selectFrom('orders')).insertInto('archive')",
-  ])
-    assert.deepEqual(await said(`export const q = (db) => ${text};`), [], text);
-  for (const [text, write, how] of [
-    [
-      "db.with('gone', (qb) => qb.deleteFrom('orders').returningAll()).selectFrom('gone')",
-      'deleteFrom',
-      'with',
-    ],
-    [
-      "db.withRecursive('made', (qb) => qb.insertInto('orders').values(order))",
-      'insertInto',
-      'withRecursive',
-    ],
-    [
-      "db.with('a', (qb) => qb.selectFrom('b')).with('c', (qb) => qb.updateTable('orders').set(change))",
-      'updateTable',
-      'with',
-    ],
-  ])
-    says(
-      await said(`export const q = (db) => ${text};`),
-      new RegExp(
-        `^\\.${write}\\(\\) inside a \\.${how}\\(\\) compiles for a GET too`,
-      ),
-    );
 });
 
 test("Kysely's sql is imported in shared/sql/ and by the migrator", async () => {

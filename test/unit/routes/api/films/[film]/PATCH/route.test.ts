@@ -15,7 +15,7 @@ describe('PATCH /api/films/{film}', () => {
 
   test('200: changes what the body names, and nothing else', async () => {
     const answer = await route.handle(
-      given.writing,
+      given.context,
       asked({ params: { film: METROPOLIS }, body: { minutes: 148 } }),
     );
     assert.equal(answer.status, 200);
@@ -36,7 +36,7 @@ describe('PATCH /api/films/{film}', () => {
 
   test('404: where no film has the name', async () => {
     const answer = await route.handle(
-      given.writing,
+      given.context,
       asked({ params: { film: slug('nosferatu') }, body: { minutes: 94 } }),
     );
     assert.equal(answer.status, 404);

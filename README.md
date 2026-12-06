@@ -148,8 +148,8 @@ makes them once, in `src/bin/shared/dependencies.ts`, and closes them when it st
 second is what was read of the request. A parameter that is left out has the default of its schema. A body
 is JSON of `http.mostBodyBytes` at most, of the configuration. A parameter or a field the schemas do not know is refused with a 400.
 
-The `db` of a GET only reads, by its type, and that of any other method writes rows too. The API connects as the
-one user its `DATABASE_URL` names, and the migrations as theirs; what a user may is the deployment's to say. No handler is in a transaction. It opens one around the statements that belong
+The `db` of a handler reads and writes rows, whatever its method, and cannot change the schema, by its type. The API connects as the
+one user its `DATABASE_URL` names, and the migrations as theirs; what a user may is the deployment's to say. A handler is in no transaction unless a middleware it is behind holds one for the request, `middlewares/inTransaction.ts`, and it then has `tx` and no `db`. Another opens one around the statements that belong
 together, `db.transaction().execute((tx) => ...)`, which is undone where the callback throws, and uses nothing
 but `tx` in it. One that may be refused after it has
 written throws an error of its own, which the handler catches around the transaction and answers.
@@ -168,7 +168,7 @@ answered. `npx espalier create src/middlewares/signedIn.ts` makes one:
 export const signedIn = middleware({
   answers: { 401: unauthorizedSchema },
   run: async (
-    { db }: Pick<Context<Reader>, 'db'>,
+    { db }: Pick<Context, 'db'>,
     { headers },
     next: Next<{ user: User }>,
   ) => {
@@ -185,6 +185,8 @@ export const signedIn = middleware({
 - **What it gives `next` is added to the context**, so a handler behind it has `user`, by its type, and one
   that is not behind it does not compile where it reads it. Under a name the context has already, it is there
   instead.
+- **What it names in `removes` is taken out of the context**, `removes: { db: true }`, so nothing after it
+  has it, by its type and in fact.
 - **It has the answer once `next` gives it**, to give back as it is or with other headers.
 - **What it holds around `next`**, a lock or a transaction, it holds for all of the request, and lets go in a
   `finally`, whatever the handler does: `middlewares/alone.ts`.
@@ -223,6 +225,7 @@ A cinema, under `/api/films`. Each pattern is in it once:
 | What Kysely has no word for                                                     | `shared/sql/arrayOf.ts`                                                                                                                                                                                                                                                              |
 | Values of the database as JSON has them                                         | `shared/schemas/stored.ts`                                                                                                                                                                                                                                                           |
 | A middleware that refuses, and one whose handlers have what it adds             | `middlewares/limited.ts`, which counts in the cache, and `middlewares/signedIn.ts`, by the keys of the table `api_keys`, which the cache keeps a minute, and `npm run key -- --caller ann` makes; `methods.ts` puts every endpoint behind the first and those that write behind both |
+| A middleware that takes something out of the context, and gives another instead | `middlewares/inTransaction.ts`, which holds a transaction for the request, kept or undone by the status of the answer: the handler of `routes/api/films/POST/` has `tx`, and no `db`                                                                                                 |
 | A middleware that holds something while the request is answered                 | `middlewares/alone.ts`, which holds a lock of the URL in the cache, so that a film is changed by one request at a time, whichever process each reaches                                                                                                                               |
 | A domain of the database as a type                                              | `slug`, of `migrations/0001_films.sql`, `database/types.ts` and `database/domains.ts`                                                                                                                                                                                                |
 

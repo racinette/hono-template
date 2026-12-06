@@ -6,7 +6,7 @@ import { middleware } from '../../../../src/lib/http/middleware.js';
 import { reply } from '../../../../src/lib/http/reply.js';
 import type { Next } from '../../../../src/lib/http/types.js';
 
-const { GET, POST, DELETE } = methods<object, object>();
+const { GET, POST, DELETE } = methods<object>();
 const said = {
   summary: 'Any',
   description: 'At all',
@@ -119,7 +119,7 @@ describe('the methods of endpoints behind middlewares', () => {
     answers: { 429: null },
     run: (_: { readonly caller: string }, __, next: Next) => next(),
   });
-  const open = methods<Keys, Keys>();
+  const open = methods<Keys>();
   const behind = open.through(keyed).through(counted);
 
   test('declare what each middleware answers by itself, and go through them in their order', () => {
@@ -140,6 +140,33 @@ describe('the methods of endpoints behind middlewares', () => {
       handle: () => Promise.resolve(reply(204, null)),
     });
     assert.deepEqual([plain.also, plain.through], [{}, []]);
+  });
+
+  test('have handlers that are not given what a middleware removes, by its type', async () => {
+    /** Has what comes after know how many keys there are, and none of them. */
+    const numbered = middleware({
+      answers: {},
+      removes: { keys: true },
+      run: ({ keys }: Keys, _, next: Next<{ many: number }>) =>
+        next({ many: keys.length }),
+    });
+    const { GET } = open.through(numbered);
+    const route = GET({
+      ...said,
+      handle: ({ many }) => Promise.resolve(reply(200, String(many))),
+    });
+    assert.equal((await route.handle({ many: 2 }, any)).status, 200);
+    const wrong = [
+      () =>
+        GET({
+          ...said,
+          // @ts-expect-error -- The keys were taken out of what these are given.
+          handle: ({ keys }) => Promise.resolve(reply(200, String(keys))),
+        }),
+      // @ts-expect-error -- Nor may what needs them come after.
+      () => open.through(numbered).through(keyed),
+    ];
+    assert.equal(wrong.length, 2);
   });
 
   test('have handlers that are given what the middlewares add, by its type, and are called without them', async () => {

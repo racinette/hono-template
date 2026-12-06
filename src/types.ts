@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import type { Cache } from './clients/cache/types.js';
 import type { Reviews } from './clients/reviews/types.js';
 import type { configSchema } from './config.js';
-import type { Pool, Reader, Writer } from './database/types.js';
+import type { Db, Pool } from './database/types.js';
 import type { serveEnvSchema } from './envs/serve.js';
 
 /** The settings of an environment, of its file in `configs/`. */
@@ -25,12 +25,11 @@ type Shared = {
   readonly log: Logger;
 } & { readonly [Name in keyof Clients]: Omit<Clients[Name], 'close'> };
 
-/** What a handler is given: a GET the database as what only reads, by its type, and the others as what writes rows too. */
-export type Context<Db extends Reader> = Shared & { readonly db: Pool<Db> };
+/** What a handler is given, whatever its method, before what the middlewares it is behind add and take. */
+export type Context = Shared & { readonly db: Pool<Db> };
 
 /** What the API is given, to give each handler its own of it. */
-export type Dependencies = Shared & {
-  readonly db: Pool<Writer>;
+export type Dependencies = Context & {
   /** Told of each request once it is answered, where the program measures them. */
   readonly answered?: (request: Answered) => void;
   /** The most bytes a body has. */

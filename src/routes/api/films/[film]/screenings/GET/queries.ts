@@ -1,8 +1,8 @@
-import type { Reader } from '#src/database/types.js';
+import type { Db } from '#src/database/types.js';
 import type { Slug } from '#src/database/types.js';
 
 /** The next screenings of a film, so many at most. */
-export const screeningsOf = (db: Reader, film: Slug, most: number) =>
+export const screeningsOf = (db: Db, film: Slug, most: number) =>
   db
     .selectFrom('screenings')
     .select(['starts_at as startsAt', 'auditorium'])

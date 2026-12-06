@@ -35,19 +35,16 @@ export const answering = <const Declared extends Answers, Cause = void>(
   read: (cause: Cause) => Reply<Declared>,
 ): OwnAnswer<Cause> => ({ answers, read });
 
-export function server<
-  Reading extends object,
-  Writing extends object,
->(options: {
+export function server<Given extends object>(options: {
   readonly info: {
     readonly title: string;
     readonly version: string;
     readonly description: string;
   };
   /** Every endpoint by its path and its method: routes.gen.ts. */
-  readonly routes: Routes<Reading, Writing>;
-  /** What a GET is given with a request, and what any other method is. */
-  readonly given: { readonly reading: Reading; readonly writing: Writing };
+  readonly routes: Routes<Given>;
+  /** What each handler is given with a request, before what its middlewares add and take. */
+  readonly given: Given;
   /** The most bytes a body has. */
   readonly mostBytes: number;
   /** To parameters or a body their schemas do not read. */
@@ -125,11 +122,7 @@ export function server<
     }),
   );
 
-  const serve = <Given extends object>(
-    path: string,
-    endpoint: AnyEndpoint<Method, Given>,
-    given: Given,
-  ) => {
+  const serve = (path: string, endpoint: AnyEndpoint<Method, Given>) => {
     const { also = {}, method } = endpoint;
     const answers = { ...endpoint.answers, ...also };
     for (const status of Object.keys(also))
@@ -200,8 +193,13 @@ export function server<
       // Each middleware around what comes after it, the endpoint innermost.
       const run = through.reduceRight<(context: object) => Promise<Sent>>(
         (next, each) => async (context) => {
+          const kept = Object.fromEntries(
+            Object.entries(context).filter(
+              ([name]) => !(name in (each.removes ?? {})),
+            ),
+          );
           const answer = await each.run(context as never, arrived, (adds) =>
-            next({ ...context, ...adds }),
+            next({ ...kept, ...adds }),
           );
           return 'text' in answer
             ? answer
@@ -217,10 +215,10 @@ export function server<
       return new Response(sent.text, sent);
     });
   };
-  for (const [path, { GET, ...writes }] of Object.entries(routes)) {
-    if (GET !== undefined) serve(path, GET, given.reading);
-    for (const each of Object.values(writes)) serve(path, each, given.writing);
-    const methods = [...(GET ? ['GET', 'HEAD'] : []), ...Object.keys(writes)];
+  for (const [path, { GET, ...others }] of Object.entries(routes)) {
+    for (const each of [GET, ...Object.values(others)])
+      if (each !== undefined) serve(path, each);
+    const methods = [...(GET ? ['GET', 'HEAD'] : []), ...Object.keys(others)];
     app.all(path.replaceAll(/\{(\w+)\}/g, ':$1'), (c) => {
       routeOf.set(c.req.raw, path);
       return send(otherMethod.answers, otherMethod.read(methods));

@@ -18,7 +18,7 @@ describe('GET /api/films/{film}', () => {
     ({ tonight } = await putFilms(given.db));
   });
   const named = (film: typeof SOLARIS) =>
-    route.handle(given.reading, asked({ params: { film } }));
+    route.handle(given.context, asked({ params: { film } }));
 
   test('200: the film, with the start of its next screening', async () => {
     const answer = await named(METROPOLIS);

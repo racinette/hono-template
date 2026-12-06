@@ -5,7 +5,7 @@
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
-import type { Database, Reader } from '../../src/database/types.js';
+import type { Database, Db } from '../../src/database/types.js';
 import { reply } from '../../src/lib/http/reply.js';
 import { open } from '../../src/methods.js';
 
@@ -22,16 +22,16 @@ type Things = Kysely<{
   things: { name: string; size: number | undefined };
 }>;
 /** A connection as it knows the table, which the generated types do not. */
-const things = (db: Reader) => db as unknown as Things;
+const things = (db: Db) => db as unknown as Things;
 
-const add = (db: Reader, name: string) =>
+const add = (db: Db, name: string) =>
   things(db)
     .insertInto('things')
     .values({ name, size: undefined })
     .onConflict((on) => on.doNothing())
     .returning('name')
     .executeTakeFirst();
-const count = async (db: Reader): Promise<number> =>
+const count = async (db: Db): Promise<number> =>
   (await things(db).selectFrom('things').select('name').execute()).length;
 
 const params = z.object({ name: z.string().toLowerCase() });
@@ -58,7 +58,7 @@ export const thingRoutes = (
       query: z.strictObject({ how: z.enum(['together', 'apart']) }),
       answers: { 200: z.array(z.number()).readonly() },
       handle: async ({ db }, { query: { how } }) => {
-        const twice = async (reader: Reader) => {
+        const twice = async (reader: Db) => {
           const first = await count(reader);
           await meanwhile();
           return [first, await count(reader)];

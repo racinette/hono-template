@@ -16,7 +16,7 @@ describe('DELETE /api/films/{film}', () => {
     await putFilms(given.db);
   });
   const remove = () =>
-    route.handle(given.writing, asked({ params: { film: METROPOLIS } }));
+    route.handle(given.context, asked({ params: { film: METROPOLIS } }));
   const left = async (table: 'films' | 'actors' | 'screenings') =>
     (await given.db.selectFrom(table).select('film').execute()).map(
       ({ film }) => film,

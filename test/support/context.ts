@@ -5,7 +5,7 @@
  * does not know of.
  */
 import { pino } from 'pino';
-import type { Database, Reader, Writer } from '../../src/database/types.js';
+import type { Database } from '../../src/database/types.js';
 import type { Arrived } from '../../src/lib/http/types.js';
 import type { Context, Dependencies } from '../../src/types.js';
 import { emptyDatabase } from './pglite.js';
@@ -17,10 +17,8 @@ type Line = {
 };
 
 export type Given<Added extends object = object> = {
-  /** What a GET's handler is given. */
-  readonly reading: Context<Reader> & Added;
-  /** What any other handler is given. */
-  readonly writing: Context<Writer> & Added;
+  /** What a handler is given, or a middleware. */
+  readonly context: Context & Added;
   /** What the API is given, where a test is of all of it: the clients the test has, and no other. */
   readonly dependencies: Dependencies;
   /** The database, to put rows in and to read what was written. */
@@ -65,7 +63,7 @@ const withClients = <Given extends object>(given: Given): Given =>
 
 /** What a test says of the context: of each part, what the handler asks of it. */
 type Own = {
-  readonly [Name in keyof Context<Reader>]?: Partial<Context<Reader>[Name]>;
+  readonly [Name in keyof Context]?: Partial<Context[Name]>;
 };
 
 /**
@@ -86,8 +84,7 @@ export async function context<Added extends object = object>(
       },
     },
   );
-  const given = withClients({ db, log, ...own }) as unknown as Context<Writer> &
-    Added;
+  const given = withClients({ db, log, ...own }) as unknown as Context & Added;
   const dependencies = {
     log,
     ...own,
@@ -95,7 +92,7 @@ export async function context<Added extends object = object>(
     mostBodyBytes: 100_000,
     proxies: 0,
   } as unknown as Dependencies;
-  return { reading: given, writing: given, dependencies, db, logged };
+  return { context: given, dependencies, db, logged };
 }
 
 const whole = {

@@ -8,7 +8,7 @@ services it asks, are below it, and `bin/`, the programs themselves, above.
 
 The API connects to its database as the one user its environment gives it, and the migrations as theirs: which
 users there are, and what each may, is the deployment's and the migrations' to say, and nothing here names one.
-A GET has the database by a type that only reads, and any other method by one that writes rows too.
+A handler has the database by a type that reads and writes rows, whatever its method, and never changes the schema.
 
 Each folder's rules say what it may import. Nothing imports a program, and only a program connects to anything:
 the API is given what it stands on, and each handler its context.
@@ -151,18 +151,6 @@ Each file whose name ends in `.ts` under `src/` must follow this rule.
 `envOf(schema, process.env)` of `src/lib/settings/env.ts`, with its own schema of `src/envs/`, and makes its logger, and gives everything else what it needs of
 them.
 
-### reads — what reads cannot write
-
-Each file whose name ends in `.ts` under `src/` must follow this rule.
-
-A GET's handler and its queries are given the database as a `Reader`, a type that has no `insertInto`,
-`updateTable`, `deleteFrom` or `mergeInto`, so a write there does not compile. That is all that keeps a GET
-from writing: the database is not asked to refuse it.
-
-A `Reader` has `with`, for a query made of others, and Kysely would let one of those others write. So no write
-is inside a `with` or a `withRecursive`, in any file: it is a statement of its own, in a transaction with what
-follows it, and what it changed is read by its `returning`.
-
 ### schemas — a schema says what it is written as
 
 Each path matching `{clients,lib/http,routes,shared}/**/*.ts` under `src/` must
@@ -255,8 +243,8 @@ Written by `npm run db:types` from the migrations, after one is added.
 
 ### `types.ts` — the connection's types, and a type for each domain of the database
 
-A query that reads is given a `Reader` and one that writes a `Writer`, the pool or a transaction alike. A handler
-has a `Pool` of one, which opens a transaction too.
+A query is given a `Db`, the pool or a transaction alike: it reads and writes rows, and never the schema. A
+handler has a `Pool` of one, which opens a transaction too.
 
 A domain is a type of its own, so one cannot be written where another belongs: `Brand` of the value `pg`
 returns. It is exported under the domain's name in Pascal case, `OrderNumber` of `order_number`, which is how the

@@ -21,14 +21,14 @@ describe('GET /api/films', () => {
   type Page = z.output<typeof answerSchema>;
   const page = async (after?: Page['next']) => {
     const query = { after: after ?? undefined, limit: 2 };
-    const answer = await route.handle(given.reading, asked({ query }));
+    const answer = await route.handle(given.context, asked({ query }));
     assert.equal(answer.status, 200);
     return answer.body;
   };
 
   test('200: the films by title, and by name among those of one title, with their actors as they are billed', async () => {
     const answer = await route.handle(
-      given.reading,
+      given.context,
       asked({ query: { after: undefined, limit: 24 } }),
     );
     assert.equal(answer.status, 200);

@@ -1,4 +1,4 @@
-import type { Writer } from '#src/database/types.js';
+import type { Db } from '#src/database/types.js';
 import type { Body } from './types.js';
 
 /**
@@ -6,7 +6,7 @@ import type { Body } from './types.js';
  * nothing is added. That the insert says, and no read before it: of two at once, both could read that the name
  * is free.
  */
-export async function addFilm(tx: Writer, { actors, ...film }: Body) {
+export async function addFilm(tx: Db, { actors, ...film }: Body) {
   const added = await tx
     .insertInto('films')
     .values(film)

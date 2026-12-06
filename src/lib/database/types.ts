@@ -5,24 +5,35 @@ import type { IsolationLevel, Kysely } from 'kysely';
 export type Database<Tables> = Kysely<Tables>;
 
 /**
- * What a query that reads is given, the pool or a transaction alike. A write does not compile with it; one
- * inside a `with` would, which a project's rules refuse.
+ * What a query is given, the pool or a transaction alike: it reads and writes rows, and never the schema.
  */
-export type Reader<Tables> = Pick<
+export type Db<Tables> = Pick<
   Database<Tables>,
-  'selectFrom' | 'selectNoFrom' | 'with' | 'withRecursive'
+  | 'selectFrom'
+  | 'selectNoFrom'
+  | 'with'
+  | 'withRecursive'
+  | 'insertInto'
+  | 'updateTable'
+  | 'deleteFrom'
+  | 'mergeInto'
 >;
-
-/** What a query that writes is given, the pool or a transaction alike: it writes rows, and never the schema. */
-export type Writer<Tables> = Reader<Tables> &
-  Pick<
-    Database<Tables>,
-    'insertInto' | 'updateTable' | 'deleteFrom' | 'mergeInto'
-  >;
 
 /** A pool as a handler has it, which opens a transaction too. */
 export type Pool<Db> = Db & {
   readonly transaction: () => Opening<Db>;
+  /** A transaction that whoever starts it ends: for what holds one around something it does not run itself. */
+  readonly startTransaction: () => {
+    readonly execute: () => Promise<Held<Db>>;
+  };
+};
+
+/** A transaction that is open until it is told how it ends. */
+export type Held<Db> = Db & {
+  /** Keeps what was done in it. */
+  readonly commit: () => { readonly execute: () => Promise<void> };
+  /** Undoes what was done in it. */
+  readonly rollback: () => { readonly execute: () => Promise<void> };
 };
 
 /**

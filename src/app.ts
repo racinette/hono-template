@@ -1,7 +1,6 @@
 /** The HTTP API: the routes over the database, as the library serves them, with what is this API's alone. */
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from 'zod';
-import type { Reader, Writer } from './database/types.js';
 import { reply } from './lib/http/reply.js';
 import { answering, server } from './lib/http/server.js';
 import type { Routes } from './lib/http/types.js';
@@ -21,7 +20,7 @@ const uncached = { 'Cache-Control': 'no-store' };
 export function api(
   dependencies: Dependencies,
   /** The project's own, where this is left out: a test may have others. */
-  routes: Routes<Context<Reader>, Context<Writer>> = own,
+  routes: Routes<Context> = own,
 ): OpenAPIHono {
   const { mostBodyBytes, proxies, answered, ...given } = dependencies;
   return server({
@@ -31,8 +30,7 @@ export function api(
       description: 'A cinema’s films, and when they are shown.',
     },
     routes,
-    // The same connections, which a GET has by a type that reads alone.
-    given: { reading: given, writing: given },
+    given,
     mostBytes: mostBodyBytes,
     proxies,
     unreadable: answering({ 400: badRequestSchema }, (error: z.ZodError) =>

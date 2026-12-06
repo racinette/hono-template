@@ -18,7 +18,11 @@ describe('POST /api/films', () => {
     given = await context({ caller: 'ann' });
   });
   const add = (actors: string[]) =>
-    route.handle(given.writing, asked({ body: { ...NOSFERATU, actors } }));
+    route.handle(
+      // What holds the transaction is no part of this: it is the database itself.
+      { ...given.context, tx: given.db },
+      asked({ body: { ...NOSFERATU, actors } }),
+    );
   const actors = () =>
     given.db
       .selectFrom('actors')

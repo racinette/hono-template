@@ -1,8 +1,8 @@
-import type { Reader } from '#src/database/types.js';
+import type { Db } from '#src/database/types.js';
 import type { Slug } from '#src/database/types.js';
 
 /** The film of a name, if there is one. */
-export const filmNamed = (db: Reader, film: Slug) =>
+export const filmNamed = (db: Db, film: Slug) =>
   db
     .selectFrom('films')
     .select(['film', 'title', 'year', 'minutes'])

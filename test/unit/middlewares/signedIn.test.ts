@@ -42,7 +42,7 @@ describe('what knows who asks', () => {
   };
   const asked = (headers: Record<string, string>) => {
     let_.length = 0;
-    return signedIn.run(given.reading, arrived({ headers }), next);
+    return signedIn.run(given.context, arrived({ headers }), next);
   };
   const ann = { Authorization: 'Bearer the-key-of-ann' };
 

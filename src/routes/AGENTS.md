@@ -212,8 +212,8 @@ Functions that are given the connection and read or write it, with Kysely's buil
 columns as the answer does where that is natural, and gives back the row or undefined. They know nothing of
 HTTP.
 
-A GET's are given a `Reader`, with which a write does not compile, and the others' a `Writer`: the pool or a
-transaction alike, which is the handler's to open. One that asks several statements that belong together says
+Each is given a `Db`: the pool or a transaction alike, which is the handler's to open, or that of a middleware
+it is behind. One that asks several statements that belong together says
 so, and calls what it is given `tx`.
 
 What a write meets is what the write itself says, and no read before it: between the two another request may
