@@ -85,6 +85,39 @@ describe('an answer that goes on', () => {
     assert.ok(gone.signal.aborted && ended);
   });
 
+  test('ends once the program is stopping, and what gave the events is ended', async () => {
+    const stopped = new AbortController();
+    const gone = new AbortController();
+    async function* given() {
+      yield { data: { at: AT, cents: 5 } };
+      await new Promise((resolve) => {
+        gone.signal.addEventListener('abort', resolve);
+      });
+    }
+    const sent = sending(
+      events(price),
+      given(),
+      () => {
+        gone.abort();
+      },
+      stopped.signal,
+    );
+    const reader = sent.getReader();
+    assert.equal((await reader.read()).done, false);
+    const next = reader.read();
+    stopped.abort();
+    assert.equal((await next).done, true);
+    assert.ok(gone.signal.aborted);
+    // One that is asked for while it stops has none to give.
+    const late = sending(
+      events(price),
+      given(),
+      () => undefined,
+      stopped.signal,
+    );
+    assert.equal((await late.getReader().read()).done, true);
+  });
+
   test('fails where an event is not what the schema writes, or its name is more than a line', async () => {
     async function* unfit() {
       yield await Promise.resolve({ data: { at: 'then', cents: 5 } });

@@ -183,6 +183,9 @@ tests run on, in their own process: that of the `@electric-sql/pglite` of `packa
 together, a newer image with the PGlite that has its PostgreSQL. The rule knows which has which for the versions
 it lists; one it does not know is added to the list, with what `SELECT version()` says on it.
 
+`pgsql-parser`, which reads the statements of the migrations for `database.config.ts`, is PostgreSQL's own
+parser, and of the same version as the image: its first number is the image's.
+
 ## `database.config.ts` — where the schema comes from, and what of it the API has types for
 
 The migrations by their files, as globs, which may be another project's: what the tests give an empty

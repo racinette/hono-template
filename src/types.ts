@@ -38,6 +38,8 @@ export type Dependencies = Context & {
   readonly mostBodyBytes: number;
   /** How many proxies are in front, which say where a request was asked from. */
   readonly proxies: number;
+  /** Says when the program is stopping, which ends what it still answers with for as long as it is listened to. */
+  readonly stopped?: AbortSignal;
   /** The origins whose pages may ask, or `*` for those of any. */
   readonly origins: '*' | readonly string[];
 };

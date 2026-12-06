@@ -110,4 +110,17 @@ describe('what has a request answered in one transaction', () => {
       },
     ]);
   });
+
+  test('has what asks the pool while the transaction is open told so, here, as it would see nothing of it', async () => {
+    await assert.rejects(
+      inTransaction.run(given.context, arrived(), async () => {
+        await films();
+        return { status: 204, headers: {}, text: null };
+      }),
+      /asked by `db` while a transaction is open: ask by the transaction itself, `tx`/,
+    );
+    // And the transaction is undone, so the next may begin.
+    await inTransaction.run(given.context, arrived(), adding(201));
+    assert.equal((await films()).length, 1);
+  });
 });

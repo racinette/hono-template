@@ -129,12 +129,21 @@ test('verify runs every check and test, what needs no database through check, an
 });
 
 test('the database is the PostgreSQL the unit tests run on, by the version of PGlite', async () => {
-  const said = (image, pglite) =>
+  const said = (image, pglite, parser) =>
     saidOf(compose, 'compose.yaml', `services:\n  db:\n    image: ${image}\n`, {
       'package.json': JSON.stringify({
-        devDependencies: { '@electric-sql/pglite': pglite },
+        devDependencies: {
+          '@electric-sql/pglite': pglite,
+          ...(parser && { 'pgsql-parser': parser }),
+        },
       }),
     });
+  // And the parser that reads the migrations' statements is of its version too.
+  assert.deepEqual(await said('postgres:18.7-alpine', '0.5.17', '18.4.9'), []);
+  says(
+    await said('postgres:18.7-alpine', '0.5.17', '17.6.2'),
+    /^This is PostgreSQL 18, and pgsql-parser 17\.6\.2 reads SQL as PostgreSQL 17 does/,
+  );
   assert.deepEqual(await said('postgres:18.7-alpine', '0.5.17'), []);
   assert.deepEqual(await said('postgres:18.6', '0.5.16'), []);
   assert.deepEqual(await said('redis:8.12.1-alpine', '0.5.17'), []);

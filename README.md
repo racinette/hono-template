@@ -7,7 +7,9 @@ The rules under `espalier/` generate the `AGENTS.md` guidance and check the tree
 **The example's endpoints count who asks and know who writes, and a project made of the template has neither:**
 there anyone who reaches the API may ask and write, until an endpoint is put behind a middleware that checks
 who may. Pages of any origin may ask the API (`http.origins` of the configuration is `"*"`), which is right only
-while no cookie identifies anybody. Nor is there a pattern here for background jobs.
+while no cookie identifies anybody. Nor is there a pattern here for background jobs, and two things are left out on purpose: a body of
+`multipart/form-data`, as a form of a page sends it, where a body is JSON or one file as it comes; and
+WebSockets, where what is sent to a page as it happens is server-sent events.
 
 ## Setup
 

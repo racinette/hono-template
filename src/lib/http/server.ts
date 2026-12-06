@@ -74,6 +74,11 @@ export function server<Given extends object>(options: {
    * only while no cookie says who asks, as a page of any site could then ask in the name of whoever looks at it.
    */
   readonly origins?: '*' | readonly string[];
+  /**
+   * Says when the program is stopping: an answer that goes on, as events do, ends then, so that whoever
+   * listens does not hold the program up.
+   */
+  readonly stopped?: AbortSignal;
   /** The API's own headers, which a page of another origin may read and a 304 keeps. */
   readonly headers: readonly string[];
   /** Told of each request once it is answered, as a program that measures them would be. */
@@ -227,7 +232,9 @@ export function server<Given extends object>(options: {
               context as never,
               { ...asked, query: query.data } as Asked<never, never, never>,
             );
-            return exceeded() ? large : sentOf(answers, answer, stop);
+            return exceeded()
+              ? large
+              : sentOf(answers, answer, stop, options.stopped);
           } catch (error) {
             if (exceeded()) return large;
             throw error;
@@ -264,7 +271,7 @@ export function server<Given extends object>(options: {
           context as never,
           asked as Asked<never, never, never>,
         );
-        return sentOf(answers, answer, stop);
+        return sentOf(answers, answer, stop, options.stopped);
       };
       const arrived: Arrived = {
         method,
@@ -354,6 +361,8 @@ function sentOf(
   answer: Reply<Answers>,
   /** Told where nobody reads an answer that goes on any more. */
   stop: () => void = () => undefined,
+  /** Says when the program is stopping, which ends an answer that goes on. */
+  stopped?: AbortSignal,
 ): Sent {
   const schema = answers[answer.status] ?? null;
   if (isEvents(schema)) {
@@ -361,6 +370,7 @@ function sentOf(
       schema,
       answer.body as AsyncIterable<Event<unknown>>,
       stop,
+      stopped,
     );
     streams.add(stream);
     return {

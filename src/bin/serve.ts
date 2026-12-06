@@ -21,11 +21,12 @@ const log = logger(config.logLevel);
 crashing(log);
 const measured = metrics();
 const { dependencies, close } = dependenciesOf(env, config, log, measured);
+const stopped = stopping(log);
 const measuring = await measured.serve(config.metrics);
 log.info({ port: measuring.port }, 'The metrics are served.');
 const server = serve(
   {
-    fetch: api(dependencies).fetch,
+    fetch: api({ ...dependencies, stopped }).fetch,
     hostname: config.http.host,
     port: config.http.port,
   },
@@ -33,8 +34,14 @@ const server = serve(
     log.info({ address, port }, 'The API is listening.');
   },
 );
-stopping(log).addEventListener('abort', () => {
+stopped.addEventListener('abort', () => {
+  // A connection that was being answered when this began is kept open after, for another request: it is
+  // closed once it is answered, as those that had none were at once.
+  const idle = setInterval(() => {
+    if ('closeIdleConnections' in server) server.closeIdleConnections();
+  }, 50);
   server.close(() => {
+    clearInterval(idle);
     void measuring.close().then(close);
   });
 });

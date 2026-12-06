@@ -26,16 +26,31 @@ function line(name: string, value: string): string {
 
 /**
  * The events as they are sent, each as it is given; `stop` is called where nobody reads them any more, and
- * what gives them is then ended.
+ * what gives them is then ended. They end too once `stopped` says the program is stopping, so that a listener
+ * holds it up no longer than a request does.
  */
 export function sending(
   { event: schema, quietMs }: Events,
   given: AsyncIterable<Event<unknown>>,
   stop: () => void,
+  stopped?: AbortSignal,
 ): ReadableStream<Uint8Array> {
   const text = new TextEncoder();
   const each = given[Symbol.asyncIterator]();
   let quiet: ReturnType<typeof setInterval> | undefined;
+  let over = false;
+  let end = (): void => undefined;
+  /** Nothing more is sent, and what gave the events is told, once. */
+  const ended = (): boolean => {
+    if (over) return false;
+    over = true;
+    clearInterval(quiet);
+    stopped?.removeEventListener('abort', end);
+    stop();
+    // It ends once what it waits on does, which `stop` has told.
+    void each.return?.().catch(() => undefined);
+    return true;
+  };
   return new ReadableStream<Uint8Array>({
     start(controller) {
       // A comment, which no listener hears.
@@ -43,13 +58,18 @@ export function sending(
         controller.enqueue(text.encode(':\n\n'));
       }, quietMs);
       quiet.unref();
+      end = () => {
+        if (ended()) controller.close();
+      };
+      if (stopped?.aborted === true) end();
+      else stopped?.addEventListener('abort', end, { once: true });
     },
     async pull(controller) {
       try {
         const next = await each.next();
+        if (over) return;
         if (next.done === true) {
-          clearInterval(quiet);
-          controller.close();
+          end();
           return;
         }
         const { data, event, id } = next.value;
@@ -61,15 +81,11 @@ export function sending(
           ),
         );
       } catch (error) {
-        clearInterval(quiet);
-        controller.error(error);
+        if (ended()) controller.error(error);
       }
     },
     cancel() {
-      clearInterval(quiet);
-      stop();
-      // It ends once what it waits on does, which `stop` has told.
-      void each.return?.().catch(() => undefined);
+      ended();
     },
   });
 }

@@ -44,6 +44,7 @@ const REMOVED = [
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
   'test/integration/clients',
+  'test/integration/events.test.ts',
   'test/integration/films.test.ts',
   'test/integration/key.test.ts',
   'test/unit/envs/key.test.ts',
