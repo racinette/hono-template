@@ -40,6 +40,10 @@ What nothing after it is to have of the context it names in `removes`, and the s
 transaction for the request says `removes: { db: true }` and `next({ tx })`, so a handler behind it has `tx`
 and no `db`, by its type and in fact, and cannot ask another connection by mistake.
 
+One that checks who asks says how a caller tells it, `security: { key: { type: 'http', scheme: 'bearer' } }`,
+which the API's description then has, with each endpoint behind it as one that needs it: so `/api/docs` takes
+the key once, and sends it. It is the description's alone, and checks nothing.
+
 A handler behind it is tested without it, given what it adds as the test says it. Its own test,
 `test/unit/middlewares/`, calls `run` with a context, `arrived({ headers })` of `test/support/context.ts` and a
 `next` of the test's: what it lets on and with what, and each status it answers.

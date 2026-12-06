@@ -33,7 +33,7 @@ function withDefaults({ shape }: z.ZodObject): z.ZodObject {
 /**
  * An endpoint as the API's description has it, grouped with its neighbours by the first folder under
  * api/: every status it declares and every one the server may answer it with, with both schemas where
- * they share one.
+ * they share one, and how a caller says who they are to the middlewares it is behind, all of them at once.
  */
 export function describe<Given>(
   path: string,
@@ -46,12 +46,18 @@ export function describe<Given>(
     Object.entries<Answers[number]>,
   );
   const statuses = [...new Set(answers.map(([status]) => status))];
+  const schemes = (endpoint.through ?? []).flatMap(({ security = {} }) =>
+    Object.keys(security),
+  );
   return createRoute({
     method: method.toLowerCase() as Lowercase<Method>,
     path,
     tags: [group.charAt(0).toUpperCase() + group.slice(1)],
     summary,
     ...(description && { description }),
+    ...(schemes.length > 0 && {
+      security: [Object.fromEntries(schemes.map((name) => [name, []]))],
+    }),
     request: {
       params,
       query: withDefaults(query),

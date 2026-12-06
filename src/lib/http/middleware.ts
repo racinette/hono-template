@@ -4,6 +4,7 @@ import type {
   Middleware,
   Next,
   Reply,
+  Scheme,
   Sent,
 } from './types.js';
 
@@ -24,6 +25,9 @@ import type {
  *
  * What nothing after it is to have of the context it names in `removes`, as what holds a transaction does the
  * pool: `removes: { db: true }`, and `next({ tx })`. A handler behind it has no `db`, by its type and in fact.
+ *
+ * One that checks who asks says how a caller tells it, `security: { key: { type: 'http', scheme: 'bearer' } }`:
+ * the API's description then has it, and each endpoint behind it as one that needs it. It checks nothing.
  */
 export const middleware = <
   Needs,
@@ -35,6 +39,8 @@ export const middleware = <
   readonly answers: Own;
   /** What of the context nothing after it has: each name, with `true`. */
   readonly removes?: { readonly [Name in Removes]: true };
+  /** How a caller says who they are to it, by the name the description has it under. */
+  readonly security?: { readonly [name: string]: Scheme };
   readonly run: (
     context: Needs,
     request: Arrived,

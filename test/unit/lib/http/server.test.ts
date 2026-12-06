@@ -447,6 +447,7 @@ describe('a request to an endpoint behind middlewares', () => {
   /** Lets on who names themselves, as that one; and says after who was let on. */
   const named = middleware({
     answers: { 401: refused },
+    security: { who: { type: 'apiKey', in: 'header', name: 'who' } },
     run: async (
       _: object,
       { headers, params, address },
@@ -648,14 +649,65 @@ describe('a request to an endpoint behind middlewares', () => {
     assert.equal(seen[0], 'named a from unknown');
   });
 
-  test('is described with what its middlewares answer', async () => {
+  test('is described with what its middlewares answer, and how a caller says who they are to them', async () => {
     const response = await app.request('/api/openapi.json');
-    const { paths } = (await response.json()) as {
-      paths: Record<string, Record<string, { responses: object }>>;
+    const { paths, components } = (await response.json()) as {
+      paths: Record<
+        string,
+        Record<string, { responses: object; security?: object }>
+      >;
+      components: { securitySchemes?: object };
     };
-    assert.deepEqual(
-      Object.keys(paths['/api/things/{thing}']?.post?.responses ?? {}),
-      ['200', '400', '401', '413', '415', '423', '500'],
+    const { post } = paths['/api/things/{thing}'] ?? {};
+    assert.deepEqual(Object.keys(post?.responses ?? {}), [
+      '200',
+      '400',
+      '401',
+      '413',
+      '415',
+      '423',
+      '500',
+    ]);
+    assert.deepEqual(post?.security, [{ who: [] }]);
+    assert.deepEqual(components.securitySchemes, {
+      who: { type: 'apiKey', in: 'header', name: 'who' },
+    });
+    // What is behind none says nothing of it.
+    const open = methods<object>().GET({
+      ...said,
+      answers: { 204: null },
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    const plain = await serving({ '/api/open': { GET: open } }).request(
+      '/api/openapi.json',
+    );
+    const described = (await plain.json()) as typeof components & {
+      paths: typeof paths;
+      components?: typeof components;
+    };
+    assert.ok(!('security' in (described.paths['/api/open']?.get ?? {})));
+    assert.equal(described.components?.securitySchemes, undefined);
+  });
+
+  test('is not served where two middlewares have one name for how a caller says who they are', () => {
+    const other = middleware({
+      answers: {},
+      security: { who: { type: 'http', scheme: 'bearer' } },
+      run: (_: object, __, next: Next) => next(),
+    });
+    const { GET: both } = methods<object>().through(named).through(other);
+    assert.throws(
+      () =>
+        serving({
+          '/api/both': {
+            GET: both({
+              ...said,
+              answers: { 204: null },
+              handle: () => Promise.resolve(reply(204, null)),
+            }),
+          },
+        }),
+      /Two middlewares say how a caller says who they are under the name who/,
     );
   });
 });

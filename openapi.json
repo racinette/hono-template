@@ -5,7 +5,11 @@
     "version": "0.1.0",
     "description": "A cinema’s films, and when they are shown."
   },
-  "components": { "schemas": {}, "parameters": {} },
+  "components": {
+    "securitySchemes": { "key": { "type": "http", "scheme": "bearer" } },
+    "schemas": {},
+    "parameters": {}
+  },
   "paths": {
     "/api/alive": {
       "get": {
@@ -243,6 +247,7 @@
         "tags": ["Films"],
         "summary": "Add a film",
         "description": "With its actors, as they are billed, under a name no film has.",
+        "security": [{ "key": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -663,6 +668,7 @@
         "tags": ["Films"],
         "summary": "Take a film out",
         "description": "With its actors and its screenings.",
+        "security": [{ "key": [] }],
         "parameters": [
           {
             "schema": {
@@ -846,6 +852,7 @@
         "tags": ["Films"],
         "summary": "Change a film",
         "description": "What the body names changes, and the rest stays as it is.",
+        "security": [{ "key": [] }],
         "parameters": [
           {
             "schema": {

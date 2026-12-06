@@ -26,6 +26,7 @@ import type {
   OwnAnswer,
   Reply,
   Routes,
+  Scheme,
   Sent,
 } from './types.js';
 
@@ -122,6 +123,8 @@ export function server<Given extends object>(options: {
     }),
   );
 
+  /** How a caller says who they are, by the name each middleware gave it. */
+  const schemes = new Map<string, Scheme>();
   const serve = (path: string, endpoint: AnyEndpoint<Method, Given>) => {
     const { also = {}, method } = endpoint;
     const answers = { ...endpoint.answers, ...also };
@@ -136,6 +139,20 @@ export function server<Given extends object>(options: {
       thrown.answers,
     ]);
     app.openAPIRegistry.registerPath(described);
+    for (const { security = {} } of endpoint.through ?? [])
+      for (const [name, scheme] of Object.entries(security)) {
+        if (!schemes.has(name))
+          app.openAPIRegistry.registerComponent(
+            'securitySchemes',
+            name,
+            scheme,
+          );
+        else if (schemes.get(name) !== scheme)
+          throw new Error(
+            `Two middlewares say how a caller says who they are under the name ${name}: give each its own.`,
+          );
+        schemes.set(name, scheme);
+      }
     // The request is read here, behind the middlewares, so that one of them answers before anything of it
     // is: who may not ask is not told what of the request does not read.
     const { through = [] } = endpoint;

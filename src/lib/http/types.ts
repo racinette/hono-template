@@ -110,6 +110,25 @@ export type Next<Adds extends object = object> = (
 ) => Promise<Sent>;
 
 /**
+ * How a caller says who they are, as the API's description has it, which is all it is for: what checks it is
+ * the middleware that declares it.
+ */
+export type Scheme =
+  | {
+      readonly type: 'http';
+      /** `bearer` or `basic`, of the `Authorization` header. */
+      readonly scheme: string;
+      readonly bearerFormat?: string;
+      readonly description?: string;
+    }
+  | {
+      readonly type: 'apiKey';
+      readonly in: 'header' | 'query' | 'cookie';
+      readonly name: string;
+      readonly description?: string;
+    };
+
+/**
  * What a request goes through before its endpoint, and its answer after: declared with `middleware`, with the
  * statuses it answers with by itself, and how it is run. `run` is given the context (`Needs` is what of it
  * this one reads), the request as it arrived, and `next`. It answers by itself, with a status it declares,
@@ -125,6 +144,8 @@ export type Middleware<
   readonly answers: Own;
   /** What of the context nothing after it has: each name, with `true`. */
   readonly removes?: { readonly [Name in Removes]: true };
+  /** How a caller says who they are to it, by the name the description has it under. */
+  readonly security?: { readonly [name: string]: Scheme };
   readonly run: (
     context: Needs,
     request: Arrived,

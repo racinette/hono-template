@@ -18,6 +18,7 @@ const unauthorizedSchema = errorNamed(
  */
 export const signedIn = middleware({
   answers: { 401: unauthorizedSchema },
+  security: { key: { type: 'http', scheme: 'bearer' } },
   run: async (
     { db, cache, log }: Pick<Context, 'db' | 'cache' | 'log'>,
     { headers },

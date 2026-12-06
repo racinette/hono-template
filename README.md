@@ -187,6 +187,8 @@ export const signedIn = middleware({
   instead.
 - **What it names in `removes` is taken out of the context**, `removes: { db: true }`, so nothing after it
   has it, by its type and in fact.
+- **How a caller says who they are it declares**, `security: { key: { type: 'http', scheme: 'bearer' } }`, for
+  the API's description alone: `/api/docs` then takes the key, and sends it to each endpoint behind it.
 - **It has the answer once `next` gives it**, to give back as it is or with other headers.
 - **What it holds around `next`**, a lock or a transaction, it holds for all of the request, and lets go in a
   `finally`, whatever the handler does: `middlewares/alone.ts`.
