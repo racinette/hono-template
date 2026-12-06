@@ -78,7 +78,7 @@
     "pgsql-parser": "18.4.9",
     "prettier": "3.9.10",
     "tsx": "4.23.15",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "typescript-eslint": "8.74.0"
   }
 }
