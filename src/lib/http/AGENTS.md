@@ -21,6 +21,9 @@ Nothing of the project is in it, so another API can have it as it is.
     │
     ├─ describe.ts ❗     an endpoint as the OpenAPI document has it
     │
+    ├─ events.ts ❗       declares an answer that goes on, as server-sent
+    │                     events, each written by a schema
+    │
     ├─ json.ts ❗         JSON as a request gives it, and as an answer is sent
     │
     ├─ methods.ts ❗      makes GET, POST, PUT, PATCH and DELETE for a project’s

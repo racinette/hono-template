@@ -19,5 +19,13 @@ export const lockSchema = z.string().nullable() satisfies JsonSchema;
 /** Whether a lock was let go: not where it was no longer its holder's. */
 export const unlockedSchema = z.boolean() satisfies JsonSchema;
 
+/** How many heard what was told. */
+export const heardSchema = z.number().int() satisfies JsonSchema;
+
+/** What is said of what is listened to, beside each telling as it comes. */
+export const toldSchema = z
+  .object({ of: z.string() })
+  .readonly() satisfies JsonSchema;
+
 /** How many more requests somebody may make this minute. */
 export const leftSchema = z.number().int() satisfies JsonSchema;

@@ -69,12 +69,12 @@ group('an endpoint as the description has it', () => {
   test('has both schemas of a status the endpoint and the server share', () => {
     const shared = described.responses[400];
     assert.ok(shared && 'content' in shared);
-    const { schema } = shared.content['application/json'];
+    const { schema } = shared.content['application/json'] ?? {};
     assert.ok(schema instanceof z.ZodUnion);
     assert.deepEqual(schema.options, [refused, unreadable]);
     assert.equal(
       described.responses[200] && 'content' in described.responses[200]
-        ? described.responses[200].content['application/json'].schema
+        ? described.responses[200].content['application/json']?.schema
         : undefined,
       order,
     );

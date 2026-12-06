@@ -1,13 +1,4 @@
-import type { Db, Slug } from '#src/database/types.js';
-
-/** The screening of a film by its number; undefined where the film has none of it. */
-export const screeningOf = (db: Db, film: Slug, screening: bigint) =>
-  db
-    .selectFrom('screenings')
-    .select('id')
-    .where('id', '=', screening)
-    .where('film', '=', film)
-    .executeTakeFirst();
+import type { Db } from '#src/database/types.js';
 
 /**
  * Books seats under the key of the request, and gives the booking of that key: the one this made, or the one

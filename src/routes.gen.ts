@@ -11,6 +11,7 @@ import { route as filmsFilmPosterPUT } from '#src/routes/api/films/[film]/poster
 import { route as filmsFilmRatingGET } from '#src/routes/api/films/[film]/rating/GET/route.js';
 import { route as filmsFilmScreeningsGET } from '#src/routes/api/films/[film]/screenings/GET/route.js';
 import { route as filmsFilmScreeningsScreeningBookingsPOST } from '#src/routes/api/films/[film]/screenings/[screening]/bookings/POST/route.js';
+import { route as filmsFilmScreeningsScreeningSeatsGET } from '#src/routes/api/films/[film]/screenings/[screening]/seats/GET/route.js';
 import { route as statusGET } from '#src/routes/api/status/GET/route.js';
 
 export const routes = {
@@ -38,6 +39,9 @@ export const routes = {
   },
   '/api/films/{film}/screenings/{screening}/bookings': {
     POST: filmsFilmScreeningsScreeningBookingsPOST,
+  },
+  '/api/films/{film}/screenings/{screening}/seats': {
+    GET: filmsFilmScreeningsScreeningSeatsGET,
   },
   '/api/status': {
     GET: statusGET,

@@ -42,6 +42,8 @@ describe('the films', () => {
   const away = { error: new Error('The cache is away.') };
   /** The locks that are held, by their names. */
   const locks = new Set<string>();
+  /** Who listens for what is told of a name, in this process alone. */
+  const listeners = new Map<string, Set<() => void>>();
   /** How many more requests the cache says anybody may make. */
   let left = 100;
   /** Who has another count left than the others, by the name they are counted under. */
@@ -59,6 +61,27 @@ describe('the films', () => {
     callerOf: () => Promise.resolve(cacheAway ? away : { output: null }),
     keepCaller: (_, caller) =>
       Promise.resolve(cacheAway ? away : { output: caller }),
+    tell: (of) => {
+      if (cacheAway) return Promise.resolve(away);
+      for (const hear of listeners.get(of) ?? []) hear();
+      return Promise.resolve({ output: listeners.get(of)?.size ?? 0 });
+    },
+    told: (of) => {
+      if (cacheAway) return Promise.resolve(away);
+      let hear = (): void => undefined;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          hear = () => {
+            controller.enqueue(new Uint8Array(1));
+          };
+        },
+        cancel() {
+          listeners.get(of)?.delete(hear);
+        },
+      });
+      listeners.set(of, (listeners.get(of) ?? new Set()).add(hear));
+      return Promise.resolve({ output: { of, stream } });
+    },
     lock: (name) => {
       if (cacheAway) return Promise.resolve(away);
       if (locks.has(name)) return Promise.resolve({ output: null });
@@ -379,6 +402,26 @@ describe('the films', () => {
           ...(key !== undefined && { 'Idempotency-Key': key }),
         },
       );
+    // Somebody watches the seats, from before any is booked.
+    const watched = await world.app.request(
+      `/api/films/${REMAKE}/screenings/${String(id)}/seats`,
+    );
+    assert.deepEqual(
+      [watched.status, watched.headers.get('content-type')],
+      [200, 'text/event-stream'],
+    );
+    const sent = watched.body as ReadableStream<Uint8Array> | null;
+    const watching = (sent ?? new ReadableStream<Uint8Array>()).getReader();
+    /** The data of the next event, past the lines that say nothing. */
+    const heard = async (): Promise<unknown> => {
+      for (;;) {
+        const { value } = await watching.read();
+        const [, data] =
+          /^data: (.*)$/m.exec(new TextDecoder().decode(value)) ?? [];
+        if (data !== undefined) return JSON.parse(data);
+      }
+    };
+    assert.deepEqual(await heard(), { seats: 0 });
     assert.equal((await book(undefined, 2)).status, 400);
     // Of four at once under one key, one books, and the others wait for it and have its booking.
     const answers = await Promise.all([1, 2, 3, 4].map(() => book('one', 2)));
@@ -397,7 +440,12 @@ describe('the films', () => {
     const other = await book('one', 3);
     assert.equal(other.status, 422);
     assert.equal((other.body as { error: string }).error, 'keyUsed');
+    // Whoever watches the seats has heard of the one booking, once it was kept, and hears of the next.
+    assert.deepEqual(await heard(), { seats: 2 });
     assert.equal((await book('two', 3)).status, 201);
+    assert.deepEqual(await heard(), { seats: 5 });
+    await watching.cancel();
+    assert.equal(listeners.get(`seats:${String(id)}`)?.size, 0);
     const booked = await world.database.db
       .selectFrom('bookings')
       .select(['seats', 'caller', 'key'])

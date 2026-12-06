@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isEvents } from './events.js';
 import { isStreaming } from './streamed.js';
 import type { Answers, Reply } from './types.js';
 
@@ -21,7 +22,7 @@ export function textOf(
   const schema = answers[status];
   if (schema === undefined)
     throw new Error(`The status ${String(status)} is not declared.`);
-  if (isStreaming(schema))
+  if (isStreaming(schema) || isEvents(schema))
     throw new Error(`The status ${String(status)} is no JSON.`);
   return schema === null ? null : JSON.stringify(z.encode(schema, body));
 }

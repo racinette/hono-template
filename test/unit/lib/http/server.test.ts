@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
 import { methods } from '../../../../src/lib/http/methods.js';
+import { events } from '../../../../src/lib/http/events.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
 import { streamed, streaming } from '../../../../src/lib/http/streamed.js';
 import { reply } from '../../../../src/lib/http/reply.js';
@@ -894,6 +895,65 @@ describe('a request to an endpoint behind middlewares', () => {
       {
         'text/csv': { schema: { type: 'string', format: 'binary' } },
       },
+    );
+  });
+
+  test('is answered with events for as long as they are listened to, and told where they are not any more', async () => {
+    let gone: AbortSignal | undefined;
+    const { GET: plain } = methods<object>();
+    const counted = z.object({ count: z.number() }).describe('A count.');
+    async function* counting(signal: AbortSignal) {
+      yield { data: { count: 1 } };
+      yield { data: { count: 2 }, id: 'two' };
+      await new Promise((resolve) => {
+        signal.addEventListener('abort', resolve);
+      });
+    }
+    const app = serving({
+      '/api/counts': {
+        GET: plain({
+          summary: 'Counts',
+          description: 'For ever',
+          answers: { 200: events(counted) },
+          handle: (_, { signal }) => {
+            gone = signal;
+            return Promise.resolve(reply(200, counting(signal)));
+          },
+        }),
+      },
+    });
+    const answer = await app.request('/api/counts');
+    assert.deepEqual(
+      [
+        answer.status,
+        answer.headers.get('content-type'),
+        answer.headers.get('etag'),
+        answer.headers.get('cache-control'),
+      ],
+      [200, 'text/event-stream', null, 'no-cache'],
+    );
+    const sent = answer.body as ReadableStream<Uint8Array> | null;
+    const reader = (sent ?? new ReadableStream<Uint8Array>()).getReader();
+    const text = new TextDecoder();
+    let heard = '';
+    while (!heard.includes('two'))
+      heard += text.decode((await reader.read()).value);
+    assert.equal(heard, 'data: {"count":1}\n\nid: two\ndata: {"count":2}\n\n');
+    const isGone = () => gone?.aborted;
+    assert.equal(isGone(), false);
+    await reader.cancel();
+    assert.equal(isGone(), true);
+    const described = (await (
+      await app.request('/api/openapi.json')
+    ).json()) as {
+      paths: Record<
+        string,
+        Record<string, { responses: Record<string, { description?: string }> }>
+      >;
+    };
+    assert.equal(
+      described.paths['/api/counts']?.get?.responses[200]?.description,
+      'Server-sent events, the data of each: A count.',
     );
   });
 

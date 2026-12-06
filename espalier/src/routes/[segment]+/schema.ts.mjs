@@ -35,6 +35,8 @@ A body that is no JSON, a picture or any file, no schema reads: \`bodySchema\` i
 \`streamed({ types: ['image/png'], mostBytes: 5_000_000 })\` of \`src/lib/http/\`, which says the types it may be of
 and the most bytes it may have, and the handler has its bytes as they come, \`body.stream\`. An answer that is
 none is \`answerSchema = streaming(['image/png'])\`, and the handler gives \`reply(200, { type, stream })\`.
+One that goes on, as server-sent events, is \`answerSchema = events(priceSchema)\`, of the schema that writes the
+data of each, and the handler gives them as an \`async function*\` yields them, \`{ data }\`.
 
 It imports zod and other schemas alone, and nothing of how an answer is read.
 `;
@@ -171,6 +173,7 @@ export async function lint(ctx) {
       values: [
         'src/shared/schemas/*',
         'src/lib/http/cursor.ts',
+        'src/lib/http/events.ts',
         'src/lib/http/streamed.ts',
         'src/lib/http/wholeNumber.ts',
       ],

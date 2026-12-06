@@ -24,6 +24,7 @@ const asked = (written: string) => ({
   params: { order: written.toLowerCase() },
   query: {},
   body: null,
+  signal: new AbortController().signal,
 });
 
 const any = {

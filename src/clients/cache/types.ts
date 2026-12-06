@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ClientMethod } from '#src/lib/clients/types.js';
+import type { ClientMethod, Streams } from '#src/lib/clients/types.js';
 import type { keptRatingSchema } from './schema.js';
 
 export type KeptRating = z.infer<typeof keptRatingSchema>;
@@ -29,6 +29,13 @@ export type Cache = {
   readonly lock: ClientMethod<[name: string], string | null>;
   /** Lets the lock of a name go, by what taking it gave: false where it is not held by that any more. */
   readonly unlock: ClientMethod<[name: string, holder: string], boolean>;
+  /** Tells whoever listens, on any machine, that something is new of a name; and gives how many heard. */
+  readonly tell: ClientMethod<[of: string], number>;
+  /**
+   * Listens for what is told of a name: `stream` has a chunk for each telling, or one for several that came
+   * while none was read, and says nothing else. Whoever asks ends it, `stream.cancel()`, to listen no more.
+   */
+  readonly told: ClientMethod<[of: string], Streams<{ readonly of: string }>>;
   /** Ends the connection, where one was opened. */
   readonly close: () => Promise<void>;
 };

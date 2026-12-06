@@ -1,11 +1,13 @@
 import { reply } from '#src/lib/http/reply.js';
 import { once } from '#src/methods.js';
-import { book, screeningOf } from './queries.js';
+import { noSuchScreening } from '#src/shared/functions/noSuchScreening.js';
+import { screeningOf } from '#src/shared/queries/screeningOf.js';
+import { noSuchScreeningSchema } from '#src/shared/schemas/films.js';
+import { book } from './queries.js';
 import {
   answerSchema,
   bodySchema,
   keyUsedSchema,
-  noSuchScreeningSchema,
   paramsSchema,
 } from './schema.js';
 
@@ -21,14 +23,11 @@ export const route = once.POST({
     422: keyUsedSchema,
   },
   handle: async (
-    { tx, caller, key, fingerprint },
+    { tx, afterCommit, cache, log, caller, key, fingerprint },
     { params: { film, screening }, body: { seats } },
   ) => {
     if ((await screeningOf(tx, film, screening)) === undefined)
-      return reply(404, {
-        error: 'noSuchScreening',
-        message: 'The film has no screening of this number.',
-      });
+      return noSuchScreening;
     const booking = await book(tx, {
       screening,
       seats,
@@ -41,6 +40,13 @@ export const route = once.POST({
       return reply(422, {
         error: 'keyUsed',
         message: 'This key named another request before.',
+      });
+    // Whoever watches the seats is told once the booking is kept, and not of one that is not.
+    if (!booking.again)
+      afterCommit.push(async () => {
+        const told = await cache.tell(`seats:${String(screening)}`);
+        if ('error' in told)
+          log.warn({ err: told.error, screening }, 'A booking was not told.');
       });
     return reply(
       201,

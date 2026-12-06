@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { JsonSchema, UrlSchema } from '#src/lib/http/types.js';
 import { errorNamed } from '#src/shared/schemas/errors.js';
-import { slugSchema } from '#src/shared/schemas/stored.js';
+import { idSchema, slugSchema } from '#src/shared/schemas/stored.js';
 
 export const filmNameSchema = slugSchema.describe(
   'The name the film has in URLs. It never changes.',
@@ -41,4 +41,18 @@ export const filmSchema = z
 export const noSuchFilmSchema = errorNamed(
   'noSuchFilm',
   'No film has the name.',
+) satisfies JsonSchema;
+
+export const screeningParamsSchema = z
+  .object({
+    film: filmNameSchema,
+    screening: idSchema.describe(
+      'The number of the screening, as the film’s screenings give it.',
+    ),
+  })
+  .describe('Which screening, of which film.') satisfies UrlSchema;
+
+export const noSuchScreeningSchema = errorNamed(
+  'noSuchScreening',
+  'The film has no screening of the number.',
 ) satisfies JsonSchema;

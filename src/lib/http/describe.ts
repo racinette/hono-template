@@ -1,6 +1,7 @@
 import { STATUS_CODES } from 'node:http';
 import { createRoute } from '@hono/zod-openapi';
 import { z } from 'zod';
+import { isEvents } from './events.js';
 import { isStreamed, isStreaming } from './streamed.js';
 import type { Answers, AnyEndpoint, JsonSchema, Method } from './types.js';
 
@@ -18,8 +19,21 @@ function response(status: string, schemas: readonly Answers[number][]) {
         sent.sends.map((type) => [type, { schema: bytesSchema }]),
       ),
     };
+  const going = schemas.find(isEvents);
+  if (going) {
+    const { description = 'Events, for as long as they are listened to.' } =
+      z.globalRegistry.get(going.event) ?? {};
+    return {
+      description: `Server-sent events, the data of each: ${description}`,
+      content: { 'text/event-stream': { schema: going.event } },
+    };
+  }
   const [schema = null, ...others] = [
-    ...new Set(schemas.filter((each) => each !== null && !isStreaming(each))),
+    ...new Set(
+      schemas.filter(
+        (each) => each !== null && !isStreaming(each) && !isEvents(each),
+      ),
+    ),
   ] as JsonSchema[];
   const named = STATUS_CODES[status] ?? status;
   if (schema === null) return { description: named };

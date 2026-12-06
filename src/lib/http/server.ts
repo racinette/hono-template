@@ -15,6 +15,7 @@ import { PROBES } from '#src/lib/programs/probes.js';
 import { underId } from '#src/lib/programs/requestId.js';
 import { traceId } from '#src/lib/programs/traced.js';
 import { bodyOf, bytesOf } from './body.js';
+import { isEvents, sending } from './events.js';
 import { bounded, isStreamed, isStreaming } from './streamed.js';
 import { describe } from './describe.js';
 import { textOf } from './json.js';
@@ -28,6 +29,7 @@ import type {
   Reply,
   Routes,
   Scheme,
+  Event,
   Sent,
   Stream,
 } from './types.js';
@@ -187,6 +189,12 @@ export function server<Given extends object>(options: {
       routeOf.set(request, path);
       const url = new URL(c.req.url);
       const { headers } = request;
+      // Nobody waits for the answer any more where whoever asked has gone, or reads no more of one that goes on.
+      const gone = new AbortController();
+      const stop = () => {
+        gone.abort();
+      };
+      request.signal.addEventListener('abort', stop, { once: true });
       /** The endpoint itself, behind its middlewares: the request read, the handler's answer written. */
       const handled = async (context: object): Promise<Sent> => {
         const params = await z.safeParseAsync(endpoint.params, c.req.param());
@@ -212,13 +220,14 @@ export function server<Given extends object>(options: {
             path,
             params: params.data,
             body: { type, stream },
+            signal: gone.signal,
           };
           try {
             const answer = await endpoint.handle(
               context as never,
               { ...asked, query: query.data } as Asked<never, never, never>,
             );
-            return exceeded() ? large : sentOf(answers, answer);
+            return exceeded() ? large : sentOf(answers, answer, stop);
           } catch (error) {
             if (exceeded()) return large;
             throw error;
@@ -247,6 +256,7 @@ export function server<Given extends object>(options: {
           params: params.data,
           query: query.data,
           body,
+          signal: gone.signal,
         };
         // Read by the endpoint's own schemas and given what its own middlewares add, so of the types its
         // handler is given, which only it knows.
@@ -254,7 +264,7 @@ export function server<Given extends object>(options: {
           context as never,
           asked as Asked<never, never, never>,
         );
-        return sentOf(answers, answer);
+        return sentOf(answers, answer, stop);
       };
       const arrived: Arrived = {
         method,
@@ -339,8 +349,32 @@ function queryOf(url: URL): { readonly [name: string]: string | string[] } {
 }
 
 /** An answer as it is sent: its body written by the schema of its status, which is one of those declared. */
-function sentOf(answers: Answers, answer: Reply<Answers>): Sent {
+function sentOf(
+  answers: Answers,
+  answer: Reply<Answers>,
+  /** Told where nobody reads an answer that goes on any more. */
+  stop: () => void = () => undefined,
+): Sent {
   const schema = answers[answer.status] ?? null;
+  if (isEvents(schema)) {
+    const stream = sending(
+      schema,
+      answer.body as AsyncIterable<Event<unknown>>,
+      stop,
+    );
+    streams.add(stream);
+    return {
+      status: answer.status,
+      headers: {
+        'Content-Type': 'text/event-stream',
+        // What is in front sends each on as it comes, and holds none back to send more at once.
+        'X-Accel-Buffering': 'no',
+        ...answer.headers,
+      },
+      text: null,
+      stream,
+    };
+  }
   if (isStreaming(schema)) {
     const { type, stream } = answer.body as Stream;
     if (!schema.sends.includes(type))

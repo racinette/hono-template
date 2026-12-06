@@ -95,6 +95,7 @@ describe('what a handler is called with, and answers', () => {
     params: { name },
     query: {},
     body: { a: 'b' },
+    signal: new AbortController().signal,
   });
   type Answer = Awaited<ReturnType<typeof route.handle>>;
 

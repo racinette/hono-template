@@ -126,8 +126,8 @@ function verbs<Base, Context extends object>(
     also,
     through,
     handle: async (context, request) => {
-      const { params, query, body } = request;
-      const answer = await handle(context, { query, body, params });
+      const { params, query, body, signal } = request;
+      const answer = await handle(context, { query, body, params, signal });
       const headers =
         method === 'GET'
           ? { 'Cache-Control': 'no-cache', ...answer.headers }

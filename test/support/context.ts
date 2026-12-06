@@ -103,6 +103,8 @@ const whole = {
   params: {},
   query: {},
   body: null,
+  // Whoever asked waits for the answer, unless the test says they have gone.
+  signal: new AbortController().signal,
 };
 
 /**

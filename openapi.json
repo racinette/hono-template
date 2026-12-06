@@ -1983,7 +1983,7 @@
                     "screening": {
                       "type": "string",
                       "pattern": "^[1-9][0-9]{0,17}$",
-                      "description": "The number of the screening, as the film’s screenings give it."
+                      "description": "The screening it is for."
                     },
                     "seats": {
                       "type": "integer",
@@ -2178,6 +2178,174 @@
                   },
                   "required": ["error", "message"],
                   "description": "The server failed to answer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/films/{film}/screenings/{screening}/seats": {
+      "get": {
+        "tags": ["Films"],
+        "summary": "The seats booked for a screening, as they are booked",
+        "description": "Server-sent events, for as long as they are listened to: how many seats are booked now, and again after each booking.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+              "description": "The name the film has in URLs. It never changes."
+            },
+            "required": true,
+            "description": "The name the film has in URLs. It never changes.",
+            "name": "film",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,17}$",
+              "description": "The number of the screening, as the film’s screenings give it."
+            },
+            "required": true,
+            "description": "The number of the screening, as the film’s screenings give it.",
+            "name": "screening",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events, the data of each: The seats that are booked for the screening, as that changes.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seats": {
+                      "type": "integer",
+                      "description": "How many seats are booked by now."
+                    }
+                  },
+                  "required": ["seats"],
+                  "description": "The seats that are booked for the screening, as that changes."
+                }
+              }
+            }
+          },
+          "301": { "description": "Moved Permanently" },
+          "400": {
+            "description": "A parameter or the body does not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["badRequest"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "A parameter or the body does not read."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The film has no screening of the number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noSuchScreening"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The film has no screening of the number."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too much was asked from this address, or by this caller, in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["tooMany"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Too much was asked from this address, or by this caller, in a minute."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The server failed to answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["internal"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "The server failed to answer."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nothing says now when a seat is booked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": ["noEvents"],
+                      "description": "Which error it is, for a program."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What went wrong, for a person."
+                    }
+                  },
+                  "required": ["error", "message"],
+                  "description": "Nothing says now when a seat is booked."
                 }
               }
             }

@@ -2,9 +2,11 @@ import { createClient } from 'redis';
 import { method } from '#src/lib/clients/method.js';
 import {
   callerSchema,
+  heardSchema,
   keptRatingSchema,
   leftSchema,
   lockSchema,
+  toldSchema,
   unlockedSchema,
 } from './schema.js';
 import type { Cache } from './types.js';
@@ -34,19 +36,28 @@ export const cache = ({
     socket: { connectTimeout: timeoutMs },
     commandOptions: { timeout: timeoutMs, rejectInFlight: true },
   });
-  // Without a listener an error of the connection ends the program. Each call says its own.
-  redis.on('error', () => undefined);
-  let opened: Promise<void> | undefined;
-  /** Settles once the first attempt to connect has gone either way. */
-  const open = () =>
-    (opened ??= new Promise<void>((resolve) => {
-      redis.once('ready', resolve);
-      redis.once('error', () => {
-        resolve();
-      });
-      // It is rejected where the client is closed while it still tries.
-      redis.connect().catch(() => undefined);
-    }));
+  /** Says when the first attempt of a connection has gone either way, and makes it once. */
+  const opening = (connection: typeof redis) => {
+    // Without a listener an error of the connection ends the program. Each call says its own.
+    connection.on('error', () => undefined);
+    let opened: Promise<void> | undefined;
+    return {
+      isOpened: () => opened !== undefined,
+      open: () =>
+        (opened ??= new Promise<void>((resolve) => {
+          connection.once('ready', resolve);
+          connection.once('error', () => {
+            resolve();
+          });
+          // It is rejected where the client is closed while it still tries.
+          connection.connect().catch(() => undefined);
+        })),
+    };
+  };
+  const { open, isOpened } = opening(redis);
+  // What listens does nothing else, so it has a connection of its own, which the first that listens opens.
+  const listener = redis.duplicate();
+  const listening = opening(listener);
   const keyOf = (film: string) => `rating:${film}`;
   return {
     ratingOf: method({
@@ -116,10 +127,43 @@ export const cache = ({
         return gone === 1;
       },
     }),
+    tell: method({
+      output: heardSchema,
+      run: async (of: string) => {
+        await open();
+        return redis.publish(`told:${of}`, '');
+      },
+    }),
+    told: method({
+      output: toldSchema,
+      streams: true,
+      run: async (of: string) => {
+        await listening.open();
+        let hear = (): void => undefined;
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            // One that is not read yet says as much as several.
+            hear = () => {
+              if ((controller.desiredSize ?? 0) > 0)
+                controller.enqueue(new Uint8Array(1));
+            };
+          },
+          cancel: () =>
+            listener.unsubscribe(`told:${of}`, hear).catch(() => undefined),
+        });
+        await listener.subscribe(`told:${of}`, hear);
+        return { of, stream };
+      },
+    }),
     close: async () => {
-      if (opened === undefined) return;
-      await opened;
-      redis.destroy();
+      for (const [each, connection] of [
+        [isOpened, redis],
+        [listening.isOpened, listener],
+      ] as const) {
+        if (!each()) continue;
+        await (connection === redis ? open() : listening.open());
+        connection.destroy();
+      }
     },
   };
 };

@@ -148,10 +148,28 @@ To add one:
     │  │  │     │
     │  │  │     ├─ [screening]/           (literal name, level of [segment]+/)
     │  │  │     │  │
-    │  │  │     │  └─ bookings/           (level of [segment]+/)
+    │  │  │     │  ├─ bookings/           (level of [segment]+/)
+    │  │  │     │  │  │
+    │  │  │     │  │  └─ POST/ ❗         books seats for a screening, once for
+    │  │  │     │  │                      each key of the request (instance of
+    │  │  │     │  │                      [segment]+/)
+    │  │  │     │  │     │
+    │  │  │     │  │     ├─ queries.ts    what it asks of the database, where it
+    │  │  │     │  │     │                does
+    │  │  │     │  │     │
+    │  │  │     │  │     ├─ route.ts ❗   what it is, and how it is answered
+    │  │  │     │  │     │
+    │  │  │     │  │     ├─ schema.ts ❗  what it reads of a request, and what
+    │  │  │     │  │     │                it answers
+    │  │  │     │  │     │
+    │  │  │     │  │     └─ types.ts      the types of its schemas, where
+    │  │  │     │  │                      something uses one
+    │  │  │     │  │
+    │  │  │     │  └─ seats/              (level of [segment]+/)
     │  │  │     │     │
-    │  │  │     │     └─ POST/ ❗         books seats for a screening, once for
-    │  │  │     │                         each key of the request (instance of
+    │  │  │     │     └─ GET/ ❗          how many seats are booked for a
+    │  │  │     │                         screening, as events for as long as
+    │  │  │     │                         they are listened to (instance of
     │  │  │     │                         [segment]+/)
     │  │  │     │        │
     │  │  │     │        ├─ queries.ts    what it asks of the database, where it
@@ -262,6 +280,7 @@ Concrete instances:
 - `api/films/[film]/poster/PUT/` — keeps the picture a request has for its body as the film’s poster
 - `api/films/[film]/rating/GET/` — what the critics say of a film, whose service may be away
 - `api/films/[film]/screenings/[screening]/bookings/POST/` — books seats for a screening, once for each key of the request
+- `api/films/[film]/screenings/[screening]/seats/GET/` — how many seats are booked for a screening, as events for as long as they are listened to
 - `api/films/[film]/screenings/GET/` — when a film is shown next
 - `api/films/GET/` — the films by title, a page at a time
 - `api/films/POST/` — adds a film with its actors, unless its name is taken
@@ -377,6 +396,8 @@ A body that is no JSON, a picture or any file, no schema reads: `bodySchema` is 
 `streamed({ types: ['image/png'], mostBytes: 5_000_000 })` of `src/lib/http/`, which says the types it may be of
 and the most bytes it may have, and the handler has its bytes as they come, `body.stream`. An answer that is
 none is `answerSchema = streaming(['image/png'])`, and the handler gives `reply(200, { type, stream })`.
+One that goes on, as server-sent events, is `answerSchema = events(priceSchema)`, of the schema that writes the
+data of each, and the handler gives them as an `async function*` yields them, `{ data }`.
 
 It imports zod and other schemas alone, and nothing of how an answer is read.
 
@@ -444,6 +465,12 @@ An instance of `src/routes/[segment]+/`, whose guidance in this document applies
 Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
 
 ## `api/films/[film]/screenings/[screening]/bookings/POST/` — books seats for a screening, once for each key of the request
+
+An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
+
+Each directory inside it that the layout does not name is one more level of `src/routes/[segment]+/`, an instance where it holds the contract's files.
+
+## `api/films/[film]/screenings/[screening]/seats/GET/` — how many seats are booked for a screening, as events for as long as they are listened to
 
 An instance of `src/routes/[segment]+/`, whose guidance in this document applies here.
 

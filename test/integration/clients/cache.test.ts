@@ -110,6 +110,40 @@ describe('the cache', { timeout: 30_000 }, () => {
     assert.equal(await taken(own, name), null);
   });
 
+  test('tells whoever listens for a name, on a connection of their own, and nobody else, nor once they listen no more', async (t) => {
+    const telling = made(t, {});
+    const listening = made(t, {});
+    const name = film();
+    assert.deepEqual(await telling.tell(name), { output: 0 });
+    const told = await listening.told(name);
+    const other = await listening.told(film());
+    assert.ok('output' in told && 'output' in other);
+    assert.equal(told.output.of, name);
+    const tellings = told.output.stream.getReader();
+    assert.deepEqual(await telling.tell(name), { output: 1 });
+    assert.equal((await tellings.read()).done, false);
+    // Several that came while none was read are one, as each says only that something is new.
+    await telling.tell(name);
+    await telling.tell(name);
+    await setTimeout(100);
+    assert.equal((await tellings.read()).done, false);
+    const none = await Promise.race([tellings.read(), setTimeout(100, 'none')]);
+    assert.equal(none, 'none');
+    await tellings.cancel();
+    await other.output.stream.cancel();
+    assert.deepEqual(await telling.tell(name), { output: 0 });
+    // What listens is another connection than what asks, which still does.
+    assert.deepEqual(await listening.ratingOf(name), { output: null });
+  });
+
+  test('is an error where nothing can be listened to, as Redis is away', async (t) => {
+    const proxy = await proxyTo(URL_OF_REDIS);
+    await proxy.shut();
+    const own = made(t, { url: proxy.through(URL_OF_REDIS) });
+    assert.ok('error' in (await own.told(film())));
+    assert.ok('error' in (await own.tell(film())));
+  });
+
   test('gives an error for what is kept and is not what it keeps', async (t) => {
     const own = made(t, {});
     const redis = await redisOf(t);

@@ -33,10 +33,11 @@ export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
  * The statuses something answers with, each with the schema of its body, or null where it has none; or, of a
- * body that is no JSON, the types it may be of, by `streaming` of the library.
+ * body that is no JSON, the types it may be of, by `streaming` of the library, or the schema of each event it
+ * sends for as long as it is listened to, by `events`.
  */
 export type Answers = {
-  readonly [status: number]: JsonSchema | Streaming | null;
+  readonly [status: number]: JsonSchema | Streaming | Events | null;
 };
 
 export type Headers = { readonly [name: string]: string };
@@ -68,12 +69,33 @@ export type Streaming<Type extends string = string> = {
   readonly sends: readonly Type[];
 };
 
+/**
+ * An answer that goes on, as an endpoint declares it, by `events` of the library: server-sent events, each
+ * with data its schema writes, and a line that says nothing as often as this while there is none, so that
+ * nothing between here and whoever listens takes the silence for the end.
+ */
+export type Events<Schema extends JsonSchema = JsonSchema> = {
+  readonly event: Schema;
+  readonly quietMs: number;
+};
+
+/** One of them, as a handler gives it: its data as the schema holds it, and where it has them its name and its id. */
+export type Event<Data> = {
+  readonly data: Data;
+  /** What a listener hears it as, `message` where this is left out. */
+  readonly event?: string;
+  /** What a listener that comes back says it heard last, in `Last-Event-ID`. */
+  readonly id?: string;
+};
+
 /** What a body is as its schema holds it, written or read: null where there is no schema. */
 export type Body<Schema> = Schema extends JsonSchema
   ? z.output<Schema>
   : Schema extends Streamed<infer Type> | Streaming<infer Type>
     ? Stream<Type>
-    : null;
+    : Schema extends Events<infer Each>
+      ? AsyncIterable<Event<z.output<Each>>>
+      : null;
 
 /** One of the answers declared: its status, a body as its schema holds it, and any headers. */
 export type Reply<Declared extends Answers> = {
@@ -93,6 +115,11 @@ export type Asked<Params, Query, Taken> = {
   readonly params: Params;
   readonly query: Query;
   readonly body: Taken;
+  /**
+   * Says when nobody waits for the answer any more: whoever asked has gone, or has stopped listening to an
+   * answer that goes on. What waits for something on their behalf stops then.
+   */
+  readonly signal: AbortSignal;
 };
 
 /** What every endpoint is, apart from how it is handled. */
@@ -292,6 +319,10 @@ export type Declaration<
   readonly answers: Statuses;
   readonly handle: (
     context: Given,
-    asked: Read & { readonly params: z.output<Params> },
+    asked: Read & {
+      readonly params: z.output<Params>;
+      /** Says when nobody waits for the answer any more. */
+      readonly signal: AbortSignal;
+    },
   ) => Promise<Reply<Statuses>>;
 };

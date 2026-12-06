@@ -106,7 +106,7 @@ export async function lint(ctx) {
       if (
         init &&
         name.endsWith('Schema') &&
-        !['streamed', 'streaming'].includes(calledIn(init).by)
+        !['streamed', 'streaming', 'events'].includes(calledIn(init).by)
       )
         schemas.set(bare(init), name);
   for (const node of seen.filter(isObject)) {

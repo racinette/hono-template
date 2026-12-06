@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, test } from 'node:test';
+import type { Cache } from '../../../../../../../../../../src/clients/cache/types.js';
 import { route } from '../../../../../../../../../../src/routes/api/films/[film]/screenings/[screening]/bookings/POST/route.js';
 import { asked, context } from '../../../../../../../../../support/context.js';
 import type { Given } from '../../../../../../../../../support/context.js';
@@ -11,11 +12,30 @@ import {
 } from '../../../../../../../../../support/films.js';
 
 describe('POST /api/films/{film}/screenings/{screening}/bookings', () => {
+  /** What is told once a booking is kept, by a cache that hears it, or is away. */
+  const told: string[] = [];
+  let cacheAway: boolean;
+  const cache: Pick<Cache, 'tell'> = {
+    tell: (of) => {
+      if (cacheAway)
+        return Promise.resolve({ error: new Error('It is away.') });
+      told.push(of);
+      return Promise.resolve({ output: 1 });
+    },
+  };
+  /** What the handler left to do once its transaction is kept, which here the test does. */
+  let afterCommit: (() => Promise<unknown>)[];
+  const kept = async () => {
+    for (const each of afterCommit.splice(0)) await each();
+  };
   let given: Given<{ readonly caller: string }>;
   let tonight: bigint;
   let tomorrow: bigint;
   beforeEach(async () => {
-    given = await context({ caller: 'ann' });
+    told.length = 0;
+    cacheAway = false;
+    afterCommit = [];
+    given = await context({ caller: 'ann', cache });
     [tonight, tomorrow] = (await putFilms(given.db)).numbers;
   });
   const book = (
@@ -29,6 +49,7 @@ describe('POST /api/films/{film}/screenings/{screening}/bookings', () => {
       {
         ...given.context,
         tx: given.db,
+        afterCommit,
         caller,
         key,
         // As what names the request makes it: of what is asked, and never of the key.
@@ -51,7 +72,13 @@ describe('POST /api/films/{film}/screenings/{screening}/bookings', () => {
     const { booking } = first.body;
     assert.deepEqual(first.body, { booking, screening: tonight, seats: 2 });
     assert.equal(first.headers['Idempotent-Replayed'], undefined);
+    // Whoever watches the seats is told once it is kept, and not before; and not again of the same booking.
+    assert.deepEqual(told, []);
+    await kept();
+    assert.deepEqual(told, [`seats:${String(tonight)}`]);
     const again = await book('a');
+    await kept();
+    assert.deepEqual(told, [`seats:${String(tonight)}`]);
     assert.equal(again.status, 201);
     assert.deepEqual(again.body, first.body);
     assert.equal(again.headers['Idempotent-Replayed'], 'true');
@@ -62,6 +89,13 @@ describe('POST /api/films/{film}/screenings/{screening}/bookings', () => {
     assert.equal((await book('b')).status, 201);
     assert.equal((await book('a', 2, tonight, { caller: 'bob' })).status, 201);
     assert.equal((await booked()).length, 3);
+  });
+
+  test('201: books though nobody can be told, which is logged', async () => {
+    cacheAway = true;
+    assert.equal((await book('a')).status, 201);
+    await kept();
+    assert.equal(given.logged.at(-1)?.msg, 'A booking was not told.');
   });
 
   test('422: where the key named another request, and nothing is booked', async () => {

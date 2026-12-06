@@ -78,4 +78,36 @@ describe('what has a request answered in one transaction', () => {
     );
     assert.equal(given.logged.at(-1)?.msg, 'A transaction was not kept.');
   });
+
+  test('does what the handler left to do after, in its order, once it is kept, and none of it where it is undone', async () => {
+    const done: string[] = [];
+    const leaving =
+      (status: number) =>
+      ({
+        tx,
+        afterCommit,
+      }: {
+        readonly tx: Db;
+        readonly afterCommit: (() => Promise<unknown>)[];
+      }): Promise<Sent> => {
+        afterCommit.push(
+          async () =>
+            done.push(`first, with ${String((await films()).length)}`),
+          () => Promise.reject(new Error('It could not.')),
+          () => Promise.resolve(done.push('last')),
+        );
+        return adding(status)({ tx });
+      };
+    await inTransaction.run(given.context, arrived(), leaving(409));
+    assert.deepEqual(done, []);
+    await inTransaction.run(given.context, arrived(), leaving(201));
+    // What is kept is there for what is done after, and one that fails stops none of the others.
+    assert.deepEqual(done, ['first, with 1', 'last']);
+    assert.partialDeepStrictEqual(given.logged.slice(-1), [
+      {
+        err: { message: 'It could not.' },
+        msg: 'What was to be done after was not.',
+      },
+    ]);
+  });
 });

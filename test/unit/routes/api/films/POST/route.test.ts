@@ -20,7 +20,7 @@ describe('POST /api/films', () => {
   const add = (actors: string[]) =>
     route.handle(
       // What holds the transaction is no part of this: it is the database itself.
-      { ...given.context, tx: given.db },
+      { ...given.context, tx: given.db, afterCommit: [] },
       asked({ body: { ...NOSFERATU, actors } }),
     );
   const actors = () =>

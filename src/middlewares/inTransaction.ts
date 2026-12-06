@@ -10,21 +10,31 @@ import type { Context } from '#src/types.js';
  * is logged, in a line that has the request's id as every line of it has: so what a handler logged of what it
  * did is read with it.
  *
+ * What is to be done only once that is kept, as telling a service of it, the handler puts in `afterCommit`,
+ * `afterCommit.push(() => cache.tell(...))`: each is called after the commit, in its order, before the answer
+ * is sent, and none where the transaction is undone. It is a showcase: what is kept and what is told are not
+ * one, and a program that stops between them has kept and not told, which a table of what is yet to tell,
+ * written in the transaction, would hold.
+ *
  * The transaction is open for all the handler does, a client it asks among it: an endpoint that asks a
  * service is not behind this, and opens its own transaction around its writes alone.
  */
+/** What is done once the transaction is kept, and not where it is undone. */
+type AfterCommit = () => Promise<unknown>;
+
 export const inTransaction = middleware({
   answers: {},
   removes: { db: true },
   run: async (
     { db, log }: Pick<Context, 'db' | 'log'>,
     _,
-    next: Next<{ readonly tx: Db }>,
+    next: Next<{ readonly tx: Db; readonly afterCommit: AfterCommit[] }>,
   ) => {
     const tx = await db.startTransaction().execute();
+    const afterCommit: AfterCommit[] = [];
     let answer: Sent;
     try {
-      answer = await next({ tx });
+      answer = await next({ tx, afterCommit });
     } catch (error) {
       log.warn({ err: error }, 'A transaction was undone.');
       await tx.rollback().execute();
@@ -41,6 +51,13 @@ export const inTransaction = middleware({
       log.warn({ err: error }, 'A transaction was not kept.');
       throw error;
     }
+    // Each by itself: what is kept is kept, whatever becomes of telling anybody.
+    for (const each of afterCommit)
+      try {
+        await each();
+      } catch (error) {
+        log.warn({ err: error }, 'What was to be done after was not.');
+      }
     return answer;
   },
 });
