@@ -75,7 +75,7 @@ goose -dir migrations postgres "$DATABASE_URL" up
 
 This project has
 the migrations as files, reads them for its tests and its types, `database.config.ts`, and for the database
-of a developer's machine, `npm run db:reset`, which takes out all there is and runs them from the first.
+of a developer's machine, `npm run db:reset`, which makes it afresh and runs them from the first.
 
 Which users the database has is the deployment's to say: the API needs one that reads and writes rows.
 `/api/alive` says that the program answers and `/api/status` that its database does.

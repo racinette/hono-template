@@ -1,10 +1,10 @@
-/** `npm run db:reset`, as a program of its own: the database of this machine with the schema anew, and no other. */
+/** `npm run db:reset`, as a program of its own: the database of this machine made afresh, with the schema, and no other. */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { promisify } from 'node:util';
-import { testDatabase } from '../support/database.js';
+import { ADMIN_URL, asAdmin, testDatabase } from '../support/database.js';
 import type { TestDatabase } from '../support/database.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -34,7 +34,7 @@ describe('what gives a database the schema anew', { timeout: 60_000 }, () => {
     return rows as unknown[];
   };
 
-  test('takes out all there is, and leaves what the tests have: the schema, and no row', async () => {
+  test('takes out all there is, whatever made it, and leaves what the tests have: the schema, and no row', async () => {
     await database.admin(
       'CREATE SCHEMA other; CREATE TABLE other.left (a int); CREATE TABLE stray (a int)',
     );
@@ -44,6 +44,29 @@ describe('what gives a database the schema anew', { timeout: 60_000 }, () => {
     // Once more is the same again.
     await reset(database.url);
     assert.deepEqual(await columns(database), await columns(filled));
+  });
+
+  test('makes the database where there is none, and leaves no other', async () => {
+    const there = new URL(database.url);
+    there.pathname = `${there.pathname}_made`;
+    const made = there.pathname.slice(1);
+    try {
+      await reset(String(there));
+      const { rows } = await asAdmin(
+        ADMIN_URL,
+        `SELECT datname FROM pg_database WHERE datname LIKE '${made}%'`,
+      );
+      assert.deepEqual(rows, [{ datname: made }]);
+      assert.deepEqual(
+        await columns({
+          ...database,
+          admin: (text) => asAdmin(String(there), text),
+        }),
+        await columns(filled),
+      );
+    } finally {
+      await asAdmin(ADMIN_URL, `DROP DATABASE IF EXISTS ${made} WITH (FORCE)`);
+    }
   });
 
   test('refuses a database that is not of this machine, and one it is not told', async () => {

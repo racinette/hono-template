@@ -16,7 +16,7 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
 - \`npm run guidance\` writes the \`AGENTS.md\` files from \`espalier/\`. They are never edited.
 - \`npm run routes\` and \`npm run db:types\` write the \`.gen.ts\` files, and \`npm run openapi\` the API's
   description, \`openapi.json\`, each after what it is generated from has changed. \`npm run fmt\` formats the rest.
-- \`npm run db:up\` starts the database, \`npm run db:reset\` gives it the schema anew, with no row, and
+- \`npm run db:up\` starts the database, \`npm run db:reset\` makes it afresh, with the schema and no row, and
   \`npm run serve\` runs the API. Each reads where its services are from its file of \`envs/\`, \`envs/serve.env\`, which begins as a copy of
   \`envs/serve.env.example\`, and
   everything else from \`configs/local.json\`, or the file \`ENVIRONMENT\` names.
