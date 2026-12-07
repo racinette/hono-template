@@ -31,6 +31,7 @@ const REMOVED = [
   'src/database/domains.ts',
   'src/envs/key.ts',
   'src/middlewares/alone.ts',
+  'src/middlewares/inSnapshot.ts',
   'src/middlewares/inTransaction.ts',
   'src/middlewares/keyed.ts',
   'src/middlewares/limited.ts',
@@ -52,6 +53,7 @@ const REMOVED = [
   'test/support/reviews.ts',
   'test/unit/database',
   'test/unit/middlewares/alone.test.ts',
+  'test/unit/middlewares/inSnapshot.test.ts',
   'test/unit/middlewares/inTransaction.test.ts',
   'test/unit/middlewares/keyed.test.ts',
   'test/unit/middlewares/limited.test.ts',
@@ -277,7 +279,7 @@ const postersSchema = z
     ],
     [
       'src/methods.ts',
-      "import { alone } from './middlewares/alone.js';\nimport { inTransaction } from './middlewares/inTransaction.js';\nimport { keyed } from './middlewares/keyed.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
+      "import { alone } from './middlewares/alone.js';\nimport { inSnapshot } from './middlewares/inSnapshot.js';\nimport { inTransaction } from './middlewares/inTransaction.js';\nimport { keyed } from './middlewares/keyed.js';\nimport { limited } from './middlewares/limited.js';\nimport { signedIn } from './middlewares/signedIn.js';\n",
       '',
     ],
     [
@@ -285,6 +287,8 @@ const postersSchema = z
       `/** Whoever asks is counted by where they ask from, and who writes is known, and counted again as who they are. */
 const counted = open.through(limited);
 export const { GET } = counted;
+/** What reads in several queries reads the database as it was when asked: its handler has \`tx\`, and no \`db\`. */
+export const consistent = counted.through(inSnapshot);
 const known = counted.through(signedIn).through(limited);
 /** What adds something does all of it or none: its handler has \`tx\`, and no \`db\`. */
 const whole = known.through(inTransaction);

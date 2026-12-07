@@ -18,7 +18,11 @@ describe('GET /api/films/{film}/screenings', () => {
     shown = await putFilms(given.db);
   });
   const of = (film: typeof SOLARIS) =>
-    route.handle(given.context, asked({ params: { film } }));
+    route.handle(
+      // What holds the snapshot is no part of this: it is the database itself.
+      { ...given.context, tx: given.db },
+      asked({ params: { film } }),
+    );
 
   test('200: its screenings to come, the soonest first, kept a minute', async () => {
     const answer = await of(METROPOLIS);

@@ -23,10 +23,13 @@ export type Db<Tables> = Pick<
 export type Pool<Db> = Db & {
   readonly transaction: () => Opening<Db>;
   /** A transaction that whoever starts it ends: for what holds one around something it does not run itself. */
-  readonly startTransaction: () => {
-    readonly execute: () => Promise<Held<Db>>;
-  };
+  readonly startTransaction: () => Starting<Db>;
 };
+
+/** A transaction about to be started, and held until whoever started it ends it. */
+export interface Starting<Db> extends Isolated<Starting<Db>> {
+  readonly execute: () => Promise<Held<Db>>;
+}
 
 /** A transaction that is open until it is told how it ends. */
 export type Held<Db> = Db & {
@@ -40,8 +43,12 @@ export type Held<Db> = Db & {
  * A transaction about to be opened. It is done where the callback of `execute` ends, and undone where it
  * throws. Reads that must agree are in one of `repeatable read` and `read only`, which is a snapshot.
  */
-export type Opening<Db> = {
-  readonly setIsolationLevel: (level: IsolationLevel) => Opening<Db>;
-  readonly setAccessMode: (mode: 'read only' | 'read write') => Opening<Db>;
+export interface Opening<Db> extends Isolated<Opening<Db>> {
   readonly execute: <T>(callback: (tx: Db) => Promise<T>) => Promise<T>;
+}
+
+/** How a transaction reads what others keep while it is open, and whether it may write. */
+type Isolated<Next> = {
+  readonly setIsolationLevel: (level: IsolationLevel) => Next;
+  readonly setAccessMode: (mode: 'read only' | 'read write') => Next;
 };

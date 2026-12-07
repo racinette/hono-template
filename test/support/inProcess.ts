@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { Kysely, PGliteDialect } from 'kysely';
+import { CompiledQuery, Kysely, PGliteDialect } from 'kysely';
 import type { Dialect, DialectAdapter, Driver } from 'kysely';
 import type { DB } from '../../src/database/types.gen.js';
 import type { Database } from '../../src/database/types.js';
@@ -42,9 +42,19 @@ function alone(driver: Driver): Driver {
         );
       return driver.acquireConnection(...given);
     },
-    beginTransaction: async (...given) => {
-      await driver.beginTransaction(...given);
+    beginTransaction: async (connection, settings) => {
+      await driver.beginTransaction(connection, settings);
       open = true;
+      // Kysely's driver of PGlite begins each as the server's default has it, whatever it is told: so it
+      // is told here how this one reads, and whether it writes, as the driver of a server is.
+      const modes = [
+        settings.isolationLevel && `ISOLATION LEVEL ${settings.isolationLevel}`,
+        settings.accessMode,
+      ].filter((mode) => mode !== undefined);
+      if (modes.length > 0)
+        await connection.executeQuery(
+          CompiledQuery.raw(`SET TRANSACTION ${modes.join(', ')}`),
+        );
     },
     commitTransaction: async (...given) => {
       open = false;
