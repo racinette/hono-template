@@ -40,7 +40,7 @@
     "untested": "tsx scripts/untested.ts",
     "test:init": "node --import tsx --test test/init/init.test.ts",
     "check": "npm run routes:check && npm run openapi:check && npm run db:types:check && npm run lint && npm run guidance:check && npm run fmt:check && npm run test:rules && npm run typecheck && npm run lint:code && npm run test",
-    "verify": "npm run check && npm run db:up && npm run test:integration && npm run test:init"
+    "verify": "npm run db:up && npm run check && npm run test:integration && npm run test:init"
   },
   "prettier": {
     "singleQuote": true
