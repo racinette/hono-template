@@ -13,10 +13,14 @@ import { inTransaction } from './middlewares/inTransaction.js';
 import { keyed } from './middlewares/keyed.js';
 import { limited } from './middlewares/limited.js';
 import { signedIn } from './middlewares/signedIn.js';
+import { uncached } from './middlewares/uncached.js';
 import type { Context } from './types.js';
 
-/** Behind nothing: for what says whether the API is there, which whatever runs it asks over and over. */
-export const open = methods<Context>();
+/**
+ * Behind nothing but what says how an answer is kept where its endpoint has not: for what says whether the API
+ * is there, which whatever runs it asks over and over.
+ */
+export const open = methods<Context>().through(uncached);
 
 /** Whoever asks is counted by where they ask from, and who writes is known, and counted again as who they are. */
 const counted = open.through(limited);

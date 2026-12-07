@@ -125,15 +125,8 @@ function verbs<Base, Context extends object>(
     body: schemas.body,
     also,
     through,
-    handle: async (context, request) => {
-      const { params, query, body, signal } = request;
-      const answer = await handle(context, { query, body, params, signal });
-      const headers =
-        method === 'GET'
-          ? { 'Cache-Control': 'no-cache', ...answer.headers }
-          : { ...answer.headers, 'Cache-Control': 'no-store' };
-      return { ...answer, headers };
-    },
+    handle: (context, { params, query, body, signal }) =>
+      handle(context, { query, body, params, signal }),
   });
 
   return {

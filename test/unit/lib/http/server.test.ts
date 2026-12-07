@@ -532,7 +532,8 @@ describe('a request to an endpoint behind middlewares', () => {
       200,
       '"ANN true b"',
       'ann',
-      'no-store',
+      // The library says nothing of how an answer is kept: that is the project's, in a middleware of its own.
+      null,
     ]);
     assert.deepEqual(seen, [
       'named A b from unknown',
@@ -597,19 +598,9 @@ describe('a request to an endpoint behind middlewares', () => {
   });
 
   test('is answered by a middleware instead, by the schema of its status, and goes no further, nor is its body read', async () => {
-    assert.deepEqual(await post({}, '{"a"'), [
-      401,
-      '{"why":"7"}',
-      null,
-      'no-store',
-    ]);
+    assert.deepEqual(await post({}, '{"a"'), [401, '{"why":"7"}', null, null]);
     assert.deepEqual(seen, ['named A b from unknown']);
-    assert.deepEqual(await post({ who: 'nobody' }), [
-      423,
-      '',
-      'nobody',
-      'no-store',
-    ]);
+    assert.deepEqual(await post({ who: 'nobody' }), [423, '', 'nobody', null]);
     assert.deepEqual(seen, [
       'named A b from unknown',
       'held for nobody',
@@ -930,7 +921,7 @@ describe('a request to an endpoint behind middlewares', () => {
         answer.headers.get('etag'),
         answer.headers.get('cache-control'),
       ],
-      [200, 'text/event-stream', null, 'no-cache'],
+      [200, 'text/event-stream', null, null],
     );
     const sent = answer.body as ReadableStream<Uint8Array> | null;
     const reader = (sent ?? new ReadableStream<Uint8Array>()).getReader();

@@ -9,7 +9,8 @@ import type { Database, Db } from '../../src/database/types.js';
 import { reply } from '../../src/lib/http/reply.js';
 import { open } from '../../src/methods.js';
 
-// Behind no middleware: what every endpoint has is the same whatever the project's are behind.
+// Behind nothing but what every endpoint of the project is: what every endpoint has is the same whatever else
+// the project's are behind.
 const { GET, POST, PUT, PATCH, DELETE } = open;
 
 /** Makes the table. */
@@ -88,7 +89,7 @@ export const thingRoutes = (
           if (error instanceof There) return reply(409, error.thing);
           throw error;
         }
-        return reply(201, names.length, { 'Cache-Control': 'public' });
+        return reply(201, names.length);
       },
     }),
   },

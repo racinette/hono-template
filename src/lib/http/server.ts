@@ -297,13 +297,7 @@ export function server<Given extends object>(options: {
           const answer = await each.run(context as never, arrived, (adds) =>
             next({ ...kept, ...adds }),
           );
-          return 'text' in answer
-            ? answer
-            : sentOf(each.answers, {
-                ...answer,
-                // What a middleware answers by itself is no answer of the endpoint's, to be kept as one.
-                headers: { 'Cache-Control': 'no-store', ...answer.headers },
-              });
+          return 'text' in answer ? answer : sentOf(each.answers, answer);
         },
         handled,
       );

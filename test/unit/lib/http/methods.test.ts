@@ -53,31 +53,12 @@ describe('an endpoint as its method declares it', () => {
     assert.deepEqual([posted.method, posted.body], ['POST', body]);
   });
 
-  test('a GET may be kept by a cache that asks each time, unless its handler says otherwise', async () => {
-    const kept = (headers?: Record<string, string>) =>
-      GET({
-        ...said,
-        handle: () => Promise.resolve(reply(200, 'a', headers)),
-      }).handle({}, any);
-    assert.deepEqual((await kept()).headers, { 'Cache-Control': 'no-cache' });
-    assert.deepEqual(
-      (await kept({ 'Cache-Control': 'max-age=60', 'X-Own': 'yes' })).headers,
-      { 'Cache-Control': 'max-age=60', 'X-Own': 'yes' },
-    );
-  });
-
-  test('what another method answers is never kept, whatever its handler says', async () => {
-    const answer = await DELETE({
-      ...said,
-      handle: () =>
-        Promise.resolve(
-          reply(204, null, { 'Cache-Control': 'max-age=60', 'X-Own': 'yes' }),
-        ),
-    }).handle({}, any);
-    assert.deepEqual(answer.headers, {
-      'X-Own': 'yes',
-      'Cache-Control': 'no-store',
-    });
+  test('an answer has the headers its handler gives it, and no other, whatever its method', async () => {
+    const own = { 'X-Own': 'yes' };
+    const handle = () => Promise.resolve(reply(200, 'a', own));
+    const got = await GET({ ...said, handle }).handle({}, any);
+    const deleted = await DELETE({ ...said, handle }).handle({}, any);
+    assert.deepEqual([got.headers, deleted.headers], [own, own]);
   });
 
   test('a GET whose URL writes a parameter another way is moved to the one that writes it as its schema does, and not handled', async () => {

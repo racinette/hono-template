@@ -39,7 +39,7 @@ describe('a write', () => {
     assert.deepEqual(await there(), ['c']);
   });
 
-  test('is kept by no cache, whatever it says, and has no ETag', async () => {
+  test('is kept by no cache where it does not say otherwise, and has no ETag', async () => {
     const { headers } = await add('a');
     assert.equal(headers.get('cache-control'), 'no-store');
     assert.equal(headers.get('etag'), null);
