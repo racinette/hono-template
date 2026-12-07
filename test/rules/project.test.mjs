@@ -129,15 +129,23 @@ test('verify runs every check and test, what needs no database through check, an
 });
 
 test('the database is the PostgreSQL the unit tests run on, by the version of PGlite', async () => {
-  const said = (image, pglite, parser) =>
-    saidOf(compose, 'compose.yaml', `services:\n  db:\n    image: ${image}\n`, {
-      'package.json': JSON.stringify({
-        devDependencies: {
-          '@electric-sql/pglite': pglite,
-          ...(parser && { 'pgsql-parser': parser }),
-        },
-      }),
-    });
+  const said = (image, pglite, parser, engine) =>
+    saidOf(
+      compose,
+      'compose.yaml',
+      `services:\n  cache:\n    image: redis:8.12.1-alpine\n  db:\n    # The database.\n    image: ${image}\n    ports: []\n`,
+      {
+        'package.json': JSON.stringify({
+          devDependencies: {
+            '@electric-sql/pglite': pglite,
+            ...(parser && { 'pgsql-parser': parser }),
+          },
+        }),
+        ...(engine && {
+          'database.config.ts': `export default {\n  migrations: [],\n  engine: '${engine}',\n};\n`,
+        }),
+      },
+    );
   // And the parser that reads the migrations' statements is of its version too.
   assert.deepEqual(await said('postgres:18.7-alpine', '0.5.17', '18.4.9'), []);
   says(
@@ -146,7 +154,6 @@ test('the database is the PostgreSQL the unit tests run on, by the version of PG
   );
   assert.deepEqual(await said('postgres:18.7-alpine', '0.5.17'), []);
   assert.deepEqual(await said('postgres:18.6', '0.5.16'), []);
-  assert.deepEqual(await said('redis:8.12.1-alpine', '0.5.17'), []);
   says(
     await said('postgres:18.6-alpine', '0.5.17'),
     /^This is PostgreSQL 18\.6, and the unit tests run on 18\.7, of @electric-sql\/pglite 0\.5\.17: PGlite 0\.5\.16 has 18\.6, and postgres:18\.7 is what this PGlite has\.$/,
@@ -160,8 +167,58 @@ test('the database is the PostgreSQL the unit tests run on, by the version of PG
     /^Which PostgreSQL @electric-sql\/pglite 0\.5\.18 has is not known here: add it to POSTGRES_OF/,
   );
   says(
-    await said('postgres:18-alpine', '0.5.17'),
-    /^postgres:18-alpine does not say which PostgreSQL it is/,
+    await said('postgres:latest', '0.5.17'),
+    /^postgres:latest does not say which PostgreSQL it is/,
+  );
+  // An image of another name is read as its tag says PostgreSQL, where the rule knows how.
+  says(
+    await said(
+      'timescale/timescaledb:2.21.2-pg18',
+      '0.5.17',
+      '17.6.2',
+      'postgres',
+    ),
+    /^This is PostgreSQL 18, and pgsql-parser 17\.6\.2/,
+  );
+  for (const image of [
+    'postgres:18-alpine',
+    'timescale/timescaledb:2.21.2-pg18',
+  ])
+    says(
+      await said(image, '0.5.17', '18.4.9'),
+      /says PostgreSQL 18, and not which of it: .* or have them on the server, engine: 'postgres'/,
+    );
+  // Where the unit tests are on the server, they are of the image itself, and PGlite is not asked.
+  for (const image of [
+    'postgres:18-alpine',
+    'timescale/timescaledb:2.21.2-pg18',
+    'postgres:18.6',
+  ])
+    assert.deepEqual(await said(image, '0.5.17', '18.4.9', 'postgres'), []);
+  says(
+    await said('postgres:18.6', '0.5.17', '18.4.9', 'pglite'),
+    /^This is PostgreSQL 18\.6, and the unit tests run on 18\.7/,
+  );
+  // And one it cannot read, or none, it refuses, rather than check nothing of it.
+  for (const image of [
+    'ghcr.io/someone/postgres:18.7',
+    'mysql:8.4',
+    'localhost:5000/postgres',
+  ])
+    says(
+      await said(image, '0.5.17'),
+      /is not known here: add .* to IMAGES in espalier\/compose\.yaml\.mjs/,
+    );
+  says(
+    await saidOf(
+      compose,
+      'compose.yaml',
+      'services:\n  database:\n    image: postgres:18.7\n',
+      {
+        'package.json': '{}',
+      },
+    ),
+    /^compose\.yaml has no service db with an image/,
   );
   // The list is right of the version installed, which the unit tests start.
   const { devDependencies } = JSON.parse(

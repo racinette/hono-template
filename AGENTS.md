@@ -181,10 +181,16 @@ espalier's to say.
 The image of `db` says its PostgreSQL to the minor version, `postgres:18.7-alpine`, and it is the one the unit
 tests run on, in their own process: that of the `@electric-sql/pglite` of `package.json`. So the two change
 together, a newer image with the PGlite that has its PostgreSQL. The rule knows which has which for the versions
-it lists; one it does not know is added to the list, with what `SELECT version()` says on it.
+it lists; one it does not know is added to the list, with what `SELECT version()` says on it. Where
+`database.config.ts` has the unit tests on the server, `engine: 'postgres'`, they run on the image itself,
+and PGlite is not asked.
 
 `pgsql-parser`, which reads the statements of the migrations for `database.config.ts`, is PostgreSQL's own
 parser, and of the same version as the image: its first number is the image's.
+
+The image may be another than `postgres`, one with an extension, as `timescale/timescaledb:2.21.2-pg18`, where
+the rule knows how its tag says the PostgreSQL in it, `IMAGES`: one it does not know is added there, as it
+checks nothing of an image it cannot read.
 
 ## `database.config.ts` — where the schema comes from, and what of it the API has types for
 

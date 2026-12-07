@@ -7,8 +7,6 @@
  * transaction for ever here, and on a pool it asks by another connection, which sees nothing the transaction
  * wrote.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { CompiledQuery, Kysely, PGliteDialect } from 'kysely';
 import type { Dialect, DialectAdapter, Driver } from 'kysely';
@@ -18,15 +16,6 @@ import source from '../../database.config.js';
 import { schemaOf } from '../../scripts/schema.js';
 
 const INT8 = 20;
-
-/** The version of the image of compose.yaml, which the integration tests run on and a deployment is like. */
-function composed(): string {
-  const file = path.resolve(import.meta.dirname, '../../compose.yaml');
-  const [, version] = /image: postgres:(\d+\.\d+)/.exec(
-    readFileSync(file, 'utf8'),
-  ) ?? [undefined, 'none'];
-  return version;
-}
 
 /**
  * The driver, which refuses a connection while a transaction has the one there is: who asks then is no part
@@ -99,14 +88,7 @@ export async function start(): Promise<{
 }> {
   // A bigint is one here too, alone and in an array, as src/lib/database/connect.ts has it of `pg`.
   const pglite = await PGlite.create({ parsers: { [INT8]: BigInt } });
-  const { rows } = await pglite.query<{ server_version: string }>(
-    'SHOW server_version',
-  );
-  const version = rows[0]?.server_version;
-  if (version !== composed())
-    throw new Error(
-      `The unit tests run on PostgreSQL ${String(version)} and compose.yaml has ${composed()}: change the version of @electric-sql/pglite and the image together, as espalier/compose.yaml.mjs lists them.`,
-    );
+  // Of the PostgreSQL of compose.yaml, which espalier/compose.yaml.mjs checks.
   return {
     pglite,
     db: new Kysely<DB>({ dialect: dialectOf(pglite) }),
