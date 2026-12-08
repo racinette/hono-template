@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { methods } from '../../../../src/lib/http/methods.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
 import { reply } from '../../../../src/lib/http/reply.js';
-import type { Next } from '../../../../src/lib/http/types.js';
+import type { Decoded, Next } from '../../../../src/lib/http/types.js';
+import { cursorOf } from '../../../../src/lib/http/cursor.js';
+import { wholeNumber } from '../../../../src/lib/http/wholeNumber.js';
 
 const { GET, POST, DELETE } = methods<object>();
 const said = {
@@ -213,5 +215,106 @@ describe('the methods of endpoints behind middlewares', () => {
       }),
     ];
     assert.equal(made.length, 2);
+  });
+
+  test('require endpoints behind a decoded middleware to declare matching params and query schemas', () => {
+    const staleSchema = z.object({ error: z.literal('stale') });
+    const freshCursor = middleware({
+      decoded: true,
+      answers: { 410: staleSchema },
+      run: (
+        _: object,
+        {
+          query,
+        }: Decoded<object, { readonly after?: { readonly epoch: number } }>,
+        next: Next,
+      ) =>
+        query.after?.epoch === 0
+          ? Promise.resolve(reply(410, { error: 'stale' as const }))
+          : next(),
+    });
+    const forId = middleware({
+      decoded: true,
+      answers: {},
+      run: (
+        _: object,
+        { params }: Decoded<{ readonly id: number }>,
+        next: Next<{ readonly found: number }>,
+      ) => next({ found: params.id }),
+    });
+    const paged = open.through(freshCursor);
+    const idParams = z.object({ id: wholeNumber({ min: 1, max: 100 }) });
+    const cursorQuery = z.strictObject({
+      after: cursorOf(
+        z.object({ epoch: z.number(), item: z.string() }),
+      ).optional(),
+      limit: wholeNumber({ min: 1, max: 50 }).default(10),
+    });
+    const valid = paged.GET({
+      ...said,
+      query: cursorQuery,
+      handle: () => Promise.resolve(reply(204, null)),
+    });
+    assert.ok(410 in (valid.also ?? {}));
+
+    const both = paged.through(forId);
+    const validBoth = both.GET({
+      ...said,
+      params: idParams,
+      query: cursorQuery,
+      handle: ({ found }) => Promise.resolve(reply(200, String(found))),
+    });
+    assert.equal(validBoth.through?.length, 2);
+
+    const byId = open.through(forId);
+    const postedById = byId.POST({
+      ...said,
+      params: idParams,
+      handle: ({ found }) => Promise.resolve(reply(200, String(found))),
+    });
+    assert.equal(postedById.method, 'POST');
+
+    const wrong = [
+      () =>
+        // @ts-expect-error -- query is required because freshCursor reads after.
+        paged.GET({
+          ...said,
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      () =>
+        paged.GET({
+          ...said,
+          // @ts-expect-error -- query must declare after, even though it is optional.
+          query: z.strictObject({ limit: wholeNumber({ min: 1, max: 50 }) }),
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      () =>
+        paged.GET({
+          ...said,
+          // @ts-expect-error -- after must decode to an object with epoch: number.
+          query: z.strictObject({ after: z.string().optional() }),
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      () =>
+        // @ts-expect-error -- POST has no query, so it cannot sit behind freshCursor.
+        paged.POST({
+          ...said,
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      () =>
+        // @ts-expect-error -- params is required because forId reads id.
+        byId.DELETE({
+          ...said,
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+      () =>
+        byId.DELETE({
+          ...said,
+          // @ts-expect-error -- params.id must decode to number, not string.
+          params: z.object({ id: z.string() }),
+          handle: () => Promise.resolve(reply(204, null)),
+        }),
+    ];
+    assert.equal(wrong.length, 6);
   });
 });

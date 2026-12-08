@@ -3,6 +3,7 @@ import { canonicalUrl } from './canonical.js';
 import { reply } from './reply.js';
 import type {
   Answers,
+  AnyMiddleware,
   Body,
   Declaration,
   Endpoint,
@@ -49,33 +50,89 @@ type None = z.ZodObject<{ readonly [name: string]: never }, z.core.$strict>;
 export const methods = <Given extends object>(): Methods<Given, Given> =>
   behind([], {});
 
+/** The optional keys of an object type. */
+type OptionalKeys<T> = {
+  [K in keyof T]-?: object extends Pick<T, K> ? K : never;
+}[keyof T];
+
+/**
+ * Lets optional keys also hold `undefined`, matching what Zod's `.optional()` produces under
+ * `exactOptionalPropertyTypes` whether a middleware writes `cursor?: T` or `cursor?: T | undefined`.
+ */
+type Relaxed<T> = {
+  readonly [K in Exclude<keyof T, OptionalKeys<T>>]: T[K];
+} & {
+  readonly [K in OptionalKeys<T>]?: T[K] | undefined;
+};
+
+/**
+ * Requires `params` or `query` when a decoded middleware of this set reads fields of it, and checks that
+ * every field it reads (including optional ones) is declared on the schema with a compatible decoded type.
+ */
+type RequiredUrl<
+  Name extends 'params' | 'query',
+  Schema extends z.ZodObject & UrlSchema,
+  Needed extends object,
+> = [keyof Needed] extends [never]
+  ? { readonly [K in Name]?: Schema }
+  : {
+      readonly [K in Name]: Schema &
+        (z.output<Schema> extends Relaxed<Needed>
+          ? keyof Needed extends keyof z.output<Schema>
+            ? unknown
+            : never
+          : never);
+    };
+
+/** Refuses methods that have no query when a decoded middleware of this set reads fields of the query. */
+type WithoutQuery<NeedQuery extends object> = [keyof NeedQuery] extends [never]
+  ? unknown
+  : never;
+
 /**
  * The methods of a set, and `through`, which gives those of the set one middleware further in: said by name,
  * as each is made of the other.
  */
-type Methods<Base, Given extends object> = ReturnType<
-  typeof verbs<Base, Given>
-> & {
+type Methods<
+  Base,
+  Given extends object,
+  NeedParams extends object = object,
+  NeedQuery extends object = object,
+> = ReturnType<typeof verbs<Base, Given, NeedParams, NeedQuery>> & {
   /**
    * The same, for endpoints whose requests go through the middleware after those of this set: their handlers
-   * have what it adds and not what it removes, and they declare what it answers by itself.
+   * have what it adds and not what it removes, they declare what it answers by itself, and where it is
+   * `decoded: true` their schemas must declare the parameters it reads.
    */
   readonly through: <
     Adds extends object,
     Own extends Answers,
     Removes extends PropertyKey = never,
+    MoreParams extends object = object,
+    MoreQuery extends object = object,
+    Read extends boolean = boolean,
   >(
-    next: Middleware<Given, Adds, Own, Removes>,
-  ) => Methods<Base, With<Given, Adds, Removes>>;
+    next: Middleware<Given, Adds, Own, Removes, MoreParams, MoreQuery, Read>,
+  ) => Methods<
+    Base,
+    With<Given, Adds, Removes>,
+    NeedParams & MoreParams,
+    NeedQuery & MoreQuery
+  >;
 };
 
 /** The methods of endpoints behind these middlewares, which answer with `also` by themselves. */
-function behind<Base, Given extends object>(
-  through: readonly Middleware<never>[],
+function behind<
+  Base,
+  Given extends object,
+  NeedParams extends object = object,
+  NeedQuery extends object = object,
+>(
+  through: readonly AnyMiddleware[],
   also: Answers,
-): Methods<Base, Given> {
+): Methods<Base, Given, NeedParams, NeedQuery> {
   return {
-    ...verbs<Base, Given>(through, also),
+    ...verbs<Base, Given, NeedParams, NeedQuery>(through, also),
     through: (next) => {
       // One status has one schema: a middleware that is gone through twice has, and two that answer by one schema.
       for (const [status, schema] of Object.entries(next.answers))
@@ -89,10 +146,12 @@ function behind<Base, Given extends object>(
 }
 
 /** A function for each method, which declares an endpoint behind these middlewares. */
-function verbs<Base, Context extends object>(
-  through: readonly Middleware<never>[],
-  also: Answers,
-) {
+function verbs<
+  Base,
+  Context extends object,
+  NeedParams extends object = object,
+  NeedQuery extends object = object,
+>(through: readonly AnyMiddleware[], also: Answers) {
   const endpoint = <
     Verb extends Method,
     Given extends Context,
@@ -104,23 +163,26 @@ function verbs<Base, Context extends object>(
   >(
     method: Verb,
     schemas: {
+      readonly params: (z.ZodObject & UrlSchema) | undefined;
       readonly query: (z.ZodObject & UrlSchema) | undefined;
       readonly body: JsonSchema | Streamed | null;
     },
     {
       handle,
-      params,
       ...described
-    }: Declaration<
-      Given,
-      Params,
-      Statuses,
-      { readonly query: z.output<Query>; readonly body: Body<Taken> }
+    }: Omit<
+      Declaration<
+        Given,
+        Params,
+        Statuses,
+        { readonly query: z.output<Query>; readonly body: Body<Taken> }
+      >,
+      'params'
     >,
   ): Endpoint<Verb, Given, Params, Query, Taken, Statuses, never, From> => ({
     ...described,
     method,
-    params: params ?? z.object({}),
+    params: schemas.params ?? z.object({}),
     query: schemas.query ?? z.strictObject({}),
     body: schemas.body,
     also,
@@ -136,6 +198,7 @@ function verbs<Base, Context extends object>(
       Params extends z.ZodObject & UrlSchema = None,
       Query extends z.ZodObject & UrlSchema = None,
     >({
+      params,
       query,
       ...declared
     }: Declaration<
@@ -143,10 +206,9 @@ function verbs<Base, Context extends object>(
       Params,
       Statuses,
       { readonly query: z.output<Query> }
-    > & {
-      /** Left out where it has none. */
-      readonly query?: Query;
-    }): Endpoint<
+    > &
+      RequiredUrl<'params', Params, NeedParams> &
+      RequiredUrl<'query', Query, NeedQuery>): Endpoint<
       'GET',
       Context,
       Params,
@@ -158,7 +220,7 @@ function verbs<Base, Context extends object>(
     > => {
       const any = endpoint<'GET', Context, Params, Query, null, Statuses, Base>(
         'GET',
-        { query, body: null },
+        { params, query, body: null },
         declared,
       );
       return {
@@ -178,6 +240,7 @@ function verbs<Base, Context extends object>(
       Params extends z.ZodObject & UrlSchema = None,
       Taken extends JsonSchema | Streamed | null = null,
     >({
+      params,
       body,
       ...declared
     }: Declaration<
@@ -185,7 +248,8 @@ function verbs<Base, Context extends object>(
       Params,
       Statuses,
       { readonly body: Body<Taken> }
-    > & { readonly body?: Taken }): Endpoint<
+    > & { readonly body?: Taken } & RequiredUrl<'params', Params, NeedParams> &
+      WithoutQuery<NeedQuery>): Endpoint<
       'POST',
       Context,
       Params,
@@ -197,7 +261,7 @@ function verbs<Base, Context extends object>(
     > =>
       endpoint<'POST', Context, Params, None, Taken, Statuses, Base>(
         'POST',
-        { query: undefined, body: body ?? null },
+        { params, query: undefined, body: body ?? null },
         declared,
       ),
     /** Declares a PUT, which always has a body. */
@@ -206,6 +270,7 @@ function verbs<Base, Context extends object>(
       Taken extends JsonSchema | Streamed,
       Params extends z.ZodObject & UrlSchema = None,
     >({
+      params,
       body,
       ...declared
     }: Declaration<
@@ -215,10 +280,20 @@ function verbs<Base, Context extends object>(
       { readonly body: Body<Taken> }
     > & {
       readonly body: Taken;
-    }): Endpoint<'PUT', Context, Params, None, Taken, Statuses, never, Base> =>
+    } & RequiredUrl<'params', Params, NeedParams> &
+      WithoutQuery<NeedQuery>): Endpoint<
+      'PUT',
+      Context,
+      Params,
+      None,
+      Taken,
+      Statuses,
+      never,
+      Base
+    > =>
       endpoint<'PUT', Context, Params, None, Taken, Statuses, Base>(
         'PUT',
-        { query: undefined, body },
+        { params, query: undefined, body },
         declared,
       ),
     /** Declares a PATCH, which always has a body. */
@@ -227,6 +302,7 @@ function verbs<Base, Context extends object>(
       Taken extends JsonSchema | Streamed,
       Params extends z.ZodObject & UrlSchema = None,
     >({
+      params,
       body,
       ...declared
     }: Declaration<
@@ -236,7 +312,8 @@ function verbs<Base, Context extends object>(
       { readonly body: Body<Taken> }
     > & {
       readonly body: Taken;
-    }): Endpoint<
+    } & RequiredUrl<'params', Params, NeedParams> &
+      WithoutQuery<NeedQuery>): Endpoint<
       'PATCH',
       Context,
       Params,
@@ -248,19 +325,31 @@ function verbs<Base, Context extends object>(
     > =>
       endpoint<'PATCH', Context, Params, None, Taken, Statuses, Base>(
         'PATCH',
-        { query: undefined, body },
+        { params, query: undefined, body },
         declared,
       ),
     /** Declares a DELETE, which has no body. */
     DELETE: <
       Statuses extends Answers,
       Params extends z.ZodObject & UrlSchema = None,
-    >(
-      declared: Declaration<Context, Params, Statuses>,
-    ): Endpoint<'DELETE', Context, Params, None, null, Statuses, never, Base> =>
+    >({
+      params,
+      ...declared
+    }: Declaration<Context, Params, Statuses> &
+      RequiredUrl<'params', Params, NeedParams> &
+      WithoutQuery<NeedQuery>): Endpoint<
+      'DELETE',
+      Context,
+      Params,
+      None,
+      null,
+      Statuses,
+      never,
+      Base
+    > =>
       endpoint<'DELETE', Context, Params, None, null, Statuses, Base>(
         'DELETE',
-        { query: undefined, body: null },
+        { params, query: undefined, body: null },
         declared,
       ),
   };

@@ -10,8 +10,10 @@ import { events } from '../../../../src/lib/http/events.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
 import { streamed, streaming } from '../../../../src/lib/http/streamed.js';
 import { reply } from '../../../../src/lib/http/reply.js';
+import { cursorOf } from '../../../../src/lib/http/cursor.js';
 import type {
   Answers,
+  Decoded,
   Endpoint,
   JsonSchema,
   Method,
@@ -1000,6 +1002,151 @@ describe('a request to an endpoint behind middlewares', () => {
           },
         }),
       /Two middlewares say how a caller says who they are under the name who/,
+    );
+  });
+
+  test('reads params and query once before a decoded middleware, rejects invalid ones first, and reuses them for the handler', async () => {
+    const events: string[] = [];
+    let paramDecodes = 0;
+    let queryDecodes = 0;
+    const countedId = z.codec(z.string().regex(/^\d+$/), z.number(), {
+      decode: (text) => {
+        paramDecodes += 1;
+        return Number(text);
+      },
+      encode: String,
+    });
+    const cursorSchema = cursorOf(
+      z.object({ epoch: z.number(), item: z.string() }),
+    );
+    const countedCursor = z.codec(
+      z.string(),
+      z.object({ epoch: z.number(), item: z.string() }),
+      {
+        decode: (text, context) => {
+          queryDecodes += 1;
+          const parsed = cursorSchema.safeParse(text);
+          if (!parsed.success) {
+            for (const issue of parsed.error.issues)
+              context.issues.push({
+                code: 'custom',
+                message: issue.message,
+                input: text,
+              });
+            return z.NEVER;
+          }
+          return parsed.data;
+        },
+        encode: (value) => cursorSchema.encode(value),
+      },
+    );
+
+    const gate = middleware({
+      answers: { 401: z.object({ error: z.literal('denied') }) },
+      run: (_: object, { headers }, next: Next) => {
+        events.push('gate');
+        return headers.get('ok') === 'yes'
+          ? next()
+          : Promise.resolve(reply(401, { error: 'denied' as const }));
+      },
+    });
+    const freshEpoch = middleware({
+      decoded: true,
+      answers: { 410: z.object({ error: z.literal('stale') }) },
+      run: (
+        _: object,
+        {
+          params,
+          query,
+        }: Decoded<
+          { readonly id: number },
+          { readonly after?: { readonly epoch: number } }
+        >,
+        next: Next<{ readonly checkedId: number }>,
+      ) => {
+        events.push(`fresh:${params.id}:${query.after?.epoch ?? 'none'}`);
+        return query.after !== undefined && query.after.epoch < 2
+          ? Promise.resolve(reply(410, { error: 'stale' as const }))
+          : next({ checkedId: params.id });
+      },
+    });
+    const secondDecoded = middleware({
+      decoded: true,
+      answers: {},
+      run: (
+        _: object,
+        { params }: Decoded<{ readonly id: number }>,
+        next: Next,
+      ) => {
+        events.push(`second:${params.id}`);
+        return next();
+      },
+    });
+    const { GET: guarded } = methods<object>()
+      .through(gate)
+      .through(freshEpoch)
+      .through(secondDecoded);
+    const app = serving({
+      '/api/items/{id}': {
+        GET: guarded({
+          ...said,
+          params: z.object({ id: countedId }),
+          query: z.strictObject({ after: countedCursor.optional() }),
+          answers: { 200: z.string() },
+          handle: ({ checkedId }, { params, query }) => {
+            events.push(`handle:${params.id}:${query.after?.item ?? 'first'}`);
+            return Promise.resolve(
+              reply(200, `${checkedId}:${query.after?.item ?? 'first'}`),
+            );
+          },
+        }),
+      },
+    });
+
+    // Pre-validation middleware refuses before any schema runs.
+    const denied = await app.request('/api/items/bad?after=bad');
+    assert.deepEqual(
+      [denied.status, paramDecodes, queryDecodes, events],
+      [401, 0, 0, ['gate']],
+    );
+
+    // Invalid params/query are rejected with 400 before the decoded middleware runs.
+    events.length = 0;
+    const badParam = await app.request('/api/items/notanumber', {
+      headers: { ok: 'yes' },
+    });
+    assert.deepEqual([badParam.status, events], [400, ['gate']]);
+
+    events.length = 0;
+    const badQuery = await app.request('/api/items/5?after=!!!', {
+      headers: { ok: 'yes' },
+    });
+    assert.deepEqual([badQuery.status, events], [400, ['gate']]);
+
+    // Stale cursor is answered 410 by the decoded middleware; schemas decoded once.
+    events.length = 0;
+    paramDecodes = 0;
+    queryDecodes = 0;
+    const staleCursor = cursorSchema.encode({ epoch: 1, item: 'a' });
+    const stale = await app.request(`/api/items/5?after=${staleCursor}`, {
+      headers: { ok: 'yes' },
+    });
+    assert.deepEqual(
+      [stale.status, await stale.json(), paramDecodes, queryDecodes, events],
+      [410, { error: 'stale' }, 1, 1, ['gate', 'fresh:5:1']],
+    );
+
+    // Valid request passes through both decoded middlewares and handler with only one decode each.
+    events.length = 0;
+    paramDecodes = 0;
+    queryDecodes = 0;
+    const freshCursor = cursorSchema.encode({ epoch: 2, item: 'b' });
+    const ok = await app.request(`/api/items/5?after=${freshCursor}`, {
+      headers: { ok: 'yes' },
+    });
+    assert.deepEqual(
+      [ok.status, await ok.json(), paramDecodes, queryDecodes, events],
+      [200, '5:b', 1, 1, ['gate', 'fresh:5:2', 'second:5', 'handle:5:b']],
     );
   });
 });

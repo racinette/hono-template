@@ -162,6 +162,18 @@ export type Arrived = {
   readonly body: () => Promise<Uint8Array | null>;
 };
 
+/**
+ * A request whose path and query parameters have been read by its endpoint's schemas: what a middleware
+ * declared with `decoded: true` is given of it.
+ */
+export type Decoded<Params = object, Query = object> = Omit<
+  Arrived,
+  'params'
+> & {
+  readonly params: Params;
+  readonly query: Query;
+};
+
 /** An answer as it is sent: its body is written already, by the schema of its status. */
 export type Sent = {
   readonly status: number;
@@ -212,8 +224,13 @@ export type Middleware<
   Adds extends object = object,
   Own extends Answers = Answers,
   Removes extends PropertyKey = never,
+  NeedParams extends object = object,
+  NeedQuery extends object = object,
+  Read extends boolean = false,
 > = {
   readonly answers: Own;
+  /** Whether the server reads the path and query parameters by the endpoint's schemas before this runs. */
+  readonly decoded?: Read;
   /** What of the context nothing after it has: each name, with `true`. */
   readonly removes?: { readonly [Name in Removes]: true };
   /** How a caller says who they are to it, by the name the description has it under. */
@@ -222,9 +239,23 @@ export type Middleware<
   readonly headers?: { readonly [name: string]: string };
   readonly run: (
     context: Needs,
-    request: Arrived,
+    request: Read extends true ? Decoded<NeedParams, NeedQuery> : Arrived,
     next: Next<Adds>,
   ) => Promise<Reply<Own> | Sent>;
+};
+
+/** Any middleware, as an endpoint and the server hold it in a list. */
+export type AnyMiddleware = {
+  readonly answers: Answers;
+  readonly decoded?: boolean;
+  readonly removes?: { readonly [name: PropertyKey]: true };
+  readonly security?: { readonly [name: string]: Scheme };
+  readonly headers?: { readonly [name: string]: string };
+  readonly run: (
+    context: never,
+    request: never,
+    next: Next,
+  ) => Promise<Reply<Answers> | Sent>;
 };
 
 /** A context after a middleware: without what it removes, and with what it adds, under a name both have too. */
@@ -238,7 +269,7 @@ export type With<Given, Adds, Removes extends PropertyKey = never> = Omit<
  * The middlewares an endpoint's requests go through, in their order, from the context the server gives
  * (`Base`) to the one its handler is given.
  */
-export type Through<Base> = readonly Middleware<never>[] & {
+export type Through<Base> = readonly AnyMiddleware[] & {
   /** Nothing is ever here: it says what the first of them is given. */
   readonly base?: (given: Base) => void;
 };

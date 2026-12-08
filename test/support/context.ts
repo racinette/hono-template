@@ -6,7 +6,7 @@
  */
 import { pino } from 'pino';
 import type { Database } from '../../src/database/types.js';
-import type { Arrived } from '../../src/lib/http/types.js';
+import type { Arrived, Decoded } from '../../src/lib/http/types.js';
 import type { Context, Dependencies } from '../../src/types.js';
 import { emptyDatabase } from './pglite.js';
 
@@ -135,3 +135,21 @@ export const arrived = (
     readonly headers?: Readonly<Record<string, string>>;
   } = {},
 ): Arrived => ({ ...there, ...parts, headers: new Headers(parts.headers) });
+
+/**
+ * A request as a `decoded: true` middleware is given it, with its path and query parameters read already:
+ * the parts the test says, and of the others none.
+ */
+export function decoded<
+  const Params extends object = object,
+  const Query extends object = object,
+>(
+  parts: Partial<Omit<Arrived, 'headers' | 'params'>> & {
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly params?: Params;
+    readonly query?: Query;
+  } = {},
+): Decoded<Params, Query> {
+  const { params = {} as Params, query = {} as Query, ...rest } = parts;
+  return { ...arrived(rest), params, query };
+}

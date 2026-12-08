@@ -24,6 +24,7 @@ import type {
   AnyEndpoint,
   Arrived,
   Asked,
+  Decoded,
   Method,
   OwnAnswer,
   Reply,
@@ -200,14 +201,37 @@ export function server<Given extends object>(options: {
         gone.abort();
       };
       request.signal.addEventListener('abort', stop, { once: true });
+      type ParsedUrl =
+        | {
+            readonly ok: true;
+            readonly params: unknown;
+            readonly query: unknown;
+          }
+        | { readonly ok: false; readonly sent: Sent };
+      let parsedUrl: Promise<ParsedUrl> | undefined;
+      /** Reads the path and query parameters by the endpoint's schemas once, reused by middlewares and the handler. */
+      const readUrl = (): Promise<ParsedUrl> => {
+        parsedUrl ??= (async (): Promise<ParsedUrl> => {
+          const params = await z.safeParseAsync(endpoint.params, c.req.param());
+          if (params.error)
+            return {
+              ok: false,
+              sent: sentOf(unreadable.answers, unreadable.read(params.error)),
+            };
+          const query = await z.safeParseAsync(endpoint.query, queryOf(url));
+          if (query.error)
+            return {
+              ok: false,
+              sent: sentOf(unreadable.answers, unreadable.read(query.error)),
+            };
+          return { ok: true, params: params.data, query: query.data };
+        })();
+        return parsedUrl;
+      };
       /** The endpoint itself, behind its middlewares: the request read, the handler's answer written. */
       const handled = async (context: object): Promise<Sent> => {
-        const params = await z.safeParseAsync(endpoint.params, c.req.param());
-        if (params.error)
-          return sentOf(unreadable.answers, unreadable.read(params.error));
-        const query = await z.safeParseAsync(endpoint.query, queryOf(url));
-        if (query.error)
-          return sentOf(unreadable.answers, unreadable.read(query.error));
+        const read = await readUrl();
+        if (!read.ok) return read.sent;
         let body: unknown = null;
         if (isStreamed(endpoint.body)) {
           // Bytes as they come, which no schema reads: the handler has them, and no more than it may.
@@ -223,14 +247,14 @@ export function server<Given extends object>(options: {
             url,
             headers,
             path,
-            params: params.data,
+            params: read.params,
             body: { type, stream },
             signal: gone.signal,
           };
           try {
             const answer = await endpoint.handle(
               context as never,
-              { ...asked, query: query.data } as Asked<never, never, never>,
+              { ...asked, query: read.query } as Asked<never, never, never>,
             );
             return exceeded()
               ? large
@@ -260,8 +284,8 @@ export function server<Given extends object>(options: {
           url,
           headers,
           path,
-          params: params.data,
-          query: query.data,
+          params: read.params,
+          query: read.query,
           body,
           signal: gone.signal,
         };
@@ -289,13 +313,25 @@ export function server<Given extends object>(options: {
       // Each middleware around what comes after it, the endpoint innermost.
       const run = through.reduceRight<(context: object) => Promise<Sent>>(
         (next, each) => async (context) => {
+          let givenRequest: Arrived | Decoded<unknown, unknown> = arrived;
+          if (each.decoded) {
+            const read = await readUrl();
+            if (!read.ok) return read.sent;
+            givenRequest = {
+              ...arrived,
+              params: read.params,
+              query: read.query,
+            };
+          }
           const kept = Object.fromEntries(
             Object.entries(context).filter(
               ([name]) => !(name in (each.removes ?? {})),
             ),
           );
-          const answer = await each.run(context as never, arrived, (adds) =>
-            next({ ...kept, ...adds }),
+          const answer = await each.run(
+            context as never,
+            givenRequest as never,
+            (adds) => next({ ...kept, ...adds }),
           );
           return 'text' in answer ? answer : sentOf(each.answers, answer);
         },
