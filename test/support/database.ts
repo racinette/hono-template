@@ -8,7 +8,7 @@ import { logger } from '../../src/lib/programs/log.js';
 import { connect } from '../../src/lib/database/connect.js';
 import source from '../../database.config.js';
 import { schemaOf } from '../../scripts/schema.js';
-import type { DB } from '../../src/database/types.gen.js';
+import type { DB } from '../../src/database/types.js';
 import type { Database } from '../../src/database/types.js';
 
 /** A connection to the server as a user that may make databases, as that of compose.yaml is. */

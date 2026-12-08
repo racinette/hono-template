@@ -81,6 +81,25 @@ describe('the schema as database.config.ts has it', () => {
     assert.equal(await schemaOf(none, 'pglite', root), '');
   });
 
+  test('reads migrations from a sibling folder or an absolute glob without needing tables', () => {
+    const project = path.join(root, 'nested');
+    mkdirSync(project, { recursive: true });
+    const sibling: Source = {
+      migrations: ['../own/*.sql', '!../**/*.down.sql'],
+    };
+    assert.deepEqual(
+      filesOf(sibling, project).map((file) => path.relative(root, file)),
+      ['own/0001_a.sql', 'own/0002_b.sql'],
+    );
+    const absolute: Source = {
+      migrations: [path.join(root, 'other', '*.sql')],
+    };
+    assert.deepEqual(
+      filesOf(absolute, project).map((file) => path.relative(root, file)),
+      ['other/0003_c.sql'],
+    );
+  });
+
   test('has each statement run as it is written, left out, or others run in its place, as the engine needs', async () => {
     written({
       'tool/0001.sql': `

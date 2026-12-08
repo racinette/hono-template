@@ -9,17 +9,23 @@ import source from '../database.config.js';
 import { testDatabase } from '../test/support/database.js';
 import { migratedDatabase } from '../test/support/inProcess.js';
 import { engineOf } from './schema.js';
+import type { Source } from './schema.js';
 import { typesOf } from './database-types.js';
 import { generated } from './generated.js';
 
+const config: Source = source;
 // On the engine the unit tests run on: PostgreSQL in this process, or a database of its own on the server.
 const onServer =
-  engineOf(source) === 'postgres' ? await testDatabase() : undefined;
+  engineOf(config) === 'postgres' ? await testDatabase() : undefined;
 const database = onServer
   ? { db: onServer.db, close: onServer.drop }
   : await migratedDatabase();
 try {
-  const code = await typesOf(database.db, source.tables);
+  if (config.tables === undefined)
+    throw new Error(
+      'database.config.ts does not set `tables`, which `npm run db:types` needs to know which tables to write types for.',
+    );
+  const code = await typesOf(database.db, config.tables);
   await generated('src/database/types.gen.ts', 'db:types', code);
 } finally {
   await database.close();

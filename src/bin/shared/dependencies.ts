@@ -1,5 +1,5 @@
 import type { Logger } from 'pino';
-import type { DB } from '#src/database/types.gen.js';
+import type { DB } from '#src/database/types.js';
 import { cache } from '#src/clients/cache/client.js';
 import { posters } from '#src/clients/posters/client.js';
 import { reviews } from '#src/clients/reviews/client.js';

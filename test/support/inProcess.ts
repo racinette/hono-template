@@ -10,7 +10,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { CompiledQuery, Kysely, PGliteDialect } from 'kysely';
 import type { Dialect, DialectAdapter, Driver } from 'kysely';
-import type { DB } from '../../src/database/types.gen.js';
+import type { DB } from '../../src/database/types.js';
 import type { Database } from '../../src/database/types.js';
 import source from '../../database.config.js';
 import { schemaOf } from '../../scripts/schema.js';

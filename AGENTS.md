@@ -194,12 +194,13 @@ checks nothing of an image it cannot read.
 
 ## `database.config.ts` — where the schema comes from, and what of it the API has types for
 
-The migrations by their files, as globs, which may be another project's: what the tests give an empty
-PostgreSQL, all of it, and what `npm run db:types` reads. `tables` names the tables the API has types for,
-and so may name in a query; `up` and `statement` say what of a file, and of its statements, is run, for
-migrations of another tool's making. `engine: 'postgres'` has the unit tests and the types on the server of
-`compose.yaml`, for a schema PostgreSQL in their own process cannot run: `npm run check` then needs it
-started. `scripts/schema.ts` reads it.
+The migrations by their files, as globs, which may be another project's or package's: what the tests and
+`npm run db:reset` give an empty PostgreSQL, all of it, and what `npm run db:types` reads where the
+project generates its own types. `tables` names the tables `npm run db:types` writes types for (omitted
+where another package exports `DB`); `up` and `statement` say what of a file, and of its statements, is
+run, for migrations of another tool's making. `engine: 'postgres'` has the unit tests and the types on the
+server of `compose.yaml`, for a schema PostgreSQL in their own process cannot run: `npm run check` then
+needs it started. `scripts/schema.ts` reads it.
 
 ## `eslint.config.js` — ESLint's rules: types and the language
 
@@ -343,8 +344,10 @@ Concrete instances, each bound by this contract and by its own section:
 #### `init.ts` — makes a project of the template, once
 
 `npm run init -- --name my-project` takes the example out, gives the project its name, and takes itself
-out. What is the example's is listed there and nowhere else, so a change to the example changes the list.
-`test/init/` runs it.
+out. By default it also removes the example's goose migration rules and local `db:types` generator so a
+project can take migrations and types from another package; pass `--keep-migrations` to keep the local
+goose and `db:types` setup. What is the example's is listed there and nowhere else, so a change to the
+example changes the list. `test/init/` runs it.
 
 #### `lint.ts` — what breaks a rule, or changes what is locked or frozen
 

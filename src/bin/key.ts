@@ -4,7 +4,7 @@
  * says how many: each still lets its caller on for as long as the cache keeps whose it is.
  */
 import { randomBytes } from 'node:crypto';
-import type { DB } from '#src/database/types.gen.js';
+import type { DB } from '#src/database/types.js';
 import { keyEnvSchema } from '#src/envs/key.js';
 import { connect } from '#src/lib/database/connect.js';
 import { logger } from '#src/lib/programs/log.js';

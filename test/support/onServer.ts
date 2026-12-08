@@ -9,7 +9,7 @@
 import { randomBytes } from 'node:crypto';
 import source from '../../database.config.js';
 import { schemaOf } from '../../scripts/schema.js';
-import type { DB } from '../../src/database/types.gen.js';
+import type { DB } from '../../src/database/types.js';
 import type { Database } from '../../src/database/types.js';
 import { connect } from '../../src/lib/database/connect.js';
 import { logger } from '../../src/lib/programs/log.js';

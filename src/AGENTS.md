@@ -34,7 +34,7 @@ the API is given what it stands on, and each handler its context.
     │  ├─ domains.ts             what makes a value of each of the database's
     │  │                         domains (optional)
     │  │
-    │  ├─ types.gen.ts           the tables, generated
+    │  ├─ types.gen.ts           the tables, generated (optional)
     │  │
     │  └─ types.ts               the connection's types, and a type for each
     │                            domain of the database
@@ -241,7 +241,8 @@ column would. It is there once there is a domain.
 
 Written by `npm run db:types` from the migrations, after one is added: they are run on a PostgreSQL in the
 script's own process, that of the unit tests, so it needs no service, and `npm run check` says where the
-file is not what the migrations make.
+file is not what the migrations make. Omitted where another package owns the schema and exports `DB`, which
+`src/database/types.ts` imports directly.
 
 ### `types.ts` — the connection's types, and a type for each domain of the database
 

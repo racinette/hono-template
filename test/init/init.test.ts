@@ -86,6 +86,13 @@ describe('npm run init', () => {
     ) as { name: string; scripts: Record<string, string> };
     assert.equal(name, 'my-project');
     assert.equal(scripts.init, undefined);
+    assert.equal(scripts['db:types'], undefined);
+    assert.equal(existsSync(path.join(root, 'migrations')), false);
+    assert.equal(existsSync(path.join(root, 'espalier/migrations')), false);
+    assert.equal(
+      existsSync(path.join(root, 'src/database/types.gen.ts')),
+      false,
+    );
     for (const left of [
       'hono-template',
       'film',
@@ -112,6 +119,22 @@ describe('npm run init', () => {
     commit(copy);
     for (const script of (scripts.verify ?? '').split(' && '))
       if (script !== 'npm run db:up') passes(...script.split(' '));
+  });
+
+  test('with --keep-migrations, keeps the goose migration rules and local db:types setup', (t) => {
+    const copy = copied(t);
+    const { root, passes } = copy;
+    passes(...INIT, 'my-project', '--keep-migrations');
+    const { scripts } = JSON.parse(
+      readFileSync(path.join(root, 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> };
+    assert.equal(scripts['db:types'], 'tsx scripts/db-types.ts');
+    assert.ok(existsSync(path.join(root, 'migrations/.gitkeep')));
+    assert.ok(existsSync(path.join(root, 'espalier/migrations')));
+    assert.ok(existsSync(path.join(root, 'src/database/types.gen.ts')));
+    passes('npm', 'run', 'check');
+    commit(copy);
+    passes('npm', 'run', 'check');
   });
 
   test('locks the rules, which an endpoint and a client do without, and a person unlocks for one commit', (t) => {

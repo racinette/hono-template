@@ -6,6 +6,7 @@
 import type * as lib from '#src/lib/database/types.js';
 import type { DB } from './types.gen.js';
 
+export type { DB };
 export type { Held, Opening, Pool } from '#src/lib/database/types.js';
 
 /** A connection as a program has it, with all it can do. */

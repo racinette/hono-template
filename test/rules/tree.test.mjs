@@ -47,9 +47,13 @@ const SHARED = ['functions', 'queries', 'schemas'].map(
 const SQL = 'src/shared/sql/rulesExample.ts';
 const CLIENT = 'src/clients/rules-example';
 const numbered = (number) => String(number).padStart(5, '0');
-const migrations = (await readdir(path.join(here, 'migrations'))).filter(
-  (name) => name.endsWith('.sql'),
-);
+const HAS_MIGRATIONS = existsSync(path.join(here, 'espalier/migrations'));
+const migrations =
+  HAS_MIGRATIONS && existsSync(path.join(here, 'migrations'))
+    ? (await readdir(path.join(here, 'migrations'))).filter((name) =>
+        name.endsWith('.sql'),
+      )
+    : [];
 const MIGRATION = `migrations/${numbered(migrations.length + 1)}_rules_example.sql`;
 
 const declaration = (endpoint) =>
@@ -95,10 +99,11 @@ before(async () => {
   run('node_modules/.bin/espalier', 'create', `${CLIENT}/`);
   for (const shared of [...SHARED, SQL])
     await write(shared, 'export const rulesExample = 1;\n');
-  await write(
-    MIGRATION,
-    '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
-  );
+  if (HAS_MIGRATIONS)
+    await write(
+      MIGRATION,
+      '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
+    );
   // Nothing of the repository this is run in, as a hook of its would pass on.
   for (const name of Object.keys(process.env))
     if (name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name);
@@ -289,16 +294,20 @@ const BROKEN = [
   ['import-path', 'src/lib/http/server.ts', importing('../http/page.js')],
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
-  [
-    'migration-number',
-    'migrations/99999_late.sql',
-    () => '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
-  ],
-  [
-    'migration-ways',
-    MIGRATION,
-    putting('SELECT 1;\n', '-- +goose Down\nSELECT 1;\n'),
-  ],
+  ...(HAS_MIGRATIONS
+    ? [
+        [
+          'migration-number',
+          'migrations/99999_late.sql',
+          () => '-- +goose Up\nSELECT 1;\n\n-- +goose Down\nSELECT 1;\n',
+        ],
+        [
+          'migration-ways',
+          MIGRATION,
+          putting('SELECT 1;\n', '-- +goose Down\nSELECT 1;\n'),
+        ],
+      ]
+    : []),
   ['image-base', 'docker/Dockerfile', putting(':24-alpine', ':24.23.0-alpine')],
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
@@ -310,7 +319,9 @@ const BROKEN = [
     'compose.yaml',
     putting('postgres:18.6-alpine', 'postgres:18.7-alpine'),
   ],
-  ['frozen_file_changed', MIGRATION, adding('SELECT 1;')],
+  ...(HAS_MIGRATIONS
+    ? [['frozen_file_changed', MIGRATION, adding('SELECT 1;')]]
+    : []),
   // The tests.
   ['untested-schema', `${LIST}/schema.ts`, same],
   ['untested-endpoint', `${EXAMPLE}/PUT/route.ts`, same],

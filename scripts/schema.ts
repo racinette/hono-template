@@ -40,8 +40,11 @@ export type Source = {
     statement: Statement,
     engine: Engine,
   ) => readonly Ast[] | undefined;
-  /** The tables the API has types for, `schema.table`, with `*` for any: what it may name in a query. */
-  readonly tables: readonly string[];
+  /**
+   * The tables the API generates types for with `npm run db:types`, `schema.table`, with `*` for any.
+   * Omitted where another package owns the schema and exports `DB`.
+   */
+  readonly tables?: readonly string[];
   /**
    * What the unit tests and `npm run db:types` run the schema on: PostgreSQL in their own process, which is so
    * where this is left out and needs no service, or the server of compose.yaml, for a schema that the first

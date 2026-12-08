@@ -1,8 +1,8 @@
 /** The files around src/: the migrations' numbers, the commands, and the settings. */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import * as migration from '../../espalier/migrations/[number=00000]_[subject@snake].sql.mjs';
 import * as example from '../../espalier/envs/[program@kebab].env.example.mjs';
 import * as config from '../../espalier/configs/[environment@kebab].json.mjs';
 import * as commands from '../../espalier/package.json.mjs';
@@ -19,25 +19,30 @@ import * as tested from '../../espalier/[...path]/tested.mjs';
 import * as together from '../../espalier/test/integration/[subject@kebab].test.ts.mjs';
 import { saidOf, saidOfAll, saidOfGroup, says } from './rules.mjs';
 
-test('the migrations are numbered from 00001, with none left out and none twice', async () => {
-  const numbered = (...numbers) =>
-    saidOfGroup(
-      migration,
-      'order',
-      numbers.map((number, place) => ({
-        path: `migrations/${number}_step_${place}.sql`,
-        captures: { number },
-      })),
+const MIGRATION_RULE =
+  'espalier/migrations/[number=00000]_[subject@snake].sql.mjs';
+if (existsSync(MIGRATION_RULE)) {
+  const migration = await import(`../../${MIGRATION_RULE}`);
+  test('the migrations are numbered from 00001, with none left out and none twice', async () => {
+    const numbered = (...numbers) =>
+      saidOfGroup(
+        migration,
+        'order',
+        numbers.map((number, place) => ({
+          path: `migrations/${number}_step_${place}.sql`,
+          captures: { number },
+        })),
+      );
+    assert.deepEqual(await numbered('00001', '00002', '00003'), []);
+    says(
+      await numbered('00001', '00003'),
+      /00003_step_1\.sql: This is the migration after 1 others: its number is 00002\.$/,
     );
-  assert.deepEqual(await numbered('00001', '00002', '00003'), []);
-  says(
-    await numbered('00001', '00003'),
-    /00003_step_1\.sql: This is the migration after 1 others: its number is 00002\.$/,
-  );
-  says(await numbered('00001', '00001'), /its number is 00002\.$/);
-  says(await numbered('00002'), /its number is 00001\.$/);
-  assert.equal(migration.frozen, true);
-});
+    says(await numbered('00001', '00001'), /its number is 00002\.$/);
+    says(await numbered('00002'), /its number is 00001\.$/);
+    assert.equal(migration.frozen, true);
+  });
+}
 
 /** The scripts that generate, each as it writes. */
 const SCRIPTS = Object.fromEntries(
@@ -49,6 +54,7 @@ const SCRIPTS = Object.fromEntries(
 
 test('verify runs every check and test, what needs no database through check, and every version is exact', async () => {
   const own = await readFile('package.json', 'utf8');
+  const parsed = JSON.parse(own);
   const said = (change) => {
     const changed = JSON.parse(own);
     change(changed);
@@ -66,7 +72,7 @@ test('verify runs every check and test, what needs no database through check, an
     'typecheck',
     'routes:check',
     'openapi:check',
-    'db:types:check',
+    ...('db:types:check' in parsed.scripts ? ['db:types:check'] : []),
     'guidance:check',
     'fmt:check',
     'test',
