@@ -126,6 +126,34 @@ test('verify runs every check and test, what needs no database through check, an
     }),
     /^lint is tsx scripts\/lint\.ts, which finds/,
   );
+  // Conditional #src/* imports (e.g. a monorepo source condition) are allowed when default targets dist/.
+  assert.deepEqual(
+    await said((pkg) => {
+      pkg.imports = {
+        '#src/*': { source: './src/*', default: './dist/*' },
+      };
+    }),
+    [],
+  );
+  assert.deepEqual(
+    await said((pkg) => {
+      pkg.imports = {
+        '#src/*.js': { source: './src/*.ts', default: './dist/*.js' },
+      };
+    }),
+    [],
+  );
+  for (const imports of [
+    { '#src/*': './src/*' },
+    { '#src/*': { source: './src/*' } },
+    undefined,
+  ])
+    says(
+      await said((pkg) => {
+        pkg.imports = imports;
+      }),
+      /^What is built imports by #src\/ what is built/,
+    );
 });
 
 test('the database is the PostgreSQL the unit tests run on, by the version of PGlite', async () => {
@@ -378,6 +406,17 @@ test('what is built is src/, by the settings the types are checked by', async ()
   const said = (settings) =>
     saidOf(build, 'tsconfig.build.json', JSON.stringify(settings));
   assert.deepEqual(await said(own), []);
+  assert.deepEqual(
+    await said({
+      ...own,
+      compilerOptions: {
+        ...own.compilerOptions,
+        declaration: true,
+        declarationMap: true,
+      },
+    }),
+    [],
+  );
   says(
     await said({ ...own, extends: undefined }),
     /^It extends \.\/tsconfig\.json/,

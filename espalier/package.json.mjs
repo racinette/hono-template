@@ -70,11 +70,20 @@ export async function lint({ read, emit }) {
       message:
         'build is tsc -p tsconfig.build.json, which writes dist/, what the image runs.',
     });
-  if (imports?.['#src/*'] !== './dist/*')
+  const isBuiltTarget = (target, built) =>
+    target === built ||
+    (typeof target === 'object' &&
+      target !== null &&
+      !Array.isArray(target) &&
+      target.default === built);
+  if (
+    !isBuiltTarget(imports?.['#src/*'], './dist/*') &&
+    !isBuiltTarget(imports?.['#src/*.js'], './dist/*.js')
+  )
     emit({
       code: 'built-imports',
       message:
-        'What is built imports by #src/ what is built: "imports": { "#src/*": "./dist/*" }. tsconfig.json says the same of src/, for what runs that.',
+        'What is built imports by #src/ what is built: "imports": { "#src/*": "./dist/*" } (or conditional with "default": "./dist/*"). tsconfig.json says the same of src/, for what runs that.',
     });
   const versions = Object.entries({ ...dependencies, ...devDependencies });
   for (const [name, version] of versions)

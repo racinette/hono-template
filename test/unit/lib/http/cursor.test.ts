@@ -13,12 +13,19 @@ describe('a cursor', () => {
     const position = { at: new Date(1_790_000_000_123), name: 'ž & ?' };
     const text = z.encode(cursorSchema, position);
     assert.equal(encodeURIComponent(text), text);
+    assert.equal(
+      text,
+      textOf(
+        JSON.stringify({ at: position.at.toISOString(), name: position.name }),
+      ),
+    );
     assert.deepEqual(z.decode(cursorSchema, text), position);
   });
 
   test('does not read where it is no text of a cursor, or its values are not the list’s', () => {
     for (const text of [
       '',
+      'a',
       'a b',
       'abc',
       textOf('null'),

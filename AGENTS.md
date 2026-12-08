@@ -227,7 +227,8 @@ checked here is what runs elsewhere; the generated `AGENTS.md` files depend on t
 
 ## `tsconfig.build.json` — what `npm run build` makes of src/
 
-`npm run build` writes `dist/`, the JavaScript of `src/` file for file, which is what the image runs.
+`npm run build` writes `dist/`, the JavaScript of `src/` file for file, which is what the image runs,
+and its declarations (`.d.ts`) too where another package imports from `dist/`.
 It is `tsconfig.json` with nothing changed but that: every other setting is said there, once, so what is
 built is what was checked. Development and the tests run `src/` itself, by `tsx`.
 
