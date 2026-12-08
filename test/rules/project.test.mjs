@@ -287,9 +287,9 @@ test('the image is of one Node, runs what is built as another user than root, an
       'FROM node:24.22.0-alpine AS build',
       /^What builds it is what runs it/,
     ],
-    ['RUN npm run build', '', /^It runs what is built/],
+    [/^RUN .*npm run build.*$/m, '', /^It runs what is built/],
     [
-      'COPY --from=build /api/dist ./dist',
+      /^COPY --from=\w+ \S*dist \S*dist$/m,
       'COPY src ./dist',
       /^It runs what is built/,
     ],
@@ -322,6 +322,30 @@ test('the image is of one Node, runs what is built as another user than root, an
   says(
     await said(own, { '.nvmrc': '24.22.0\n' }),
     /^It is Node 24\.23\.0, and \.nvmrc says 24\.22\.0: what is verified is what runs/,
+  );
+  // In a monorepo workspace, .nvmrc may live at the repo root and build/copy commands target the workspace.
+  const workspaceDockerfile = `FROM node:24.23.0-alpine AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+RUN npm ci --workspace @acme/api --ignore-scripts
+RUN npm run build --workspace @acme/api
+FROM node:24.23.0-alpine
+WORKDIR /repo
+COPY package.json package-lock.json ./
+RUN npm ci --workspace @acme/api --omit=dev --ignore-scripts
+COPY --from=build /repo/services/api/dist ./services/api/dist
+WORKDIR /repo/services/api
+USER node
+EXPOSE 8797
+ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]
+CMD ["dist/bin/serve.js"]
+`;
+  assert.deepEqual(
+    await saidOf(image, 'docker/Dockerfile', workspaceDockerfile, {
+      'configs/production.json': JSON.stringify({ http: { port: 8797 } }),
+      'package.json': JSON.stringify({ engines: { node: '>=24.11.1' } }),
+    }),
+    [],
   );
   for (const engines of ['>=26.0.0', '>=24.24.0', '>=24'])
     says(
@@ -377,34 +401,39 @@ test('Node is one exact version, which the workflow runs on, and the hook checks
   assert.deepEqual(await saidOf(node, '.nvmrc', '24.23.0\n'), []);
   for (const other of ['24\n', 'lts/*\n', 'v24.23.0\n', ''])
     says(await saidOf(node, '.nvmrc', other), /^It says Node's exact version/);
-  const own = await readFile('.github/workflows/verify.yml', 'utf8');
-  const said = (text) => saidOf(workflow, '.github/workflows/verify.yml', text);
-  assert.deepEqual(await said(own), []);
-  says(
-    await said(own.replace('- run: npm run verify', '- run: npm test')),
-    /^A job runs all of it/,
-  );
-  says(
-    await said(
-      own.replace('node-version-file: .nvmrc', 'node-version: 24.23.0'),
-    ),
-    /^The job verify runs on the Node of \.nvmrc/,
-  );
-  says(
-    await said(own.replace(/- run: npm ci.*\n(?=.*npm run lint)/, '')),
-    /^The job locks installs the packages as package-lock\.json has them/,
-  );
-  const hook = await readFile('.githooks/pre-commit', 'utf8');
-  const hooked = (text) => saidOf(commit, '.githooks/pre-commit', text);
-  assert.deepEqual(await hooked(hook), []);
-  says(
-    await hooked(hook.replace('npm run check 2>&1', 'true')),
-    /^It runs `npm run check`/,
-  );
-  says(
-    await hooked('#!/bin/sh\n# npm run check\n'),
-    /^It runs `npm run check`/,
-  );
+  if (existsSync('.github/workflows/verify.yml')) {
+    const own = await readFile('.github/workflows/verify.yml', 'utf8');
+    const said = (text) =>
+      saidOf(workflow, '.github/workflows/verify.yml', text);
+    assert.deepEqual(await said(own), []);
+    says(
+      await said(own.replace('- run: npm run verify', '- run: npm test')),
+      /^A job runs all of it/,
+    );
+    says(
+      await said(
+        own.replace('node-version-file: .nvmrc', 'node-version: 24.23.0'),
+      ),
+      /^The job verify runs on the Node of \.nvmrc/,
+    );
+    says(
+      await said(own.replace(/- run: npm ci.*\n(?=.*npm run lint)/, '')),
+      /^The job locks installs the packages as package-lock\.json has them/,
+    );
+  }
+  if (existsSync('.githooks/pre-commit')) {
+    const hook = await readFile('.githooks/pre-commit', 'utf8');
+    const hooked = (text) => saidOf(commit, '.githooks/pre-commit', text);
+    assert.deepEqual(await hooked(hook), []);
+    says(
+      await hooked(hook.replace('npm run check 2>&1', 'true')),
+      /^It runs `npm run check`/,
+    );
+    says(
+      await hooked('#!/bin/sh\n# npm run check\n'),
+      /^It runs `npm run check`/,
+    );
+  }
 });
 
 test('what is built is src/, by the settings the types are checked by', async () => {
@@ -440,19 +469,22 @@ test('what is built is src/, by the settings the types are checked by', async ()
   );
 });
 
-test('newer versions are proposed, but for the PGlite that changes with the database', async () => {
-  const own = await readFile('.github/dependabot.yml', 'utf8');
-  const said = (text) => saidOf(updates, '.github/dependabot.yml', text);
-  assert.deepEqual(await said(own), []);
-  says(
-    await said(own.replace('package-ecosystem: npm', 'package-ecosystem: pip')),
-    /^It proposes newer versions of what npm has/,
-  );
-  says(
-    await said(own.replace(/^\s+- dependency-name: .*\n/m, '')),
-    /^It leaves @electric-sql\/pglite alone/,
-  );
-});
+if (existsSync('.github/dependabot.yml'))
+  test('newer versions are proposed, but for the PGlite that changes with the database', async () => {
+    const own = await readFile('.github/dependabot.yml', 'utf8');
+    const said = (text) => saidOf(updates, '.github/dependabot.yml', text);
+    assert.deepEqual(await said(own), []);
+    says(
+      await said(
+        own.replace('package-ecosystem: npm', 'package-ecosystem: pip'),
+      ),
+      /^It proposes newer versions of what npm has/,
+    );
+    says(
+      await said(own.replace(/^\s+- dependency-name: .*\n/m, '')),
+      /^It leaves @electric-sql\/pglite alone/,
+    );
+  });
 
 test('an integration test asks a database of its own, by what the API connects by', async () => {
   const said = (text) =>

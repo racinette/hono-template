@@ -33,17 +33,17 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     ├─ .githooks/                           what git runs
     │  │
     │  └─ pre-commit                        refuses a commit that does not pass
-    │                                       `npm run check`
+    │                                       `npm run check` (optional)
     │
     ├─ .github/                             what GitHub runs
     │  │
     │  ├─ workflows/
     │  │  │
     │  │  └─ verify.yml                     `npm run verify`, on every push and
-    │  │                                    pull request
+    │  │                                    pull request (optional)
     │  │
     │  └─ dependabot.yml                    what proposes newer versions of the
-    │                                       packages
+    │                                       packages (optional)
     │
     ├─ analysis/                            what the rules of the espalier share
     │  │
@@ -133,12 +133,16 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │                                       its path
     │
     ├─ .nvmrc                               the Node everything runs on
+    │                                       (optional)
     │
     ├─ .prettierignore                      what Prettier leaves as it is
+    │                                       (optional)
     │
     ├─ LICENSE                              what anyone may do with this
+    │                                       (optional)
     │
     ├─ README.md                            what this is, and how it is started
+    │                                       (optional)
     │
     ├─ compose.yaml                         the database for development and
     │                                       tests
@@ -153,6 +157,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     │                                       generated
     │
     ├─ package-lock.json                    the exact version of every package
+    │                                       (optional)
     │
     ├─ package.json                         the commands and the dependencies
     │
@@ -161,6 +166,7 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
     └─ tsconfig.json                        TypeScript's settings
 
 - ❄️ where a freeze begins: the files it follows are frozen, and so is everything under it; an existing file keeps its content and is never removed, so add a new one instead where the contract admits it (`espalier help locks`).
+- A named file or directory must exist unless it is tagged `(optional)`.
 - 🔁 a contract that repeats at any depth. Every directory beneath it that the layout does not name is one more level of it. A level that holds any of the contract's files is an instance; one that holds none is only a path to deeper levels. Written with `(0..)`, the directory that holds it is a level too, so the contract's files may stand there.
 - A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
@@ -291,8 +297,8 @@ what `src/envs/` says of each program. With `OTEL_EXPORTER_OTLP_ENDPOINT` it tra
 collector that names. The port it exposes is that of `configs/production.json`.
 `test/integration/image.test.ts` builds it and asks what it serves.
 
-Its Node, in both stages, is the one `.nvmrc` says, which the workflow verifies on and a developer runs,
-and one `engines` of `package.json` allows: they change together.
+Its Node, in both stages, is the one `.nvmrc` says where present, which the workflow verifies on and a
+developer runs, and one `engines` of `package.json` allows: they change together.
 
 ### `Dockerfile.dockerignore` — what is sent to the build of the image
 
@@ -343,17 +349,20 @@ Concrete instances, each bound by this contract and by its own section:
 
 #### `init.ts` — makes a project of the template, once
 
-`npm run init -- --name my-project` takes the example out, gives the project its name, and takes itself
-out. By default it also removes the example's goose migration rules and local `db:types` generator so a
-project can take migrations and types from another package; pass `--keep-migrations` to keep the local
-goose and `db:types` setup. What is the example's is listed there and nowhere else, so a change to the
-example changes the list. `test/init/` runs it.
+`npm run init -- --name my-project` takes the example out, gives the project its name (unscoped or
+`@scope/name`), and takes itself out. By default it also removes the example's goose migration rules and
+local `db:types` generator so a project can take migrations and types from another package; pass
+`--keep-migrations` to keep them. Pass `--workspace` when initializing inside an npm workspace of an
+existing monorepo to drop standalone repo-root files and root the Docker image build at the repository root.
+What is the example's is listed there and nowhere else, so a change to the example changes the list.
+`test/init/` runs it.
 
 #### `lint.ts` — what breaks a rule, or changes what is locked or frozen
 
 `npm run lint` compares the tree with the last commit. `npm run architecture:unlock` lets the next commit
 change what is locked or frozen, and only a person runs it: whoever needs such a change says which and why,
-and waits.
+and waits. In a monorepo workspace its unlock file is named by the workspace's path from the repository root,
+so sibling workspaces never share one.
 
 #### Adding new instances
 

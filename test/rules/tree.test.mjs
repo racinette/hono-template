@@ -23,6 +23,15 @@ import { after, before, test } from 'node:test';
 import { check } from 'espalier';
 
 const here = path.resolve(import.meta.dirname, '../..');
+/** Finds `node_modules` in the project or an enclosing monorepo workspace root. */
+function nodeModulesOf(from) {
+  for (let dir = from; ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'node_modules');
+    if (existsSync(candidate)) return candidate;
+    if (path.dirname(dir) === dir)
+      throw new Error(`node_modules not found above ${from}.`);
+  }
+}
 const run = (...command) =>
   execFileSync(command[0], command.slice(1), { cwd: copy, stdio: 'pipe' });
 const write = async (file, text) => {
@@ -67,10 +76,7 @@ before(async () => {
       await cp(path.join(here, each), path.join(copy, each), {
         recursive: true,
       });
-  await symlink(
-    path.join(here, 'node_modules'),
-    path.join(copy, 'node_modules'),
-  );
+  await symlink(nodeModulesOf(here), path.join(copy, 'node_modules'));
   for (const endpoint of ENDPOINTS)
     await write(declaration(endpoint), declared);
   for (const endpoint of ENDPOINTS) {

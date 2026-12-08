@@ -137,6 +137,102 @@ describe('npm run init', () => {
     passes('npm', 'run', 'check');
   });
 
+  test('with --workspace, initializes as a scoped npm workspace inside a monorepo', (t) => {
+    const mono = mkdtempSync(path.join(tmpdir(), 'init-mono-'));
+    t.after(() => {
+      rmSync(mono, { recursive: true, force: true });
+    });
+    const runAt = (cwd: string, ...[command = '', ...args]: string[]): Ran => {
+      const { status, stdout, stderr } = spawnSync(command, args, {
+        cwd,
+        encoding: 'utf8',
+        env: environment,
+        maxBuffer: 1 << 27,
+      });
+      return { status, output: stdout + stderr };
+    };
+    const passesAt = (cwd: string, ...command: string[]): string => {
+      const { status, output } = runAt(cwd, ...command);
+      assert.equal(status, 0, `${command.join(' ')}\n${output}`);
+      return output;
+    };
+    const service = path.join(mono, 'services/my-api');
+    mkdirSync(path.dirname(service), { recursive: true });
+    cpSync(here, service, {
+      recursive: true,
+      filter: (source) =>
+        !['.git', 'node_modules'].includes(path.relative(here, source)) &&
+        !/^envs\/[^/]+\.env$/.test(path.relative(here, source)),
+    });
+    writeFileSync(
+      path.join(mono, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'monorepo',
+          private: true,
+          workspaces: ['services/*'],
+        },
+        null,
+        2,
+      ),
+    );
+    symlinkSync(
+      path.join(here, 'node_modules'),
+      path.join(mono, 'node_modules'),
+    );
+    passesAt(mono, 'git', 'init');
+    writeFileSync(path.join(mono, '.git/info/exclude'), 'node_modules\n');
+    const commitMono = () => {
+      const user = ['-c', 'user.name=init', '-c', 'user.email=init@localhost'];
+      passesAt(mono, 'git', 'add', '--all');
+      passesAt(
+        mono,
+        'git',
+        ...user,
+        'commit',
+        '--no-gpg-sign',
+        '--message',
+        'All of it',
+      );
+    };
+    commitMono();
+
+    passesAt(service, ...INIT, '@acme/my-api', '--workspace');
+    const pkg = JSON.parse(
+      readFileSync(path.join(service, 'package.json'), 'utf8'),
+    ) as { name: string; scripts: Record<string, string> };
+    assert.equal(pkg.name, '@acme/my-api');
+    assert.equal(pkg.scripts.hooks, undefined);
+    assert.equal(
+      pkg.scripts.image,
+      'docker build --file docker/Dockerfile --tag acme-my-api ../..',
+    );
+    for (const dropped of [
+      '.githooks',
+      '.github',
+      'package-lock.json',
+      'LICENSE',
+      '.nvmrc',
+      'migrations',
+    ])
+      assert.equal(existsSync(path.join(service, dropped)), false, dropped);
+    assert.ok(
+      existsSync(path.join(mono, '.git/architecture-unlock-services-my-api')),
+    );
+    assert.equal(
+      existsSync(path.join(mono, '.git/architecture-unlock')),
+      false,
+    );
+    assert.match(
+      readFileSync(path.join(service, 'docker/Dockerfile'), 'utf8'),
+      /RUN npm run build --workspace @acme\/my-api/,
+    );
+
+    passesAt(service, 'npm', 'run', 'check');
+    commitMono();
+    passesAt(service, 'npm', 'run', 'check');
+  });
+
   test('locks the rules, which an endpoint and a client do without, and a person unlocks for one commit', (t) => {
     const copy = copied(t);
     const { root, passes, run } = copy;
@@ -232,10 +328,24 @@ describe('npm run init', () => {
     refused(/locked_module_changed/);
   });
 
-  test('refuses another name than a package and a container may have', (t) => {
+  test('refuses another name than a package and a container may have, or --workspace at the repository root', (t) => {
     const { run, passes } = copied(t);
-    for (const name of ['My-project', 'my_project', '-my', 'my--project', ''])
+    for (const name of [
+      'My-project',
+      'my_project',
+      '-my',
+      'my--project',
+      '@Bad/name',
+      '@scope/',
+      '',
+    ])
       assert.match(run(...INIT, name).output, /Usage: npm run init/);
+    const atRoot = run(...INIT, 'my-project', '--workspace');
+    assert.equal(atRoot.status, 1);
+    assert.match(
+      atRoot.output,
+      /--workspace requires the project to sit in a subfolder/,
+    );
     assert.equal(passes('git', 'status', '--porcelain'), '');
   });
 

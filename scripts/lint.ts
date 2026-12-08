@@ -46,9 +46,11 @@ function reconfigured(base: string): readonly string[] {
 }
 
 const [flag, named, ...others] = process.argv.slice(2);
+const prefix = git('rev-parse', '--show-prefix');
+const own = prefix ? `-${prefix.replace(/\/$/, '').replaceAll('/', '-')}` : '';
 const unlock = path.resolve(
   root,
-  git('rev-parse', '--git-path', 'architecture-unlock'),
+  git('rev-parse', '--git-path', `architecture-unlock${own}`),
 );
 
 if (flag === '--unlock' && named === undefined) {

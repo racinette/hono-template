@@ -19,6 +19,11 @@ const [, project = ''] =
     readFileSync(path.join(root, 'compose.yaml'), 'utf8'),
   ) ?? [];
 const IMAGE = `${project}-test`;
+const { scripts: imageScripts } = JSON.parse(
+  readFileSync(path.join(root, 'package.json'), 'utf8'),
+) as { scripts: { readonly image?: string } };
+/** The build context `npm run image` passes: `.` in a standalone repo, or the repo root in a workspace. */
+const CONTEXT = imageScripts.image?.trim().split(/\s+/).at(-1) ?? '.';
 
 const docker = (...args: string[]) => {
   const { status, stdout, stderr } = spawnSync('docker', args, {
@@ -72,7 +77,7 @@ describe('the image', { timeout: 300_000 }, () => {
       'docker/Dockerfile',
       '--tag',
       IMAGE,
-      '.',
+      CONTEXT,
     );
     database = await testDatabase();
     const published = new URL(database.url).port;

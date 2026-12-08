@@ -10,8 +10,8 @@ what \`src/envs/\` says of each program. With \`OTEL_EXPORTER_OTLP_ENDPOINT\` it
 collector that names. The port it exposes is that of \`configs/production.json\`.
 \`test/integration/image.test.ts\` builds it and asks what it serves.
 
-Its Node, in both stages, is the one \`.nvmrc\` says, which the workflow verifies on and a developer runs,
-and one \`engines\` of \`package.json\` allows: they change together.
+Its Node, in both stages, is the one \`.nvmrc\` says where present, which the workflow verifies on and a
+developer runs, and one \`engines\` of \`package.json\` allows: they change together.
 `;
 
 export async function lint({ read, emit }) {
@@ -33,8 +33,8 @@ export async function lint({ read, emit }) {
       message: `What builds it is what runs it: every stage is FROM the same image, and these are ${bases.join(', ')}.`,
     });
   if (
-    !said('RUN').includes('npm run build') ||
-    !said('COPY').some((copy) => /^--from=\w+ \S*dist \.\/dist$/.test(copy))
+    !said('RUN').some((run) => /\bnpm run build\b/.test(run)) ||
+    !said('COPY').some((copy) => /^--from=\w+ \S*dist \S*dist$/.test(copy))
   )
     emit({
       code: 'image-built',
@@ -65,8 +65,8 @@ export async function lint({ read, emit }) {
     });
   const [, node] = /^node:(\d+\.\d+\.\d+)/.exec(from ?? '') ?? [];
   if (node !== undefined) {
-    const chosen = (await read('.nvmrc')).trim();
-    if (chosen !== node)
+    const chosen = (await read('.nvmrc').catch(() => '')).trim();
+    if (chosen !== '' && chosen !== node)
       emit({
         code: 'image-node',
         message: `It is Node ${node}, and .nvmrc says ${chosen}: what is verified is what runs, so both are one version.`,

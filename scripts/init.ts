@@ -1,9 +1,10 @@
 /**
- * Makes a project of the template, once: `npm run init -- --name my-project [--keep-migrations]`. It takes
- * the example out, gives the project its name, locks its rules, and takes itself out. By default it also
- * drops the local goose migration rules and `db:types` generator so a project can take migrations and types
- * from another package; `--keep-migrations` keeps them. Everything is read and checked before anything is
- * written, and it runs only where git has all there is.
+ * Makes a project of the template, once: `npm run init -- --name my-project [--keep-migrations] [--workspace]`.
+ * It takes the example out, gives the project its name (unscoped or `@scope/name`), locks its rules, and takes
+ * itself out. By default it drops the local goose migration rules and `db:types` generator (`--keep-migrations`
+ * keeps them). With `--workspace`, it also drops standalone repo-root files and roots the Docker build at the
+ * repository root. Everything is read and checked before anything is written, and it runs only where git has
+ * all there is.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -156,12 +157,19 @@ import { filesOf } from '../../scripts/schema.js';
   ],
 ];
 
-/** The files that have the template's name in them, which becomes the project's. */
-const NAMED = [
+/** Repo-root files dropped when `--workspace` is passed (they live at the monorepo root instead). */
+const REMOVED_IN_WORKSPACE = [
+  '.githooks',
+  '.github',
+  'package-lock.json',
+  'LICENSE',
+  '.nvmrc',
+];
+
+/** The files that have the template's name as a slug (container, service, log, title). */
+const SLUGGED = [
   'compose.yaml',
   'espalier.config.yaml',
-  'package-lock.json',
-  'package.json',
   'src/app.ts',
   'src/bin/shared/tracing.ts',
   'src/lib/programs/log.ts',
@@ -423,10 +431,20 @@ const FROZEN = [
 const OPEN = 'espalier/src/routes/api/ESPALIER.mjs';
 
 /** What is there instead of the example's. */
-const written = (
-  name: string,
-  keepMigrations: boolean,
-): Readonly<Record<string, string>> => ({
+const written = ({
+  name,
+  slug,
+  keepMigrations,
+  workspace,
+  nodeVersion,
+}: {
+  readonly name: string;
+  readonly slug: string;
+  readonly keepMigrations: boolean;
+  readonly workspace?:
+    { readonly rel: string; readonly toRoot: string } | undefined;
+  readonly nodeVersion: string;
+}): Readonly<Record<string, string>> => ({
   ...(keepMigrations
     ? {
         // So that git has the folder the first migration goes to.
@@ -449,6 +467,45 @@ export default {
 } satisfies Source;
 `,
       }),
+  ...(workspace
+    ? {
+        'docker/Dockerfile': `# The API, as an image: \`npm run image\` (built from the repository root so sibling workspaces can be copied).
+# Add \`COPY\` lines for any sibling workspace packages this API imports from.
+FROM node:${nodeVersion}-alpine AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY ${workspace.rel}/package.json ./${workspace.rel}/
+RUN npm ci --workspace ${name} --ignore-scripts
+COPY ${workspace.rel}/tsconfig.json ${workspace.rel}/tsconfig.build.json ./${workspace.rel}/
+COPY ${workspace.rel}/src ./${workspace.rel}/src
+RUN npm run build --workspace ${name}
+
+FROM node:${nodeVersion}-alpine
+ENV NODE_ENV=production
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY ${workspace.rel}/package.json ./${workspace.rel}/
+RUN npm ci --workspace ${name} --omit=dev --ignore-scripts && npm cache clean --force
+COPY ${workspace.rel}/configs ./${workspace.rel}/configs
+COPY --from=build /repo/${workspace.rel}/dist ./${workspace.rel}/dist
+WORKDIR /repo/${workspace.rel}
+USER node
+EXPOSE 8797
+ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]
+CMD ["dist/bin/serve.js"]
+`,
+        'docker/Dockerfile.dockerignore': `# Nothing is sent to the build of the image unless listed here (paths are relative to the repository root).
+*
+!package.json
+!package-lock.json
+!${workspace.rel}/package.json
+!${workspace.rel}/tsconfig.json
+!${workspace.rel}/tsconfig.build.json
+!${workspace.rel}/src
+!${workspace.rel}/configs
+`,
+      }
+    : {}),
   'README.md': `# ${name}
 
 An HTTP API with Hono, Zod and Kysely over PostgreSQL. What belongs where is in \`AGENTS.md\`, which is
@@ -457,12 +514,17 @@ generated from \`espalier/\` and checked.
 **Anyone who reaches the API may ask and write** whatever an endpoint of it has, until a middleware of
 \`src/middlewares/\` checks who may, which \`src/methods.ts\` puts the endpoints behind. Pages of any origin may ask it, \`http.origins\` of the configuration, which is right only while no cookie identifies anybody.
 
-It needs the Node \`.nvmrc\` says, and Docker for the database.
+It needs Node ${workspace ? 'matching `engines.node`' : '`.nvmrc` says'}, and Docker for the database.
 
 \`\`\`sh
-npm ci --ignore-scripts
+${
+  workspace
+    ? `npm ci --ignore-scripts          # at the repository root
+npm run verify                   # every check and test; it starts the database`
+    : `npm ci --ignore-scripts
 npm run hooks          # once in a clone: git runs npm run check before each commit
-npm run verify         # every check and test; it starts the database
+npm run verify         # every check and test; it starts the database`
+}
 
 cp envs/serve.env.example envs/serve.env
 npm run db:reset       # the database of this machine has the schema, and no row
@@ -470,7 +532,7 @@ npm run serve          # http://127.0.0.1:8797/api/docs
 \`\`\`
 
 \`npm run build\` writes \`dist/\`, the JavaScript of \`src/\`; everything above runs the TypeScript itself, by
-\`tsx\`. \`npm run image\` builds the image of the API, \`docker/Dockerfile\`, which a deployment runs
+\`tsx\`. \`npm run image\` builds the image of the API (${slug}), \`docker/Dockerfile\`, which a deployment runs
 with \`ENVIRONMENT=production\` and its own \`DATABASE_URL\`. Nothing here runs a migration on a database that is
 kept: ${
     keepMigrations
@@ -489,10 +551,13 @@ function stop(why: string): never {
 }
 
 const USAGE =
-  'Usage: npm run init -- --name my-project [--keep-migrations] (lower case letters, digits and single dashes).';
+  'Usage: npm run init -- --name my-project [--keep-migrations] [--workspace] (lower case letters, digits and single dashes, optionally @scope/name).';
+const PART = '[a-z][a-z0-9]*(-[a-z0-9]+)*';
+const PACKAGE_NAME = new RegExp(`^(@${PART}/)?${PART}$`);
 const argv = process.argv.slice(2);
 let name = '';
 let keepMigrations = false;
+let isWorkspace = false;
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
   if (arg === '--name' && name === '' && argv[i + 1] !== undefined) {
@@ -500,11 +565,14 @@ for (let i = 0; i < argv.length; i += 1) {
     i += 1;
   } else if (arg === '--keep-migrations' && !keepMigrations) {
     keepMigrations = true;
+  } else if (arg === '--workspace' && !isWorkspace) {
+    isWorkspace = true;
   } else {
     stop(USAGE);
   }
 }
-if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) stop(USAGE);
+if (!PACKAGE_NAME.test(name)) stop(USAGE);
+const slug = name.startsWith('@') ? name.slice(1).replace('/', '-') : name;
 
 try {
   for (const used of ['espalier', 'prettier']) import.meta.resolve(used);
@@ -522,11 +590,37 @@ const changed = git('status', '--porcelain', '--', '.');
 if (changed !== '')
   stop(`Commit or discard these first, as files are taken out:\n${changed}`);
 
+let workspace: { readonly rel: string; readonly toRoot: string } | undefined;
+if (isWorkspace) {
+  const prefix = git('rev-parse', '--show-prefix').trim();
+  const rel = prefix.replace(/\/$/, '');
+  if (rel === '')
+    stop(
+      '--workspace requires the project to sit in a subfolder of a git repository.',
+    );
+  workspace = { rel, toRoot: path.posix.relative(rel, '') };
+}
+
 const removed = [
   ...REMOVED,
   ...(keepMigrations ? REMOVED_WITH_MIGRATIONS : REMOVED_WITHOUT_MIGRATIONS),
 ];
-const cuts = [...CUT, ...(keepMigrations ? [] : CUT_WITHOUT_MIGRATIONS)];
+const optionalRemoved = isWorkspace
+  ? REMOVED_IN_WORKSPACE.filter((file) => existsSync(path.join(root, file)))
+  : [];
+const cuts = [
+  ...CUT,
+  ...(keepMigrations ? [] : CUT_WITHOUT_MIGRATIONS),
+  ...(isWorkspace
+    ? [
+        [
+          'package.json',
+          '    "hooks": "git config core.hooksPath .githooks",\n',
+          '',
+        ] as const,
+      ]
+    : []),
+];
 
 const texts = new Map<string, string>();
 const textOf = (file: string): string =>
@@ -540,9 +634,27 @@ for (const [file, text, instead] of cuts) {
     stop(`${file} is not the template's any more: nothing was changed.`);
   texts.set(file, `${before}${instead}${after}`);
 }
-for (const file of NAMED)
-  texts.set(file, textOf(file).replaceAll(TEMPLATE, name));
-for (const [file, text] of Object.entries(written(name, keepMigrations)))
+for (const file of SLUGGED)
+  texts.set(file, textOf(file).replaceAll(TEMPLATE, slug));
+const pkg = textOf('package.json')
+  .replace(`"name": "${TEMPLATE}"`, `"name": "${name}"`)
+  .replace(
+    `--tag ${TEMPLATE} .`,
+    `--tag ${slug} ${workspace ? workspace.toRoot : '.'}`,
+  );
+texts.set('package.json', pkg);
+if (!isWorkspace && existsSync(path.join(root, 'package-lock.json')))
+  texts.set(
+    'package-lock.json',
+    textOf('package-lock.json').replaceAll(TEMPLATE, name),
+  );
+const nodeVersion = existsSync(path.join(root, '.nvmrc'))
+  ? readFileSync(path.join(root, '.nvmrc'), 'utf8').trim()
+  : (/^FROM node:(\d+\.\d+\.\d+)/m.exec(textOf('docker/Dockerfile'))?.[1] ??
+    '24.23.0');
+for (const [file, text] of Object.entries(
+  written({ name, slug, keepMigrations, workspace, nodeVersion }),
+))
   texts.set(file, text);
 for (const file of FROZEN)
   texts.set(file, `${textOf(file)}export const frozen = true;\n`);
@@ -551,7 +663,7 @@ const RULES = 'espalier/ESPALIER.mjs';
 texts.set(RULES, `export const locked = true;\n${textOf(RULES)}`);
 
 for (const [file, text] of texts) writeFileSync(path.join(root, file), text);
-for (const file of removed) {
+for (const file of [...removed, ...optionalRemoved]) {
   rmSync(path.join(root, file), { recursive: true });
   const folder = path.join(root, path.dirname(file));
   if (existsSync(folder) && readdirSync(folder).length === 0)
@@ -574,7 +686,11 @@ process.stdout
   .write(`This is ${name} now, with the two endpoints it needs, /api/alive and /api/status.
 
 - Say what it serves in src/app.ts, and commit.
-- npm run hooks has git run npm run check before each commit.
+${
+  workspace
+    ? `- Wire \`npm run check\` into the repository root's pre-commit hook and \`npm run verify\` into its CI workflow.`
+    : '- npm run hooks has git run npm run check before each commit.'
+}
 - The rules are locked from that commit on: npm run architecture:unlock lets one commit change them.
 - src/routes/AGENTS.md says how an endpoint is added, src/clients/AGENTS.md a service it asks, and ${
   keepMigrations
