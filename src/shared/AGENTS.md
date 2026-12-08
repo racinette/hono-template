@@ -12,31 +12,35 @@ routes.
 ## Project layout
 
     src/shared/
-    ├─ functions/                 everything else two or more endpoints need
+    ├─ functions/                     everything else two or more endpoints need
     │  │
-    │  └─ [function@camel].ts 0+  a function or a value, by its name
+    │  └─ [function@camel].ts 0+      a function or a value, by its name
     │
-    ├─ queries/                   reads of the database
+    ├─ queries/                       reads of the database
     │  │
-    │  └─ [query@camel].ts 0+     a read of the database, by its name
+    │  └─ [query@camel].ts 0+         a read of the database, by its name
     │
-    ├─ schemas/                   the values stored, the errors, and what
-    │                             several endpoints read or answer
+    ├─ schemas/                       the values stored, the errors, and what
+    │                                 several endpoints read or answer
     │  │
-    │  ├─ errors.ts               what an error is written as, and those any
-    │  │                          request may meet (instance of
-    │  │                          [subject@camel].ts)
+    │  ├─ errors.ts                   what an error is written as, and those any
+    │  │                              request may meet (instance of
+    │  │                              [subject@camel].ts)
     │  │
-    │  ├─ stored.ts               the values the database holds, as JSON has
-    │  │                          them
+    │  ├─ stored.ts                   the values the database holds, as JSON has
+    │  │                              them
     │  │
-    │  └─ [subject@camel].ts 0+   the schemas of one subject
+    │  ├─ [subject@camel].ts 0+       the schemas of one subject
+    │  │
+    │  └─ [subject@camel].wire.ts 0+  what the schemas of a subject are to a
+    │                                 client, which has the JSON
     │
-    ├─ sql/                       what Kysely has no word for
+    ├─ sql/                           what Kysely has no word for
     │  │
-    │  └─ [function@camel].ts 0+  what Kysely has no word for, by its name
+    │  └─ [function@camel].ts 0+      what Kysely has no word for, by its name
     │
-    └─ types.ts                   the types several shared files have (optional)
+    └─ types.ts                       the types several shared files have
+                                      (optional)
 
 A named file or directory must exist unless it is tagged `(optional)`. A count after a pattern, such as `0+` or `1+`, is the fewest matching names that must exist.
 
@@ -53,7 +57,8 @@ Every file of `functions/`, `queries/` and `schemas/` has two users or more outs
 it or a shared file that does. An endpoint is one user, whichever of its files imports. With one user it
 belongs to that user, in the endpoint's own `queries.ts`, `schema.ts` or `route.ts`. With none it goes.
 
-`errors.ts` and `stored.ts` are there for every endpoint there will be, and are not counted.
+`errors.ts` and `stored.ts` are there for every endpoint there will be, and are not counted, nor is a
+`.wire.ts`, which is its file as a client has it.
 
 ## `functions/` — everything else two or more endpoints need
 
@@ -80,6 +85,9 @@ A codec for each value JSON has no form of: a `bigint`, a `Date` or a domain's t
 gives, its JSON on the other. What a schema of it describes is the JSON. It alone may import what converts
 them. It has no description: the field that is one says what it means there.
 
+Its JSON is `stored.wire.ts`, which a client is given in its place: each codec is made of the schema there of
+its name, `z.codec(wire.momentSchema, z.date(), { ... })`, so the two say it once.
+
 ### `[subject@camel].ts` — the schemas of one subject
 
 The parameters and answers several endpoints share, with what they are refined by. Several to a file, by
@@ -99,6 +107,17 @@ A code for a program and a sentence for a person: `errorNamed`. An error one end
 #### Adding new instances
 
 A `[subject@camel].ts` needs no declaration. Declaring one gives it its own guidance; see `espalier help instances`.
+
+### `[subject@camel].wire.ts` — what the schemas of a subject are to a client, which has the JSON
+
+`npm run build:wire` writes `dist/wire/`, what a client imports of the API, and builds this there in the place
+of the file of the same subject, `stored.wire.ts` for `stored.ts`: the JSON, where that file has codecs whose
+other side is the server's, a `Date`, a `bigint` or what the database or Node has. So a client has no codec of
+what it cannot hold, nor the database or Node it needs.
+
+It exports the same values as that file, each the JSON of the one of its name, which is made of it:
+`z.codec(wire.momentSchema, z.date(), { ... })`, of `import * as wire from './stored.wire.js'`. It imports zod and
+other schemas alone, and of a file that has its own `.wire.ts` that file, which is that one where this is built.
 
 ## `sql/` — what Kysely has no word for
 

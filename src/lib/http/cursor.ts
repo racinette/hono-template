@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as wire from './cursor.wire.js';
 import { jsonOf } from './json.js';
 import type { JsonSchema } from './types.js';
 
@@ -30,13 +31,13 @@ function decodeBase64Url(text: string): string {
 
 /**
  * The schema of a list's cursor, which says where a page ended: opaque text to whoever reads the API,
- * and the values the list is ordered by to the server, each by its own schema. A text that is none, or
- * whose values their schemas refuse, does not read.
+ * that of `cursor.wire.ts`, and the values the list is ordered by to the server, each by its own schema. A
+ * text that is none, or whose values their schemas refuse, does not read.
  */
 export const cursorOf = <Position extends z.ZodObject & JsonSchema>(
   position: Position,
 ): z.ZodCodec<z.ZodString, Position> =>
-  z.codec(z.string().regex(/^[A-Za-z0-9_-]{1,4096}$/), position, {
+  z.codec(wire.cursorOf(position), position, {
     decode: (text, context) => {
       try {
         const json = decodeBase64Url(text);

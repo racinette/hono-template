@@ -18,6 +18,8 @@ Nothing of the project is in it, so another API can have it as it is.
     │
     ├─ cursor.ts       where a page of a list ended, as opaque text
     │
+    ├─ cursor.wire.ts  a cursor as a client has it: the text alone
+    │
     ├─ describe.ts     an endpoint as the OpenAPI document has it
     │
     ├─ events.ts       declares an answer that goes on, as server-sent events,
@@ -46,6 +48,11 @@ Nothing of the project is in it, so another API can have it as it is.
     │                  which every schema satisfies
     │
     └─ wholeNumber.ts  a whole number in a URL, in digits alone
+
+## `cursor.wire.ts` — a cursor as a client has it: the text alone
+
+What `npm run build:wire` builds in the place of `cursor.ts`: `cursorOf` there is the text of the cursor, which a
+client gives back as it was, and reads nothing of. `cursor.ts` makes its codec of it.
 
 ## Constraints
 

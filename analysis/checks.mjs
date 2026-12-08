@@ -116,3 +116,48 @@ export function requireNone(ctx, file, isIt, code, message) {
   for (const node of nodesIn(file))
     if (isIt(node)) report(ctx, node, code, message);
 }
+
+/**
+ * A file that stands in the place of another where it is built for a client, `stored.wire.ts` for `stored.ts`: that
+ * file is there, and the two export the same values, so that what imports the one has them of the other too.
+ * It imports no file that has one such beside it as that one: in its place it is that file.
+ */
+export async function requireCounterpart(ctx) {
+  const counterpart = ctx.path.replace(/\.wire\.ts$/, '.ts');
+  const file = await sourceOf(ctx);
+  if (!(await ctx.files(counterpart)).includes(counterpart)) {
+    ctx.emit({
+      code: 'counterpart',
+      message: `There is no ${counterpart} for this to stand in the place of.`,
+    });
+    return;
+  }
+  const valuesOf = (source) =>
+    exportsOf(source)
+      .filter(({ value }) => value)
+      .map(({ name }) => name);
+  const own = valuesOf(file);
+  const its = valuesOf(await sourceOf(ctx, counterpart));
+  const missing = its.filter((name) => !own.includes(name));
+  const extra = own.filter((name) => !its.includes(name));
+  if (missing.length > 0)
+    ctx.emit({
+      code: 'counterpart',
+      message: `${counterpart} exports ${missing.join(', ')}, and this does not: what imports it of the one has it of the other.`,
+    });
+  for (const name of extra)
+    report(
+      ctx,
+      exportsOf(file).find((each) => each.name === name)?.node ?? file,
+      'counterpart',
+      `${counterpart} exports no ${name}: what is here is what is there, as a client has it.`,
+    );
+  for (const { node, path } of importsOf(file))
+    if (path?.endsWith('.wire.ts'))
+      report(
+        ctx,
+        node,
+        'counterpart',
+        `Import ${path.replace(/\.wire\.ts$/, '.ts')}, which is ${path} where this is built.`,
+      );
+}

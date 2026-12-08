@@ -258,7 +258,9 @@ test('each schema, object and field the API shows has a description, its own or 
   const at = (file) =>
     saidOf(described, `src/shared/schemas/${file}.ts`, stored);
   assert.deepEqual(await at('stored'), []);
+  assert.deepEqual(await at('stored.wire'), []);
   says(await at('orders'), /^momentSchema has no description/);
+  says(await at('orders.wire'), /^momentSchema has no description/);
 });
 
 test('what is thrown is caught, or passed on as it was caught', async () => {
@@ -302,16 +304,23 @@ test("an endpoint's schemas have the names of every endpoint's, and its errors t
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.').unwrap().extend({}) satisfies JsonSchema;",
     'const cursorSchema = cursorOf(placeSchema);',
+    // Several errors together are named for what they are.
+    "export const noOrderSchema = z.discriminatedUnion('error', [errorNamed('orderGone', 'It is gone.'), errorNamed('orderUnknown', 'It is none.')]) satisfies JsonSchema;",
+    // What a client needs of this endpoint alone is here beside them.
+    'export const lineSchema = z.object({}) satisfies JsonSchema;',
+    'export const MOST_LINES = 50;',
+    'export const totalOf = (lines) => lines.length;',
+    "export { orderSchema } from '#src/shared/schemas/orders.js';",
   ])
     assert.deepEqual(await ofSchema(text), [], text);
-  for (const text of [
-    'export const ordersSchema = z.object({});',
-    "export { orderSchema } from '#src/shared/schemas/orders.js';",
-    "export * from '#src/shared/schemas/orders.js';",
-  ])
-    says(await ofSchema(text), /^An endpoint's schemas are paramsSchema, /);
   says(
     await ofSchema("export const sentSchema = errorNamed('orderSent', '');"),
+    /^sentSchema is the error orderSent: name it orderSentSchema\.$/,
+  );
+  says(
+    await ofSchema(
+      "export const sentSchema = z.union([errorNamed('orderSent', ''), errorNamed('orderSent', 'Again.')]);",
+    ),
     /^sentSchema is the error orderSent: name it orderSentSchema\.$/,
   );
 });

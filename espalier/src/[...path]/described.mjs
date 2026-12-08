@@ -17,7 +17,7 @@ description sees neither the code nor its comments. Say what the name and the ty
 what null means, or what leaving it out does. Of a \`title\`, \`'The title.'\` says nothing.
 
 It is the last of what is said of it, but for \`.optional()\`, \`.nullable()\`, \`.default(...)\` and \`.readonly()\`. A field that
-is a schema or a field described elsewhere has that description. A value of \`stored.ts\` has none, as it means
+is a schema or a field described elsewhere has that description. A value of \`stored.ts\` or \`stored.wire.ts\` has none, as it means
 another thing in each field, and neither has what a cursor is made of, which nobody sees.
 `;
 
@@ -100,7 +100,7 @@ export async function lint(ctx) {
   });
 
   const schemas = new Map();
-  if (!ctx.path.endsWith('/stored.ts'))
+  if (!/\/stored(\.wire)?\.ts$/.test(ctx.path))
     for (const { init, name } of exportsOf(file))
       // A body that is no JSON is no schema: `streamed(...)` and `streaming(...)` say its types, and nothing reads it.
       if (

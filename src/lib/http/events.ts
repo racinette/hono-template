@@ -57,7 +57,8 @@ export function sending(
       quiet = setInterval(() => {
         controller.enqueue(text.encode(':\n\n'));
       }, quietMs);
-      quiet.unref();
+      // Node waits on no such timer; a browser, which `npm run build:wire` compiles this for too, has no unref.
+      (quiet as { unref?: () => void }).unref?.();
       end = () => {
         if (ended()) controller.close();
       };

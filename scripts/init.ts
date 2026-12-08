@@ -211,18 +211,22 @@ import type { Slug } from '#src/database/types.js';
     [
       'src/shared/schemas/stored.ts',
       `
+/** A name as a URL has it: read in any case, and held in lower case. */
+export const slugSchema = z.codec(wire.slugSchema, z.custom<Slug>(), {
+  decode: (text) => slug(text.toLowerCase()),
+  encode: (name) => name,
+}) satisfies JsonSchema;
+`,
+      '',
+    ],
+    [
+      'src/shared/schemas/stored.wire.ts',
+      `
 /** A name as a URL has it: written in lower case, and read in any. */
-export const slugSchema = z.codec(
-  z
-    .string()
-    .regex(/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/)
-    .max(100),
-  z.custom<Slug>(),
-  {
-    decode: (text) => slug(text.toLowerCase()),
-    encode: (name) => name,
-  },
-) satisfies JsonSchema;
+export const slugSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/)
+  .max(100) satisfies JsonSchema;
 `,
       '',
     ],

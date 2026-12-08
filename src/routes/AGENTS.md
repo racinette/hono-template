@@ -228,7 +228,13 @@ Its path's folders are named as a URL is written, in lower case with dashes, and
 The zod schemas of the endpoint, the one definition of each: what it is written as, and what it is written from.
 Their names are the same in every endpoint: `paramsSchema`, `querySchema`, `bodySchema` and `answerSchema`, the
 answer where it went well. An error only this endpoint has is here too, named by its code:
-`orderSentSchema = errorNamed('orderSent', ...)`.
+`orderSentSchema = errorNamed('orderSent', ...)`; one of several, as `z.discriminatedUnion('error', [...])` of them,
+is named for what they are together.
+
+Beside them is what a client needs of this endpoint alone, and imports with them: the schema of a part of
+the answer, a constant of what it reads, or a function of what it answers. What another endpoint needs too is
+in `shared/`. A client imports this file as `npm run build:wire` writes it, `dist/wire/`, where each
+`.wire.ts` stands in the place of the file it is beside: a codec of `stored.ts` is its JSON there.
 
 A value the database holds is a codec of `shared/schemas/stored.ts`, so the route gives the rows as they were
 read. What another endpoint has too is in `shared/schemas/`, and given on under the name it has here:

@@ -21,6 +21,8 @@ export const guidance = `An HTTP API: Hono serves it, Zod says what it takes and
   \`envs/serve.env.example\`, and
   everything else from \`configs/local.json\`, or the file \`ENVIRONMENT\` names.
 - \`npm run build\` writes \`dist/\`, the JavaScript of \`src/\`, and \`npm run image\` the image that runs it.
+  \`npm run build:wire\` writes \`dist/wire/\`, what a client imports: the schemas of the endpoints, each
+  \`.wire.ts\` in the place of the file it is beside.
   Everything else runs the TypeScript itself, by \`tsx\`. A file imports another by the name it has once
   built: \`./schema.js\` for \`schema.ts\`.
 `;

@@ -24,6 +24,8 @@ An HTTP API: Hono serves it, Zod says what it takes and answers, and Kysely asks
   `envs/serve.env.example`, and
   everything else from `configs/local.json`, or the file `ENVIRONMENT` names.
 - `npm run build` writes `dist/`, the JavaScript of `src/`, and `npm run image` the image that runs it.
+  `npm run build:wire` writes `dist/wire/`, what a client imports: the schemas of the endpoints, each
+  `.wire.ts` in the place of the file it is beside.
   Everything else runs the TypeScript itself, by `tsx`. A file imports another by the name it has once
   built: `./schema.js` for `schema.ts`.
 
@@ -229,7 +231,7 @@ would be listed while nobody calls the API; a project with callers runs it where
 Every script that checks or tests is part of `verify`: what says whether something generated is still what
 it is generated from, the structure, the types, ESLint and the tests. What needs no database is in
 `check`, which the commit hook runs: the unit tests are, as the PostgreSQL they ask
-is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. `verify` starts the database first, `db:up`, and then runs `check`, so it runs on a machine where nothing is started where `database.config.ts` has the unit tests on the server too, `engine: 'postgres'`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another: its script writes by `generated()` of `scripts/generated.ts`, which is what does so. A unit test that does not end in a minute is stopped, and fails. `build` writes `dist/`, the JavaScript of `src/` that the image runs; everything else runs `src/` itself, by `tsx`. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
+is in their own process, `@electric-sql/pglite`, whose version is the one that has the PostgreSQL of `compose.yaml`. `verify` starts the database first, `db:up`, and then runs `check`, so it runs on a machine where nothing is started where `database.config.ts` has the unit tests on the server too, `engine: 'postgres'`. A script that ends in `:check` is the one it is named for with `--check`, for `--write` where it has that, which writes nothing and fails where the committed file is another: its script writes by `generated()` of `scripts/generated.ts`, which is what does so. A unit test that does not end in a minute is stopped, and fails. `build` writes `dist/`, the JavaScript of `src/` that the image runs; everything else runs `src/` itself, by `tsx`. `build:wire` writes `dist/wire/`, what a client imports of the API, by `scripts/wire.ts`; a project with clients says so by `exports`, as `"./*": { "types": "./dist/wire/routes/api/*/schema.d.ts", "default": "./dist/wire/routes/api/*/schema.js" }`. `lint` is `scripts/lint.ts`. Every version is an exact one, so what is
 checked here is what runs elsewhere; the generated `AGENTS.md` files depend on that of `espalier`.
 
 ## `tsconfig.build.json` — what `npm run build` makes of src/

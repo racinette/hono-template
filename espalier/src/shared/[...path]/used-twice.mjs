@@ -9,7 +9,8 @@ Every file of \`functions/\`, \`queries/\` and \`schemas/\` has two users or mor
 it or a shared file that does. An endpoint is one user, whichever of its files imports. With one user it
 belongs to that user, in the endpoint's own \`queries.ts\`, \`schema.ts\` or \`route.ts\`. With none it goes.
 
-\`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and are not counted.
+\`errors.ts\` and \`stored.ts\` are there for every endpoint there will be, and are not counted, nor is a
+\`.wire.ts\`, which is its file as a client has it.
 `;
 
 /** There for every endpoint: each has a module of its own, which requires it. */
@@ -25,7 +26,7 @@ const userOf = (path) =>
 export async function lint(ctx) {
   const users = await usersOf(ctx, 'src/shared/', userOf);
   for (const { path } of ctx.matches) {
-    if (FOR_ALL.includes(path)) continue;
+    if (FOR_ALL.includes(path) || path.endsWith('.wire.ts')) continue;
     const [only, ...others] = users(path);
     if (others.length > 0) continue;
     ctx.emit({

@@ -175,7 +175,18 @@ const BROKEN = [
     `${CHANGE}/schema.ts`,
     adding('export const kind = z.string() satisfies JsonSchema;'),
   ],
-  ['endpoint-schema', `${CHANGE}/schema.ts`, adding('')],
+  [
+    'endpoint-schema',
+    `${CHANGE}/schema.ts`,
+    adding(
+      "export const sentSchema = errorNamed('thingSent', 'It is sent.') satisfies JsonSchema;",
+    ),
+  ],
+  [
+    'counterpart',
+    'src/shared/schemas/stored.wire.ts',
+    adding('export const extraSchema = z.string() satisfies JsonSchema;'),
+  ],
   [
     'schema-inside',
     `${LIST}/schema.ts`,
