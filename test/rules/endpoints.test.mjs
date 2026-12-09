@@ -69,6 +69,10 @@ test('an exported schema says what it is written as', async () => {
     'export const errorNamed = (code) => z.literal(code);',
     "export { ordersSchema } from '#src/shared/schemas/orders.js';",
     'export type Status = z.infer<typeof statusSchema>;',
+    'export const WINDOWS = Object.freeze({ short: 60 } satisfies Record<z.infer<typeof statusSchema>, number>);',
+    'export const WINDOWS = Object.freeze<Record<z.infer<typeof statusSchema>, number>>({ short: 60 });',
+    'export const read = make((value: z.infer<typeof statusSchema>) => value);',
+    'export const WINDOWS = { short: 60 } satisfies Record<z.infer<typeof statusSchema>, number>;',
   ])
     assert.deepEqual(await ofSchema(text), [], text);
   for (const text of [
@@ -210,6 +214,9 @@ test('each schema, object and field the API shows has a description, its own or 
     `const placeSchema = z.object({ at: momentSchema });
      const cursorSchema = cursorOf(placeSchema);
      ${object("next: cursorSchema.nullable().describe('The next.')")}`,
+    "export const WINDOWS = { '1m': { bucket: 60, length: 3600 }, '5m': { bucket: 300, length: 7200 } };",
+    "export const WINDOWS = { '1m': { bucket: 60 } } satisfies Record<z.infer<typeof number>, { bucket: number }>;",
+    "const LABELS = { a: 'Alpha', b: 'Beta' } as const;",
   ])
     assert.deepEqual(await ofSchema(text), [], text);
 
@@ -243,6 +250,16 @@ test('each schema, object and field the API shows has a description, its own or 
       'a',
     ],
     ['const facts = { a: z.string() };', 'a'],
+    ['const fields = { a: momentSchema };', 'a'],
+    [
+      "const fields = { a: unknown }; export const answerSchema = z.object(fields).describe('It.');",
+      'a',
+    ],
+    [
+      "const fields = { a: unknown }; export const answerSchema = z.object({ ...fields }).describe('It.');",
+      'a',
+    ],
+    ["const fields = { a: z.string().describe('A.'), b: unknown };", 'b'],
     [
       `const cursorSchema = cursorOf(placeSchema); ${object('next: cursorSchema.nullable()')}`,
       'next',

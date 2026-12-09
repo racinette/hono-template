@@ -24,6 +24,11 @@ const { scripts: imageScripts } = JSON.parse(
 ) as { scripts: { readonly image?: string } };
 /** The build context `npm run image` passes: `.` in a standalone repo, or the repo root in a workspace. */
 const CONTEXT = imageScripts.image?.trim().split(/\s+/).at(-1) ?? '.';
+const {
+  http: { port: PORT },
+} = JSON.parse(
+  readFileSync(path.join(root, 'configs/production.json'), 'utf8'),
+) as { http: { readonly port: number } };
 
 const docker = (...args: string[]) => {
   const { status, stdout, stderr } = spawnSync('docker', args, {
@@ -110,11 +115,11 @@ describe('the image', { timeout: 300_000 }, () => {
         { DATABASE_URL: database.url },
         '--detach',
         '--publish',
-        '127.0.0.1::8797',
+        `127.0.0.1::${PORT}`,
         IMAGE,
       ),
     );
-    const at = `http://${done('port', container, '8797')}`;
+    const at = `http://${done('port', container, String(PORT))}`;
     const ask = async (path: string): Promise<number | undefined> => {
       const response = await fetch(`${at}${path}`).catch(() => undefined);
       await response?.body?.cancel();

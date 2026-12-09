@@ -139,6 +139,28 @@ const same = (text) => text;
 const TEST =
   "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('is one', () => { assert.ok(1); });\n";
 
+const PRODUCTION_PORT = JSON.parse(
+  readFileSync(path.join(here, 'configs/production.json'), 'utf8'),
+).http.port;
+const OTHER_PORT = PRODUCTION_PORT === 80 ? 81 : 80;
+/** Replaces the `db` service's image tag with an unversioned tag, whatever image or engine the project uses. */
+const untaggedDb = (text) => {
+  const lines = text.split('\n');
+  const at = lines.findIndex((line) => /^\s+db:\s*$/.test(line));
+  assert.ok(at !== -1, 'There is no service db in compose.yaml.');
+  const depth = lines[at].search(/\S/);
+  for (let i = at + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.trim() === '' || line.trim().startsWith('#')) continue;
+    if (line.search(/\S/) <= depth) break;
+    if (/^\s+image:\s*/.test(line)) {
+      lines[i] = line.replace(/^(\s+image:\s*).+$/, '$1postgres:latest');
+      return lines.join('\n');
+    }
+  }
+  assert.fail('There is no db image to replace.');
+};
+
 const [LIST, CHANGE, REMOVE] = ENDPOINTS;
 const [FUNCTION, QUERY, SCHEMA] = SHARED;
 const route = () => 'export const route = GET({});';
@@ -329,13 +351,13 @@ const BROKEN = [
   ['image-user', 'docker/Dockerfile', putting('USER root', 'USER node')],
   ['image-packages', 'docker/Dockerfile', putting('', ' --omit=dev')],
   ['image-program', 'docker/Dockerfile', putting('other.js"]', 'serve.js"]')],
-  ['image-port', 'docker/Dockerfile', putting('EXPOSE 80', 'EXPOSE 8797')],
-  ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
   [
-    'postgres-version',
-    'compose.yaml',
-    putting('postgres:18.6-alpine', 'postgres:18.7-alpine'),
+    'image-port',
+    'docker/Dockerfile',
+    putting(`EXPOSE ${OTHER_PORT}`, `EXPOSE ${PRODUCTION_PORT}`),
   ],
+  ['image-context', 'docker/Dockerfile.dockerignore', putting('', '*\n')],
+  ['postgres-version', 'compose.yaml', untaggedDb],
   ...(HAS_MIGRATIONS
     ? [['frozen_file_changed', MIGRATION, adding('SELECT 1;')]]
     : []),

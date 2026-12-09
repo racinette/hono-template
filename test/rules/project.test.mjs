@@ -268,9 +268,13 @@ test('the database is the PostgreSQL the unit tests run on, by the version of PG
 
 test('the image is of one Node, runs what is built as another user than root, and is sent nothing else', async () => {
   const own = await readFile('docker/Dockerfile', 'utf8');
+  const {
+    http: { port },
+  } = JSON.parse(await readFile('configs/production.json', 'utf8'));
+  const otherPort = port === 80 ? 81 : 80;
   const said = (text, others = {}) =>
     saidOf(image, 'docker/Dockerfile', text, {
-      'configs/production.json': JSON.stringify({ http: { port: 8797 } }),
+      'configs/production.json': JSON.stringify({ http: { port } }),
       '.nvmrc': '24.23.0\n',
       'package.json': JSON.stringify({ engines: { node: '>=24.11.1' } }),
       ...others,
@@ -287,9 +291,9 @@ test('the image is of one Node, runs what is built as another user than root, an
       'FROM node:24.22.0-alpine AS build',
       /^What builds it is what runs it/,
     ],
-    [/^RUN .*npm run build.*$/m, '', /^It runs what is built/],
+    [/^RUN .*npm run build.*$/gm, '', /^It runs what is built/],
     [
-      /^COPY --from=\w+ \S*dist \S*dist$/m,
+      /^COPY --from=\w+ \S*dist \S*dist$/gm,
       'COPY src ./dist',
       /^It runs what is built/,
     ],
@@ -311,9 +315,11 @@ test('the image is of one Node, runs what is built as another user than root, an
       /^It runs a program with what traces it/,
     ],
     [
-      'EXPOSE 8797',
-      'EXPOSE 80',
-      /^It exposes the port the API listens on there.*`EXPOSE 8797`\.$/,
+      `EXPOSE ${port}`,
+      `EXPOSE ${otherPort}`,
+      new RegExp(
+        `^It exposes the port the API listens on there.*\`EXPOSE ${port}\`\\.$`,
+      ),
     ],
   ]) {
     assert.notEqual(own.replace(from, to), own);
@@ -328,21 +334,23 @@ test('the image is of one Node, runs what is built as another user than root, an
 WORKDIR /repo
 COPY package.json package-lock.json ./
 RUN npm ci --workspace @acme/api --ignore-scripts
+RUN npm run build --workspace @acme/shared
 RUN npm run build --workspace @acme/api
 FROM node:24.23.0-alpine
 WORKDIR /repo
 COPY package.json package-lock.json ./
 RUN npm ci --workspace @acme/api --omit=dev --ignore-scripts
+COPY --from=build /repo/packages/shared/dist ./packages/shared/dist
 COPY --from=build /repo/services/api/dist ./services/api/dist
 WORKDIR /repo/services/api
 USER node
-EXPOSE 8797
+EXPOSE ${port}
 ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/bin/shared/tracing.js"]
 CMD ["dist/bin/serve.js"]
 `;
   assert.deepEqual(
     await saidOf(image, 'docker/Dockerfile', workspaceDockerfile, {
-      'configs/production.json': JSON.stringify({ http: { port: 8797 } }),
+      'configs/production.json': JSON.stringify({ http: { port } }),
       'package.json': JSON.stringify({ engines: { node: '>=24.11.1' } }),
     }),
     [],

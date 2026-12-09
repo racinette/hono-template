@@ -7,6 +7,7 @@ import {
   sourceOf,
   ts,
   exportsOf,
+  valueNodesIn,
 } from '../../../analysis/source.mjs';
 
 export const targets = ['{routes/**/schema,shared/schemas/*}.ts'];
@@ -82,6 +83,42 @@ function valueOf(field) {
   return returned ?? field;
 }
 
+const isZod = (node) => ts.isIdentifier(node) && node.text === 'z';
+
+/** What a chain of method calls begins with. */
+function rootOf(node) {
+  let at = bare(node);
+  while (calledIn(at).on) at = bare(calledIn(at).on);
+  return at;
+}
+
+/** Whether a property's value is a Zod schema rather than plain data in a lookup table. */
+async function isSchemaValue(ctx, value, visited = new Set()) {
+  const node = bare(value);
+  if (visited.has(node)) return false;
+  visited.add(node);
+  if (valueNodesIn(node).some(isZod)) return true;
+  if (await isDescribed(ctx, node)) return true;
+  const root = rootOf(node);
+  if (ts.isIdentifier(root) && root.text.endsWith('Schema')) return true;
+  if (ts.isPropertyAccessExpression(root)) {
+    const fields = await setTo(
+      ctx,
+      node.getSourceFile(),
+      root.expression.getText(),
+    );
+    const field =
+      fields &&
+      ts.isObjectLiteralExpression(bare(fields)) &&
+      bare(fields).properties.find(
+        (each) => each.name?.getText() === root.name.text,
+      );
+    if (field && !ts.isSpreadAssignment(field))
+      return isSchemaValue(ctx, valueOf(field), visited);
+  }
+  return false;
+}
+
 export async function lint(ctx) {
   const file = await sourceOf(ctx);
   const nodes = nodesIn(file);
@@ -125,18 +162,37 @@ export async function lint(ctx) {
         `${name} has no description: end it in .describe('...').`,
       );
 
-  const groups = [
-    ...seen
-      .filter(
-        (node) => isObject(node) || ADDING.includes(calledIn(node).method),
-      )
-      .flatMap(({ arguments: given }) => [...given]),
-    ...constants
-      .filter((each) => seen.includes(each))
-      .flatMap(({ initializer }) => initializer ?? []),
-  ]
-    .map(bare)
-    .filter(ts.isObjectLiteralExpression);
+  const objectArgs = seen
+    .filter((node) => isObject(node) || ADDING.includes(calledIn(node).method))
+    .flatMap(({ arguments: given }) => [...given])
+    .map(bare);
+  const usedAsFields = new Set([
+    ...objectArgs.filter(ts.isIdentifier).map((node) => node.text),
+    ...objectArgs
+      .filter(ts.isObjectLiteralExpression)
+      .flatMap(({ properties }) => [...properties])
+      .filter(ts.isSpreadAssignment)
+      .map(({ expression }) => bare(expression))
+      .filter(ts.isIdentifier)
+      .map((node) => node.text),
+  ]);
+  const groups = objectArgs.filter(ts.isObjectLiteralExpression);
+  for (const each of constants) {
+    if (!seen.includes(each) || !each.initializer) continue;
+    const literal = bare(each.initializer);
+    if (!ts.isObjectLiteralExpression(literal)) continue;
+    let isGroup = usedAsFields.has(each.name.getText());
+    if (!isGroup)
+      for (const field of literal.properties)
+        if (
+          !ts.isSpreadAssignment(field) &&
+          (await isSchemaValue(ctx, valueOf(field)))
+        ) {
+          isGroup = true;
+          break;
+        }
+    if (isGroup) groups.push(literal);
+  }
   for (const field of groups.flatMap(({ properties }) => [...properties])) {
     // What is spread is described where it is written.
     if (ts.isSpreadAssignment(field)) continue;

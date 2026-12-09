@@ -24,6 +24,23 @@ export function nodesIn(node) {
   return found;
 }
 
+/** A node and everything in it that runs, leaving out what is TypeScript's alone. */
+export function valueNodesIn(node) {
+  const found = [];
+  const visit = (each) => {
+    if (
+      ts.isTypeNode(each) ||
+      ts.isTypeAliasDeclaration(each) ||
+      ts.isInterfaceDeclaration(each)
+    )
+      return;
+    found.push(each);
+    ts.forEachChild(each, visit);
+  };
+  visit(node);
+  return found;
+}
+
 /** Reports what is wrong at a node of the file being checked. */
 export function report(ctx, node, code, message) {
   const file = node.getSourceFile();

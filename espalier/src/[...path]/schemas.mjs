@@ -8,6 +8,7 @@ import {
   setIn,
   sourceOf,
   ts,
+  valueNodesIn,
 } from '../../../analysis/source.mjs';
 
 export const targets = ['{clients,lib/http,routes,shared}/**/*.ts'];
@@ -141,9 +142,10 @@ export async function lint(ctx) {
       ['streamed', 'streaming', 'events'].includes(init.expression.getText())
     )
       continue;
+    const value = bare(init);
     const isSchema =
       name.endsWith('Schema') ||
-      (ts.isCallExpression(init) && nodesIn(init).some(isZod)) ||
+      (ts.isCallExpression(value) && valueNodesIn(value).some(isZod)) ||
       /^(Json|Url)Schema$/.test(asserted(init));
     if (!isSchema) continue;
     if (!name.endsWith('Schema'))
