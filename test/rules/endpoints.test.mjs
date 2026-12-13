@@ -211,7 +211,7 @@ test('each schema, object and field the API shows has a description, its own or 
     "export const answerSchema = orderSchema.unwrap().extend({ at: momentSchema.describe('When.') }).describe('It.') satisfies JsonSchema;",
     "export const orderSentSchema = errorNamed('orderSent', 'It is sent.') satisfies JsonSchema;",
     "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js';",
-    `const placeSchema = z.object({ at: momentSchema });
+    `const placeSchema = z.object({ at: momentSchema.describe('When.') }).describe('Where it ended.');
      const cursorSchema = cursorOf(placeSchema);
      ${object("next: cursorSchema.nullable().describe('The next.')")}`,
     "export const WINDOWS = { '1m': { bucket: 60, length: 3600 }, '5m': { bucket: 300, length: 7200 } };",
@@ -460,7 +460,7 @@ test('a query or a body drops nothing it does not know', async () => {
     'export const bodySchema = z.record(z.string(), z.number());',
     'export const answerSchema = z.object({ line: lineSchema });',
     'export const paramsSchema = z.object({});',
-    `const placeSchema = z.object({ at: z.string() });
+    `const placeSchema = z.strictObject({ at: z.string() });
      const cursorSchema = cursorOf(placeSchema);
      export const querySchema = z.strictObject({ after: cursorSchema.optional() });`,
   ])

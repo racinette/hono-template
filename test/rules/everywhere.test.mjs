@@ -59,7 +59,7 @@ test("Kysely's sql is imported in shared/sql/ alone", async () => {
 });
 
 test('a file is imported by its path from src/, and named for what it holds', async () => {
-  const ways = "import '#src/lib/http/page.js';\nimport './summaryOf.js';";
+  const ways = "import '#src/lib/http/reply.js';\nimport './summaryOf.js';";
   assert.deepEqual(await saidOf(written, FILE, ways), []);
   says(
     await saidOf(written, FILE, "import '../queries/orderOf.js';"),

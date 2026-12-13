@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import * as wire from './cursor.wire.js';
-import { jsonOf } from './json.js';
-import type { JsonSchema } from './types.js';
+import type { JsonSchema } from '#src/lib/http/types.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -17,8 +16,9 @@ function encodeBase64Url(text: string): string {
     .replaceAll('=', '');
 }
 
-function decodeBase64Url(text: string): string {
-  if (text.length % 4 === 1) throw new Error('Invalid base64url length.');
+/** The text, or null where its length is no base64url's: `atob` and the decoder throw on what else is none. */
+function decodeBase64Url(text: string): string | null {
+  if (text.length % 4 === 1) return null;
   const padded = text
     .replaceAll('-', '+')
     .replaceAll('_', '/')
@@ -30,7 +30,7 @@ function decodeBase64Url(text: string): string {
 }
 
 /**
- * The schema of a list's cursor, which says where a page ended: opaque text to whoever reads the API,
+ * The schema of a list's cursor, which says where a page ended, for the example's list of films: opaque text to whoever reads the API,
  * that of `cursor.wire.ts`, and the values the list is ordered by to the server, each by its own schema. A
  * text that is none, or whose values their schemas refuse, does not read.
  */
@@ -41,12 +41,19 @@ export const cursorOf = <Position extends z.ZodObject & JsonSchema>(
     decode: (text, context) => {
       try {
         const json = decodeBase64Url(text);
-        return jsonOf(json) as z.input<Position>;
+        // A text with a NUL is refused here: PostgreSQL has none, and refuses a query that is given one.
+        if (json !== null)
+          return JSON.parse(json, (_, value: unknown) => {
+            if (typeof value === 'string' && value.includes('\0'))
+              throw new Error('A text has a NUL.');
+            return value;
+          }) as z.input<Position>;
       } catch {
-        const message = 'The cursor does not read.';
-        context.issues.push({ code: 'custom', message, input: text });
-        return z.NEVER;
+        // It does not read, as below.
       }
+      const message = 'The cursor does not read.';
+      context.issues.push({ code: 'custom', message, input: text });
+      return z.NEVER;
     },
     encode: (at) => encodeBase64Url(JSON.stringify(at)),
   });

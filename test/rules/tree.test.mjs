@@ -298,14 +298,14 @@ const BROKEN = [
     adding('export const unused = 1;'),
   ],
   // The library, the database, the API and the programs.
-  ['import', 'src/lib/http/page.ts', importing(`#${FUNCTION}`)],
+  ['import', 'src/lib/http/reply.ts', importing(`#${FUNCTION}`)],
   ['unexpected_path', 'src/lib/http/cache/store.ts', adding('')],
   [
     'import',
     'src/lib/database/connect.ts',
     importing('#src/database/domains.js'),
   ],
-  ['import', 'src/database/domains.ts', importing('#src/lib/http/page.js')],
+  ['import', 'src/database/domains.ts', importing('#src/lib/http/reply.js')],
   ['import', 'src/app.ts', importing('#src/lib/database/connect.js')],
   ['program', 'src/bin/serve.ts', adding('export const a = 1;')],
   // Every file.
@@ -330,7 +330,7 @@ const BROKEN = [
     'src/lib/database/connect.ts',
     adding("import { sql } from 'kysely';"),
   ],
-  ['import-path', 'src/lib/http/server.ts', importing('../http/page.js')],
+  ['import-path', 'src/lib/http/server.ts', importing('../http/reply.js')],
   ['name', 'src/shared/sql/helpers.ts', adding('export const helpers = 1;')],
   // Around src/.
   ...(HAS_MIGRATIONS

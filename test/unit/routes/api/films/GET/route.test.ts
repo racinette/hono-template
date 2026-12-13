@@ -54,8 +54,8 @@ describe('GET /api/films', () => {
 
   test('200: a page of so many, and after it the page that follows, which is the last', async () => {
     const first = await page();
-    // The place of the last film of the page, which the cursor's schema writes of the row.
-    assert.partialDeepStrictEqual(first.next, {
+    // The place of the last film of the page, which the cursor is written of.
+    assert.deepEqual(first.next, {
       title: 'Solaris',
       film: SOLARIS,
     });

@@ -10,7 +10,6 @@ import { events } from '../../../../src/lib/http/events.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
 import { streamed, streaming } from '../../../../src/lib/http/streamed.js';
 import { reply } from '../../../../src/lib/http/reply.js';
-import { cursorOf } from '../../../../src/lib/http/cursor.js';
 import type {
   Answers,
   Decoded,
@@ -1016,8 +1015,17 @@ describe('a request to an endpoint behind middlewares', () => {
       },
       encode: String,
     });
-    const cursorSchema = cursorOf(
+    // Where a list was left, as text of its own: `<epoch>.<item>`.
+    const cursorSchema = z.codec(
+      z.string().regex(/^\d+\.\w+$/),
       z.object({ epoch: z.number(), item: z.string() }),
+      {
+        decode: (text) => {
+          const [epoch, item = ''] = text.split('.');
+          return { epoch: Number(epoch), item };
+        },
+        encode: ({ epoch, item }) => `${String(epoch)}.${item}`,
+      },
     );
     const countedCursor = z.codec(
       z.string(),

@@ -83,7 +83,7 @@ const FOLDERS = [
     accepts: [
       "import { z } from 'zod';",
       "import type { JsonSchema } from '#src/lib/http/types.js';",
-      "import { cursorOf } from '#src/lib/http/cursor.js';",
+      "import { cursorOf } from '#src/shared/schemas/cursor.js';",
       "export { orderSchema as answerSchema } from '#src/shared/schemas/orders.js';",
     ],
     refuses: [
@@ -180,10 +180,10 @@ const FOLDERS = [
   },
   {
     rule: library,
-    path: 'src/lib/http/page.ts',
+    path: 'src/lib/http/reply.ts',
 
     accepts: [
-      "import { cursorOf } from './cursor.js';",
+      "import { jsonOf } from './json.js';",
       "import { STATUS_CODES } from 'node:http';",
       "import { cors } from 'hono/cors';",
       "import { OpenAPIHono } from '@hono/zod-openapi';",
@@ -193,10 +193,10 @@ const FOLDERS = [
   },
   {
     rule: own,
-    path: 'src/lib/http/page.ts',
+    path: 'src/lib/http/reply.ts',
 
     accepts: [
-      "import { cursorOf } from './cursor.js';",
+      "import { jsonOf } from './json.js';",
       "import type { Pool } from '#src/lib/database/types.js';",
       "import { parse } from 'a-package';",
     ],
@@ -273,7 +273,7 @@ const FOLDERS = [
     path: 'src/shared/schemas/orders.ts',
 
     accepts: [
-      "import { cursorOf } from '#src/lib/http/cursor.js';",
+      "import { wholeNumber } from '#src/lib/http/wholeNumber.js';",
       "import { momentSchema } from '#src/shared/schemas/stored.js';",
       "import type { JsonSchema } from '#src/lib/http/types.js';",
     ],

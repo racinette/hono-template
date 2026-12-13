@@ -41,6 +41,8 @@ const REMOVED = [
   'src/shared/functions/noSuchScreening.ts',
   'src/shared/queries/filmNamed.ts',
   'src/shared/queries/screeningOf.ts',
+  'src/shared/schemas/cursor.ts',
+  'src/shared/schemas/cursor.wire.ts',
   'src/shared/schemas/films.ts',
   'src/shared/sql/arrayOf.ts',
   'test/integration/clients',
@@ -60,6 +62,7 @@ const REMOVED = [
   'test/unit/routes/api/films',
   'test/unit/shared/functions',
   'test/unit/shared/queries',
+  'test/unit/shared/schemas/cursor.test.ts',
   'test/unit/shared/sql',
   'espalier/scripts/init.ts.mjs',
   'espalier/test/init',
@@ -191,6 +194,16 @@ const CUT: readonly (readonly [file: string, text: string, instead: string])[] =
     ],
     ['package.json', ' && npm run test:init', ''],
     ['espalier/package.json.mjs', ", 'test:init'", ''],
+    [
+      'espalier/src/shared/[...path]/used-twice.mjs',
+      ', and \\`cursor.ts\\` for every list\nthat is paged,',
+      ',',
+    ],
+    [
+      'espalier/src/shared/[...path]/used-twice.mjs',
+      "  'src/shared/schemas/cursor.ts',\n",
+      '',
+    ],
     [
       'espalier/src/routes/[segment]+/ESPALIER.mjs',
       "'src/routes/api/films/[film]/GET/'",

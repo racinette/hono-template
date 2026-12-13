@@ -5,7 +5,6 @@ import { methods } from '../../../../src/lib/http/methods.js';
 import { middleware } from '../../../../src/lib/http/middleware.js';
 import { reply } from '../../../../src/lib/http/reply.js';
 import type { Decoded, Next } from '../../../../src/lib/http/types.js';
-import { cursorOf } from '../../../../src/lib/http/cursor.js';
 import { wholeNumber } from '../../../../src/lib/http/wholeNumber.js';
 
 const { GET, POST, DELETE } = methods<object>();
@@ -245,9 +244,19 @@ describe('the methods of endpoints behind middlewares', () => {
     const paged = open.through(freshCursor);
     const idParams = z.object({ id: wholeNumber({ min: 1, max: 100 }) });
     const cursorQuery = z.strictObject({
-      after: cursorOf(
-        z.object({ epoch: z.number(), item: z.string() }),
-      ).optional(),
+      after: z
+        .codec(
+          z.string().regex(/^\d+\.\w+$/),
+          z.object({ epoch: z.number(), item: z.string() }),
+          {
+            decode: (text) => {
+              const [epoch, item = ''] = text.split('.');
+              return { epoch: Number(epoch), item };
+            },
+            encode: ({ epoch, item }) => `${String(epoch)}.${item}`,
+          },
+        )
+        .optional(),
       limit: wholeNumber({ min: 1, max: 50 }).default(10),
     });
     const valid = paged.GET({

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { z } from 'zod';
-import { cursorOf } from '../../../../src/lib/http/cursor.js';
+import { cursorOf } from '../../../../src/shared/schemas/cursor.js';
 
 const atSchema = z.codec(z.iso.datetime(), z.date(), {
   decode: (text) => new Date(text),

@@ -19,7 +19,7 @@ what null means, or what leaving it out does. Of a \`title\`, \`'The title.'\` s
 
 It is the last of what is said of it, but for \`.optional()\`, \`.nullable()\`, \`.default(...)\` and \`.readonly()\`. A field that
 is a schema or a field described elsewhere has that description. A value of \`stored.ts\` or \`stored.wire.ts\` has none, as it means
-another thing in each field, and neither has what a cursor is made of, which nobody sees.
+another thing in each field.
 `;
 
 /** What a description stays with, put around what has it. */
@@ -125,16 +125,6 @@ export async function lint(ctx) {
   const constants = file.statements
     .filter(ts.isVariableStatement)
     .flatMap((each) => [...each.declarationList.declarations]);
-  // What a cursor is made of, which is no part of the description.
-  const unseen = nodes
-    .filter((node) => calledIn(node).by === 'cursorOf')
-    .flatMap(({ arguments: given }) => given.map((each) => each.getText()));
-  const seen = nodes.filter((node) => {
-    const within = constants.find(
-      (each) => each.pos <= node.pos && node.end <= each.end,
-    );
-    return !within || !unseen.includes(within.name.getText());
-  });
 
   const schemas = new Map();
   if (!/\/stored(\.wire)?\.ts$/.test(ctx.path))
@@ -146,7 +136,7 @@ export async function lint(ctx) {
         !['streamed', 'streaming', 'events'].includes(calledIn(init).by)
       )
         schemas.set(bare(init), name);
-  for (const node of seen.filter(isObject)) {
+  for (const node of nodes.filter(isObject)) {
     const schema = chainOf(node);
     const constant = constants.find(
       ({ initializer }) => initializer && bare(initializer) === schema,
@@ -162,7 +152,7 @@ export async function lint(ctx) {
         `${name} has no description: end it in .describe('...').`,
       );
 
-  const objectArgs = seen
+  const objectArgs = nodes
     .filter((node) => isObject(node) || ADDING.includes(calledIn(node).method))
     .flatMap(({ arguments: given }) => [...given])
     .map(bare);
@@ -178,7 +168,7 @@ export async function lint(ctx) {
   ]);
   const groups = objectArgs.filter(ts.isObjectLiteralExpression);
   for (const each of constants) {
-    if (!seen.includes(each) || !each.initializer) continue;
+    if (!each.initializer) continue;
     const literal = bare(each.initializer);
     if (!ts.isObjectLiteralExpression(literal)) continue;
     let isGroup = usedAsFields.has(each.name.getText());

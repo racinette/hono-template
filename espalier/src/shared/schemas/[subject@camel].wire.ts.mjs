@@ -22,11 +22,7 @@ export async function lint(ctx) {
     ctx,
     await sourceOf(ctx),
     {
-      values: [
-        'src/shared/schemas/*',
-        'src/lib/http/cursor.ts',
-        'src/lib/http/wholeNumber.ts',
-      ],
+      values: ['src/shared/schemas/*', 'src/lib/http/wholeNumber.ts'],
       types: ['src/lib/http/types.ts'],
       packages: ['zod'],
     },

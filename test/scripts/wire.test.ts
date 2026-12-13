@@ -68,22 +68,18 @@ test("the project's schemas are each written, and lead nowhere else", () => {
 });
 
 test('a client reads a codec and a cursor as the JSON they are written as', async () => {
-  const lib = Object.fromEntries(
-    ['cursor', 'cursor.wire', 'json', 'events', 'streamed', 'types'].map(
-      (name) => {
-        const file = `src/lib/http/${name}.ts`;
-        return [file, readFileSync(path.join(here, file), 'utf8')];
-      },
-    ),
-  );
+  // A cursor as a project writes one: opaque text to a client, its position to the server.
   const root = projectOf({
-    ...lib,
+    'src/shared/schemas/cursor.wire.ts':
+      "import { z } from 'zod';\nexport const cursorOf = (_position: z.ZodObject) => z.string();\n",
+    'src/shared/schemas/cursor.ts':
+      "import { z } from 'zod';\nimport * as wire from './cursor.wire.js';\nexport const cursorOf = <P extends z.ZodObject>(position: P) => z.codec(wire.cursorOf(position), position, { decode: (text) => JSON.parse(atob(text)) as z.input<P>, encode: (at) => btoa(JSON.stringify(at)) });\n",
     'src/shared/schemas/stored.wire.ts':
       "import { z } from 'zod';\nexport const momentSchema = z.iso.datetime();\n",
     'src/shared/schemas/stored.ts':
       "import { z } from 'zod';\nimport * as wire from './stored.wire.js';\nexport const momentSchema = z.codec(wire.momentSchema, z.date(), { decode: (text) => new Date(text), encode: (at) => at.toISOString() });\n",
     'src/routes/api/a/GET/schema.ts':
-      "import { z } from 'zod';\nimport { cursorOf } from '#src/lib/http/cursor.js';\nimport { momentSchema } from '#src/shared/schemas/stored.js';\nconst placeSchema = z.object({ at: momentSchema });\nexport const answerSchema = z.object({ at: momentSchema, next: cursorOf(placeSchema).nullable() });\n",
+      "import { z } from 'zod';\nimport { cursorOf } from '#src/shared/schemas/cursor.js';\nimport { momentSchema } from '#src/shared/schemas/stored.js';\nconst placeSchema = z.object({ at: momentSchema });\nexport const answerSchema = z.object({ at: momentSchema, next: cursorOf(placeSchema).nullable() });\n",
   });
   try {
     wire(root);

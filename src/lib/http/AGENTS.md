@@ -16,10 +16,6 @@ Nothing of the project is in it, so another API can have it as it is.
     │
     ├─ canonical.ts    the one URL that writes each parameter as its schema does
     │
-    ├─ cursor.ts       where a page of a list ended, as opaque text
-    │
-    ├─ cursor.wire.ts  a cursor as a client has it: the text alone
-    │
     ├─ describe.ts     an endpoint as the OpenAPI document has it
     │
     ├─ events.ts       declares an answer that goes on, as server-sent events,
@@ -33,9 +29,6 @@ Nothing of the project is in it, so another API can have it as it is.
     ├─ middleware.ts   declares a middleware: what requests go through before
     │                  their endpoints
     │
-    ├─ page.ts         a page of a list, from any query and the columns it is
-    │                  ordered by
-    │
     ├─ reply.ts        an answer, typed by what its endpoint declares
     │
     ├─ server.ts       serves the routes: parameters read, answers written, ETag
@@ -48,11 +41,6 @@ Nothing of the project is in it, so another API can have it as it is.
     │                  which every schema satisfies
     │
     └─ wholeNumber.ts  a whole number in a URL, in digits alone
-
-## `cursor.wire.ts` — a cursor as a client has it: the text alone
-
-What `npm run build:wire` builds in the place of `cursor.ts`: `cursorOf` there is the text of the cursor, which a
-client gives back as it was, and reads nothing of. `cursor.ts` makes its codec of it.
 
 ## Constraints
 
