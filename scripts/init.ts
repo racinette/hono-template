@@ -264,7 +264,7 @@ export type Slug = Brand<string, 'slug'>;
       `  cache:
     image: redis:8.12.1-alpine
     ports:
-      - '127.0.0.1:6392:6379'
+      - '127.0.0.1:\${CACHE_PORT:-6392}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 1s

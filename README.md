@@ -32,9 +32,10 @@ npm run key -- --revoke ann   # takes back every key of ann
 `npm run check` is all of `verify` that needs no database: the unit tests are in it, on a PostgreSQL in their own
 process. `npm run untested` lists the files of `src/` that have no unit test. `npm run db:down` stops the database.
 
-The database listens on port 5462, the example's Redis on 6392 and the API on 8797. A second project on one machine needs others: the
-database's is in `compose.yaml`, the examples of `envs/` and `test/support/database.ts`, and the API's is `http.port` of
-`configs/local.json`.
+The database listens on port 5462, the example's Redis on 6392 and the API on 8797. Where another project on the machine
+has them, the environment moves each service of `compose.yaml` by `[NAME]_PORT`, for the `[NAME]_URL` of `envs/`, and the
+tests find it there: `DATABASE_PORT=5472 CACHE_PORT=6402 npm run verify`. `envs/serve.env` then has those ports in its
+URLs, and the API's is `http.port` of `configs/local.json`.
 
 ## The library and the project
 

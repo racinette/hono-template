@@ -8,8 +8,10 @@ services:
       POSTGRES_USER: api
       POSTGRES_PASSWORD: api
       POSTGRES_DB: api
+    # At DATABASE_PORT where another project on the machine has 5462, as every port here is at [NAME]_PORT,
+    # where the tests find it too: test/support/addresses.ts.
     ports:
-      - '127.0.0.1:5462:5432'
+      - '127.0.0.1:${DATABASE_PORT:-5462}:5432'
     volumes:
       - data:/var/lib/postgresql
     healthcheck:
@@ -21,7 +23,7 @@ services:
   cache:
     image: redis:8.12.1-alpine
     ports:
-      - '127.0.0.1:6392:6379'
+      - '127.0.0.1:${CACHE_PORT:-6392}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 1s

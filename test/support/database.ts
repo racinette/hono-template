@@ -10,10 +10,15 @@ import source from '../../database.config.js';
 import { schemaOf } from '../../scripts/schema.js';
 import type { DB } from '../../src/database/types.js';
 import type { Database } from '../../src/database/types.js';
+import { moved } from './addresses.js';
 
-/** A connection to the server as a user that may make databases, as that of compose.yaml is. */
+/**
+ * A connection to the server as a user that may make databases, as that of compose.yaml is: at the port of
+ * `DATABASE_PORT` where a machine moves it, as compose.yaml does.
+ */
 export const ADMIN_URL =
-  process.env.ADMIN_DATABASE_URL ?? 'postgres://api:api@127.0.0.1:5462/api';
+  process.env.ADMIN_DATABASE_URL ??
+  moved('postgres://api:api@127.0.0.1:5462/api', 'DATABASE_PORT');
 
 export type TestDatabase = {
   readonly url: string;
